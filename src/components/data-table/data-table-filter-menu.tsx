@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { DataTableRangeFilter } from "#/components/data-table/data-table-range-filter.tsx";
+import { IconTooltip } from "#/components/icon-tooltip";
 import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Calendar } from "#/components/ui/calendar.tsx";
@@ -428,28 +429,30 @@ function DataTableFilterItem<TData extends RowData>({
 					{...getSelectorProps("value")}
 				/>
 			</div>
-			<Button
-				aria-controls={filterItemId}
-				aria-label={m.filter_remove({ field: label })}
-				variant="outline"
-				size="icon"
-				className="max-md:col-start-3 max-md:row-start-1"
-				onClick={() => onFilterRemove(filter.filterId)}
-			>
-				<Trash2 />
-			</Button>
-			<SortableItemHandle
-				aria-label={m.filter_reorder({ field: label })}
-				render={
-					<Button
-						variant="outline"
-						size="icon"
-						className="max-md:col-start-4 max-md:row-start-1"
-					/>
-				}
-			>
-				<GripVertical />
-			</SortableItemHandle>
+			<IconTooltip label={m.filter_remove({ field: label })}>
+				<Button
+					aria-controls={filterItemId}
+					variant="outline"
+					size="icon"
+					className="max-md:col-start-3 max-md:row-start-1"
+					onClick={() => onFilterRemove(filter.filterId)}
+				>
+					<Trash2 />
+				</Button>
+			</IconTooltip>
+			<IconTooltip label={m.filter_reorder({ field: label })}>
+				<SortableItemHandle
+					render={
+						<Button
+							variant="outline"
+							size="icon"
+							className="max-md:col-start-4 max-md:row-start-1"
+						/>
+					}
+				>
+					<GripVertical />
+				</SortableItemHandle>
+			</IconTooltip>
 		</SortableItem>
 	);
 }

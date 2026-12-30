@@ -168,7 +168,7 @@
 	"member_remove_title": "{username} entfernen?",
 	"member_remove_description": "Der Zugriff endet sofort. Was die Person hinzugefügt hat, bleibt. Für die Rückkehr braucht sie eine neue Einladung.",
 	"member_removed": "{username} entfernt",
-	"member_leave": "Verlassen",
+	"member_leave": "Bereich verlassen",
 	"member_leave_title": "{workspace} verlassen?",
 	"member_leave_description": "Dein Zugriff endet sofort. Was du hinzugefügt hast, bleibt. Für die Rückkehr brauchst du eine neue Einladung.",
 	"member_left": "Du hast {workspace} verlassen",
@@ -180,5 +180,6 @@
 	"admin_title": "Administration",
 	"admin_text": "Hier verwaltest du, was alle in dieser App gemeinsam nutzen. Bereiche bleiben privat: Du siehst nur die, in denen du Mitglied bist.",
 	"admin_overview": "Übersicht",
-	"admin_leave": "Zurück zum Bereich"
+	"admin_leave": "Zurück zum Bereich",
+	"close": "Schließen"
 }

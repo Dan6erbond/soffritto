@@ -168,7 +168,7 @@
 	"member_remove_title": "Remove {username}?",
 	"member_remove_description": "They lose access at once. What they added stays. To come back, they need a new invite.",
 	"member_removed": "{username} removed",
-	"member_leave": "Leave",
+	"member_leave": "Leave workspace",
 	"member_leave_title": "Leave {workspace}?",
 	"member_leave_description": "You lose access at once. What you added stays. To come back, you need a new invite.",
 	"member_left": "You left {workspace}",
@@ -180,5 +180,6 @@
 	"admin_title": "Administration",
 	"admin_text": "Here you look after what everyone in this app shares. Workspaces stay private: you only see the ones you are a member of.",
 	"admin_overview": "Overview",
-	"admin_leave": "Back to your workspace"
+	"admin_leave": "Back to your workspace",
+	"close": "Close"
 }
