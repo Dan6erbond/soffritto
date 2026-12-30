@@ -1,0 +1,49 @@
+import { ClientOnly } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
+import { RichTextNodes } from "#/components/rich-text/rich-text";
+import { type EditorSize, editorArea } from "#/components/rich-text/theme";
+import type { EditorState } from "#/lib/schemas/rich-text";
+import { useFieldContext } from "./form-context";
+import { FormField, type FormFieldProps } from "./form-field";
+
+const Editor = lazy(() => import("#/components/rich-text/editor"));
+
+/**
+ * Formatted text in a form whose schema uses `richTextCodec`. `small` suits a step or a
+ * comment, `full` a longer text with headings.
+ */
+export function RichTextField({
+	size = "full",
+	...props
+}: FormFieldProps & { size?: EditorSize }) {
+	const field = useFieldContext<EditorState>();
+	const { value } = field.state;
+	const loading = (
+		<>
+			<div className="h-9 border-b" />
+			<div className={editorArea[size]}>
+				<RichTextNodes nodes={value.root.children} />
+			</div>
+		</>
+	);
+
+	return (
+		<FormField {...props}>
+			{(control) => (
+				<div className="rounded-lg border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive dark:bg-input/30">
+					<ClientOnly fallback={loading}>
+						<Suspense fallback={loading}>
+							<Editor
+								{...control}
+								size={size}
+								value={value}
+								onChange={field.handleChange}
+								onBlur={field.handleBlur}
+							/>
+						</Suspense>
+					</ClientOnly>
+				</div>
+			)}
+		</FormField>
+	);
+}
