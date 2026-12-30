@@ -2,5 +2,9 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"home_intro": "Recipes, groceries and shared meals in one place.",
 	"convex_connected": "Connected to Convex.",
-	"language_label": "Language"
+	"language_label": "Language",
+	"theme_label": "Theme",
+	"theme_system": "Follow the device",
+	"theme_light": "Light",
+	"theme_dark": "Dark"
 }
