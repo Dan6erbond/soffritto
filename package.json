@@ -6,13 +6,18 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "generate-routes": "vite build",
+    "predev": "node scripts/setup-convex.mjs",
+    "dev": "concurrently --kill-others --names convex,app \"npm:dev:convex\" \"npm:dev:app\"",
+    "dev:convex": "convex dev",
+    "predev:app": "npm run i18n",
+    "dev:app": "vite dev --port 3000",
     "build": "vite build",
     "preview": "vite preview",
-    "format": "biome format",
+    "format": "biome format --write",
     "lint": "biome lint",
-    "check": "biome check"
+    "check": "biome check",
+    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy url baseLocale --silent",
+    "typecheck": "npm run i18n && tsc --noEmit && tsc --noEmit -p convex"
   },
   "dependencies": {
     "@convex-dev/react-query": "0.1.0",
@@ -66,6 +71,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
+    "concurrently": "^10.1.0",
     "typescript": "^6.0.2",
     "vite": "^8.0.0"
   },
