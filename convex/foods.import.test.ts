@@ -73,7 +73,7 @@ test("brings every food, in every language", async () => {
 		measures: [
 			{
 				id: "piece",
-				name: { en: "pcs", de: "Stück" },
+				name: { en: "Piece", de: "Stück" },
 				amount: { value: 65, unit: "g" },
 			},
 		],

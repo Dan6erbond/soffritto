@@ -22,6 +22,7 @@ import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/$work
 import { Route as AuthedWorkspaceSettingsRouteImport } from './routes/_authed/$workspace/settings'
 import { Route as AuthedAdminIndexRouteImport } from './routes/_authed/admin/index'
 import { Route as AuthedAdminFoodsRouteImport } from './routes/_authed/admin/foods'
+import { Route as AuthedAdminUsersRouteImport } from './routes/_authed/admin/users'
 import { Route as AuthedWorkspacesNewRouteImport } from './routes/_authed/workspaces/new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthedWorkspaceSettingsIndexRouteImport } from './routes/_authed/$workspace/settings/index'
@@ -92,6 +93,11 @@ const AuthedAdminFoodsRoute = AuthedAdminFoodsRouteImport.update({
   path: '/foods',
   getParentRoute: () => AuthedAdminRoute,
 } as any)
+const AuthedAdminUsersRoute = AuthedAdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AuthedAdminRoute,
+} as any)
 const AuthedWorkspacesNewRoute = AuthedWorkspacesNewRouteImport.update({
   id: '/workspaces/new',
   path: '/workspaces/new',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/$workspace/settings': typeof AuthedWorkspaceSettingsRouteWithChildren
   '/admin/foods': typeof AuthedAdminFoodsRouteWithChildren
+  '/admin/users': typeof AuthedAdminUsersRoute
   '/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$workspace/': typeof AuthedWorkspaceIndexRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/signup': typeof GuestSignupRoute
   '/invite/$token': typeof InviteTokenRoute
   '/admin/foods': typeof AuthedAdminFoodsRouteWithChildren
+  '/admin/users': typeof AuthedAdminUsersRoute
   '/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$workspace': typeof AuthedWorkspaceIndexRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/$workspace/settings': typeof AuthedWorkspaceSettingsRouteWithChildren
   '/_authed/admin/foods': typeof AuthedAdminFoodsRouteWithChildren
+  '/_authed/admin/users': typeof AuthedAdminUsersRoute
   '/_authed/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_authed/$workspace/': typeof AuthedWorkspaceIndexRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/$workspace/settings'
     | '/admin/foods'
+    | '/admin/users'
     | '/workspaces/new'
     | '/api/auth/$'
     | '/$workspace/'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/invite/$token'
     | '/admin/foods'
+    | '/admin/users'
     | '/workspaces/new'
     | '/api/auth/$'
     | '/$workspace'
@@ -232,6 +243,7 @@ export interface FileRouteTypes {
     | '/_authed/'
     | '/_authed/$workspace/settings'
     | '/_authed/admin/foods'
+    | '/_authed/admin/users'
     | '/_authed/workspaces/new'
     | '/api/auth/$'
     | '/_authed/$workspace/'
@@ -343,6 +355,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAdminFoodsRouteImport
       parentRoute: typeof AuthedAdminRoute
     }
+    '/_authed/admin/users': {
+      id: '/_authed/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AuthedAdminUsersRouteImport
+      parentRoute: typeof AuthedAdminRoute
+    }
     '/_authed/workspaces/new': {
       id: '/_authed/workspaces/new'
       path: '/workspaces/new'
@@ -447,11 +466,13 @@ const AuthedAdminFoodsRouteWithChildren =
 
 interface AuthedAdminRouteChildren {
   AuthedAdminFoodsRoute: typeof AuthedAdminFoodsRouteWithChildren
+  AuthedAdminUsersRoute: typeof AuthedAdminUsersRoute
   AuthedAdminIndexRoute: typeof AuthedAdminIndexRoute
 }
 
 const AuthedAdminRouteChildren: AuthedAdminRouteChildren = {
   AuthedAdminFoodsRoute: AuthedAdminFoodsRouteWithChildren,
+  AuthedAdminUsersRoute: AuthedAdminUsersRoute,
   AuthedAdminIndexRoute: AuthedAdminIndexRoute,
 }
 

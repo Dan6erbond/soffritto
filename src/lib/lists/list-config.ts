@@ -35,6 +35,12 @@ export interface ListConfig<TRow, TColumns>
 	columns: Record<string, ListColumn<TRow>>;
 }
 
+/** The texts of one list, such as `InferColumnTexts<typeof userList>`. */
+export type InferColumnTexts<TConfig> =
+	TConfig extends ListConfig<infer _TRow, infer TColumns>
+		? ColumnTexts<TColumns>
+		: never;
+
 /** Without an accessor, a column has to be a field of the row. */
 type UnreadableColumns<TRow, TColumns> = {
 	[K in keyof TColumns]: K extends keyof TRow

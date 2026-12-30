@@ -1,6 +1,7 @@
 {
 	"path": ["src", "convex", "e2e", "scripts", "vite"],
 	"ignore": [
+		"**/e2e/open-tandoor-data/**",
 		"**/_generated/**",
 		"**/src/paraglide/**",
 		"**/routeTree.gen.ts",

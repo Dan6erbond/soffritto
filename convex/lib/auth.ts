@@ -14,6 +14,8 @@ import authSchema from "../betterAuth/schema";
 import { authConfig } from "./auth_config";
 import { makeFirstUserAdmin } from "./instance";
 
+const adminPlugin = admin();
+
 // The type breaks a circle: these functions are made from `authComponent`.
 const authFunctions: AuthFunctions = internal.auth;
 
@@ -35,7 +37,10 @@ export function createAuthOptions(ctx: GenericCtx<DataModel>) {
 		trustedOrigins: env.TRUSTED_ORIGINS?.split(",") ?? [],
 		database: authComponent.adapter(ctx),
 		emailAndPassword: { enabled: true },
-		plugins: [username(), admin(), convex({ authConfig })],
+		// People manage users through convex/admin.ts, which knows our rules, such as that the
+		// last admin stays one. Better Auth's own addresses would go around them.
+		disabledPaths: Object.values(adminPlugin.endpoints).map(({ path }) => path),
+		plugins: [username(), adminPlugin, convex({ authConfig })],
 	} satisfies BetterAuthOptions;
 }
 

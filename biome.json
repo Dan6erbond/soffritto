@@ -101,7 +101,11 @@
 			}
 		},
 		{
-			"includes": ["**/convex/**", "!**/convex/lib/**"],
+			"includes": [
+				"**/convex/**",
+				"!**/convex/lib/**",
+				"!**/convex/betterAuth/functions.ts"
+			],
 			"linter": {
 				"rules": {
 					"style": {

@@ -39,4 +39,6 @@ export const adminFoodLink = ({ _id }: Pick<ListedFood, "_id">) =>
 		search: true,
 	});
 
+export const usersLink = linkOptions({ to: "/admin/users" });
+
 export const newWorkspaceLink = linkOptions({ to: "/workspaces/new" });

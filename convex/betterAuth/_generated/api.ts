@@ -9,6 +9,9 @@
  */
 
 import type * as adapter from "../adapter.js";
+import type * as functions from "../functions.js";
+import type * as generatedSchema from "../generatedSchema.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -19,6 +22,9 @@ import { anyApi, componentsGeneric } from "convex/server";
 
 const fullApi: ApiFromModules<{
   adapter: typeof adapter;
+  functions: typeof functions;
+  generatedSchema: typeof generatedSchema;
+  users: typeof users;
 }> = anyApi as any;
 
 /**

@@ -38,7 +38,6 @@ const fileSchema = z.object({
 			}),
 		}),
 	),
-	unit: z.record(z.string(), z.object({ name: z.string() })),
 	conversion: z.record(
 		z.string(),
 		z.object({
@@ -101,6 +100,8 @@ const volumes: Record<string, "ml" | "l" | "tsp" | "tbsp" | "fl oz" | "cup"> = {
 	"unit-c": "cup",
 };
 const PIECE = "unit-pcs";
+/** The source calls it "pcs", which doesn't read well as the name of a measure. */
+const pieceNames: Record<Language, string> = { en: "Piece", de: "Stück" };
 
 const round = (value: number) => Number(value.toPrecision(4));
 
@@ -180,7 +181,7 @@ export function toFoods(files: Record<Language, File>): SourceFood[] {
 			? [
 					{
 						id: "piece",
-						name: inEveryLanguage(({ unit }) => unit[PIECE]?.name),
+						name: pieceNames,
 						amount: { value: gramsPerPiece, unit: "g" },
 					},
 				]

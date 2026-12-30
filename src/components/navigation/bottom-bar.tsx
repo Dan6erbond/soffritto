@@ -22,7 +22,7 @@ export function BottomBar({ items }: { items: NavigationItem[] }) {
 					<Link
 						key={label()}
 						{...link}
-						activeOptions={{ exact: true }}
+						activeOptions={{ exact: true, includeSearch: false }}
 						activeProps={{ "data-active": true }}
 						className={place}
 					>
