@@ -47,7 +47,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Show cards with `ListView` by default, and a table only where people compare columns.
 - A list config in `src/lib/lists/<entity>.ts`, made with `createDataTableConfig`, says which fields can be filtered and sorted. Build the query's arguments from it with `listArgsOf`, its result with `pageOf`, and its page with `paginateList`, which needs an index for each sortable field.
 - The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
-- Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
+- `matchesFilter` in `src/lib/lists/filters.ts` runs TanStack Table's filter functions on each row in Convex. Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
 
 ## Rich text
