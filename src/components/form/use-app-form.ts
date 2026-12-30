@@ -4,7 +4,7 @@ import { RichTextField } from "./rich-text-field";
 import { SubmitButton } from "./submit-button";
 import { TextField } from "./text-field";
 
-export const { useAppForm } = createFormHook({
+export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 	fieldContext,
 	formContext,
 	fieldComponents: { RichTextField, TextField },

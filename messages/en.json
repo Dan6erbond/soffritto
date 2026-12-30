@@ -26,6 +26,7 @@
 	"auth_error_username_taken": "This username is already taken.",
 	"auth_error_email_taken": "There is already an account with this email address.",
 	"error_unexpected": "Something went wrong. Please try again.",
+	"error_not_signed_in": "You are signed out. Please sign in again.",
 	"error_title": "Something went wrong",
 	"error_retry": "Try again",
 	"not_found_title": "This page does not exist",

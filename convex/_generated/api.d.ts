@@ -9,9 +9,11 @@
  */
 
 import type * as http from "../http.js";
+import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
 import type * as lib_functions from "../lib/functions.js";
+import type * as lib_lists from "../lib/lists.js";
 import type * as lib_users from "../lib/users.js";
 import type * as users from "../users.js";
 
@@ -23,9 +25,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   http: typeof http;
+  "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/auth_config": typeof lib_auth_config;
   "lib/functions": typeof lib_functions;
+  "lib/lists": typeof lib_lists;
   "lib/users": typeof lib_users;
   users: typeof users;
 }>;

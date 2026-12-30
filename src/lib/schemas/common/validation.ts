@@ -1,0 +1,12 @@
+/**
+ * Schema messages are keys, not text, because Convex uses the same schemas and
+ * does not know the reader's language. The form fields translate them.
+ */
+export type ValidationKey =
+	| "username_length"
+	| "username_characters"
+	| "email_invalid"
+	| "password_length"
+	| "required";
+
+export const validationKey = (key: ValidationKey) => key;

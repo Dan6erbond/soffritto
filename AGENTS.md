@@ -23,6 +23,14 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts.
 - In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination.
 
+## Schemas, saving and forms
+
+- Every record schema extends `auditSchema`. The mutation builders fill in `createdBy`, `updatedAt` and `updatedBy`.
+- An id of ours is `idField("table")`. The schema for changes comes from `updateSchemaOf(…)`: a missing field stays, `null` clears it.
+- A message in a schema is a `validationKey`, and a Convex function fails with a code from `src/lib/errors.ts`. Both become text in one place in `src/components/`.
+- Save through `useSave`. It shows what was saved and what failed.
+- A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
+
 ## Lists
 
 - Show cards with `ListView` by default, and a table only where people compare columns.

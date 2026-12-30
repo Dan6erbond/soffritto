@@ -84,7 +84,13 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["**/convex/**", "#/components/**", "#/routes/**"],
+										"group": [
+											"**/convex/**",
+											"!convex/**",
+											"#/components/**",
+											"#/hooks/**",
+											"#/routes/**"
+										],
 										"message": "src/lib is the base layer: it holds schemas and shared logic, and imports from no other layer."
 									}
 								]
