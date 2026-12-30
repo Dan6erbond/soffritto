@@ -4,7 +4,7 @@ import { stream } from "convex-helpers/server/stream";
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
-import { createDataTableConfig } from "#/lib/data-table-config";
+import { createListConfig } from "#/lib/lists/list-config";
 import {
 	listArgsOf,
 	type PaginationOpts,
@@ -23,8 +23,15 @@ const schema = defineSchema({
 
 const modules = import.meta.glob("./_generated/*.js");
 
-const config = createDataTableConfig<{ name: string; tags: string[] }>()({
-	columns: { name: {}, tags: { variant: "select", enableSorting: false } },
+const config = createListConfig<{ name: string; labels: string[] }>()({
+	columns: {
+		name: {},
+		tags: {
+			accessorFn: (row) => row.labels,
+			variant: "select",
+			enableSorting: false,
+		},
+	},
 	defaultSorting: [{ id: "name", desc: false }],
 });
 
@@ -50,11 +57,14 @@ async function setup(count: number, tagsOf: (index: number) => string[]) {
 		});
 		return t.run(async (ctx) => {
 			const { page, ...rest } = await paginateList(config, args, {
-				name: (order) =>
-					stream(ctx.db, schema)
-						.query("dishes")
-						.withIndex("by_owner_name", (q) => q.eq("owner", "ours"))
-						.order(order),
+				sources: {
+					name: (order) =>
+						stream(ctx.db, schema)
+							.query("dishes")
+							.withIndex("by_owner_name", (q) => q.eq("owner", "ours"))
+							.order(order),
+				},
+				toRow: ({ name, tags }) => ({ name, labels: tags }),
 			});
 			return { names: page.map((dish) => dish.name), ...rest };
 		});

@@ -1,0 +1,105 @@
+import type { ColumnDef, RowData } from "@tanstack/react-table";
+import {
+	createDataTableConfig,
+	type DataTableConfig,
+} from "#/lib/data-table-config";
+import type { DataTableFeatures } from "#/lib/data-table-features";
+import type {
+	ColumnSelectOption,
+	ColumnSortItem,
+	DataTableColumnConfig,
+	SortableColumnId,
+} from "#/lib/data-table-types";
+
+/** A column that Convex can filter by and the browser can show. */
+export interface ListColumn<TRow> extends DataTableColumnConfig {
+	/** Reads the value from a row. By default, the row's field with the column's name. */
+	accessorFn?: (row: TRow) => unknown;
+}
+
+/**
+ * What a page adds to each column. It's not part of the list config, because Convex can't
+ * load translated texts. They are functions, so they follow the language.
+ */
+export type ColumnTexts<TColumns> = {
+	[K in keyof TColumns]: { header: () => string } & (TColumns[K] extends {
+		variant: "select";
+	}
+		? { options: () => ColumnSelectOption[] }
+		: { options?: never });
+};
+
+export interface ListConfig<TRow, TColumns>
+	extends DataTableConfig<TRow, TColumns> {
+	columns: Record<string, ListColumn<TRow>>;
+}
+
+/** Without an accessor, a column has to be a field of the row. */
+type UnreadableColumns<TRow, TColumns> = {
+	[K in keyof TColumns]: K extends keyof TRow
+		? never
+		: TColumns[K] extends { accessorFn: unknown }
+			? never
+			: K;
+}[keyof TColumns] &
+	string;
+
+/**
+ * The one declaration of a list's columns. The table in the browser and the filters in
+ * Convex both read their values through it, from the same type of row.
+ */
+export function createListConfig<TRow>() {
+	return <const TColumns extends Record<string, ListColumn<TRow>>>({
+		columns,
+		defaultSorting,
+	}: {
+		columns: TColumns;
+		defaultSorting: ColumnSortItem<NoInfer<SortableColumnId<TColumns>>>[];
+	}): [UnreadableColumns<TRow, TColumns>] extends [never]
+		? ListConfig<TRow, TColumns>
+		: {
+				error: `The row has no "${UnreadableColumns<TRow, TColumns>}", so the column needs an accessorFn.`;
+			} => {
+		const config = createDataTableConfig<Record<string, unknown>>()({
+			columns: Object.fromEntries(
+				Object.entries<ListColumn<TRow>>(columns).map(
+					([id, { variant, enableSorting }]) => [
+						id,
+						{ variant, enableSorting },
+					],
+				),
+			),
+			defaultSorting,
+		}) as unknown as DataTableConfig<TRow, TColumns>;
+		return Object.freeze({ ...config, columns }) as never;
+	};
+}
+
+function accessorOf<TRow>(id: string, { accessorFn }: ListColumn<TRow>) {
+	return accessorFn ?? ((row: TRow) => row[id as keyof TRow]);
+}
+
+/** What a column shows and filters by. */
+export function columnValue<TRow, TColumns>(
+	config: ListConfig<TRow, TColumns>,
+	id: string,
+	row: TRow,
+) {
+	return accessorOf(id, config.columns[id])(row);
+}
+
+/** The columns for TanStack Table, in the current language. */
+export function tableColumnsOf<TRow extends RowData, TColumns>(
+	{ columns }: ListConfig<TRow, TColumns>,
+	texts: ColumnTexts<TColumns>,
+): ColumnDef<DataTableFeatures, TRow>[] {
+	return Object.entries(columns).map(([id, column]) => {
+		const { header, options } = texts[id as keyof TColumns];
+		return {
+			id,
+			accessorFn: accessorOf(id, column),
+			header: header(),
+			meta: { options: options?.() },
+		};
+	});
+}

@@ -14,16 +14,14 @@ import {
 	type Row,
 	type TableFeatures,
 } from "@tanstack/react-table";
-import {
-	type DataTableConfig,
-	getResolvedConfig,
-} from "#/lib/data-table-config";
+import { getResolvedConfig } from "#/lib/data-table-config";
 import type {
 	ColumnFilterItem,
 	FilterOperator,
 	FilterVariant,
 } from "#/lib/data-table-types";
 import { foldText } from "#/lib/fold-text";
+import { columnValue, type ListConfig } from "./list-config";
 import type { ListQuery } from "./query";
 
 type Filter = Pick<ColumnFilterItem, "operator" | "value">;
@@ -100,18 +98,18 @@ export function matchesFilter(
 }
 
 /** Whether a row passes a list's filters. */
-export function matchesFilters<TData, TColumns>(
-	config: DataTableConfig<TData, TColumns>,
+export function matchesFilters<TRow, TColumns>(
+	config: ListConfig<TRow, TColumns>,
 	{
 		filters,
 		joinOperator,
 	}: Pick<ListQuery<TColumns>, "filters" | "joinOperator">,
-	row: TData,
+	row: TRow,
 ) {
 	const { filterVariants } = getResolvedConfig(config);
 	const passes = (filter: (typeof filters)[number]) =>
 		matchesFilter(
-			row[filter.id as unknown as keyof TData],
+			columnValue(config, filter.id, row),
 			filterVariants[filter.id],
 			filter,
 		);

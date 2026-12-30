@@ -89,6 +89,12 @@ type ListArgs<TColumns> = z.infer<
 	ReturnType<typeof listArgsOf<unknown, TColumns>>
 >;
 
+/** The arguments of a list's query, such as `InferListArgs<typeof ingredientList>`. */
+export type InferListArgs<TConfig> =
+	TConfig extends DataTableConfig<infer _TRow, infer TColumns>
+		? ListArgs<TColumns>
+		: never;
+
 export type ListQuery<TColumns> = Omit<ListArgs<TColumns>, "paginationOpts">;
 
 /** The part of a list's address that Convex needs, from `config.parse` or Dice UI's state. */
