@@ -3,6 +3,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { meQuery } from "#/hooks/use-me";
 import { errorCodeOf } from "#/lib/errors";
+import { openLogin } from "#/lib/redirect";
 
 /** Everything under _authed/ needs a signed-in user. Convex checks again in each function. */
 export const Route = createFileRoute("/_authed")({
@@ -22,9 +23,9 @@ function SignedIn() {
 	const isSignedOut = errorCodeOf(error) === "not_signed_in";
 
 	// Someone was suspended, or signed out in another tab. What the page has loaded would
-	// stay on the screen. Loading it anew leads to the sign-in page.
+	// stay on the screen.
 	useEffect(() => {
-		if (isSignedOut) window.location.reload();
+		if (isSignedOut) openLogin();
 	}, [isSignedOut]);
 
 	return isSignedOut ? null : <Outlet />;
