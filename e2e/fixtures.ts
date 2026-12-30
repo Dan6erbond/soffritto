@@ -18,6 +18,14 @@ export function newAccount() {
 	};
 }
 
+/** Clicks until `target` is open, because a click before React runs does nothing. */
+export async function clickToOpen(button: Locator, target: Locator) {
+	await expect(async () => {
+		if (!(await target.isVisible())) await button.click();
+		await expect(target).toBeVisible({ timeout: 1000 });
+	}).toPass();
+}
+
 /** Fills in the form for a new workspace, and waits until it's open. */
 export async function createWorkspace(page: Page, name: string) {
 	await page.goto("/workspaces/new");

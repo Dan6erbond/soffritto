@@ -1,14 +1,19 @@
-import { createWorkspace, expect, test } from "./fixtures";
+import { clickToOpen, createWorkspace, expect, test } from "./fixtures";
 
 test("switches to another workspace, and / opens it from then on", async ({
 	page,
 	workspace,
 }) => {
 	await createWorkspace(page, `${workspace.name} 2`);
-	await page.getByRole("button", { name: /switch workspace/ }).click();
-	await page
-		.getByRole("menuitem", { name: workspace.name, exact: true })
-		.click();
+	const first = page.getByRole("menuitem", {
+		name: workspace.name,
+		exact: true,
+	});
+	await clickToOpen(
+		page.getByRole("button", { name: /switch workspace/ }),
+		first,
+	);
+	await first.click();
 	await expect(
 		page.getByRole("button", { name: `${workspace.name}, switch workspace` }),
 	).toBeVisible();
@@ -27,8 +32,12 @@ test("the sidebar and the colours are right in the first page from the server", 
 		.getByRole("banner")
 		.getByRole("button", { name: "Show or hide the sidebar" })
 		.click();
-	await page.getByRole("button", { name: `${user.username}, profile` }).click();
-	await page.getByRole("button", { name: "Dark" }).click();
+	const dark = page.getByRole("button", { name: "Dark" });
+	await clickToOpen(
+		page.getByRole("button", { name: `${user.username}, profile` }),
+		dark,
+	);
+	await dark.click();
 	await expect(page.locator("html")).toHaveClass(/dark/);
 
 	const html = await (await page.request.get(workspace.path)).text();
@@ -56,9 +65,8 @@ test.describe("on a small phone", () => {
 				{ name: "PARAGLIDE_LOCALE", value: locale, url: baseURL },
 			]);
 			await page.goto(workspace.path);
-			await page.getByRole("button", { name: more }).click();
-
 			const sidebar = page.getByRole("dialog").first();
+			await clickToOpen(page.getByRole("button", { name: more }), sidebar);
 			await sidebar.getByRole("button", { name: profile }).click();
 			// The colour mode fits, and nothing scrolls sideways.
 			const buttons = page.getByRole("group").getByRole("button");

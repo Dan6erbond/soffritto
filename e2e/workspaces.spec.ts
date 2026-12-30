@@ -1,4 +1,4 @@
-import { createWorkspace, expect, test } from "./fixtures";
+import { clickToOpen, createWorkspace, expect, test } from "./fixtures";
 
 test("a new person creates a workspace, and / opens it from then on", async ({
 	page,
@@ -43,8 +43,12 @@ test("an owner renames the workspace, and the address stays", async ({
 	workspace,
 }) => {
 	const name = `${workspace.name} by the sea`;
-	await page.getByRole("button", { name: /switch workspace/ }).click();
-	await page.getByRole("menuitem", { name: "Workspace settings" }).click();
+	const settings = page.getByRole("menuitem", { name: "Workspace settings" });
+	await clickToOpen(
+		page.getByRole("button", { name: /switch workspace/ }),
+		settings,
+	);
+	await settings.click();
 	await expect(page).toHaveTitle(`Settings · ${workspace.name} · Soffritto`);
 
 	await expect(page.getByText("Owner", { exact: true })).toBeVisible();
