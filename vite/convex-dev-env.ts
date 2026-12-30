@@ -1,9 +1,14 @@
 import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 import type { Plugin } from "vite";
 
 const run = promisify(execFile);
+
+// npx is a .cmd file on Windows, which only starts through a shell.
+const convexEnv = (...args: string[]) =>
+	run("npx", ["convex", "env", ...args], { shell: true });
 
 async function waitForConvex(url: string, seconds: number) {
 	const deadline = Date.now() + seconds * 1000;
@@ -17,12 +22,14 @@ async function waitForConvex(url: string, seconds: number) {
 
 /**
  * `npm run dev` starts Convex and the app at the same time. This holds the app
- * back until Convex answers, then tells Convex where the app runs, by setting
- * its SITE_URL.
+ * back until Convex answers.
+ *
+ * Then it sets what the Convex functions need to know in development: where the app
+ * runs, and a secret for signing sessions if there is none yet.
  */
-export function convexSiteUrl(): Plugin {
+export function convexDevEnv(): Plugin {
 	return {
-		name: "convex-site-url",
+		name: "convex-dev-env",
 		apply: "serve",
 		async configureServer(server) {
 			const { logger, env } = server.config;
@@ -34,14 +41,21 @@ export function convexSiteUrl(): Plugin {
 			server.httpServer?.once("listening", async () => {
 				const address = server.httpServer?.address();
 				if (!address || typeof address === "string") return;
-				const url = `http://localhost:${address.port}`;
 				try {
-					// npx is a .cmd file on Windows, which only starts through a shell.
-					await run("npx", ["convex", "env", "set", "SITE_URL", url], {
-						shell: true,
-					});
+					const { stdout } = await convexEnv("list");
+					if (!/^BETTER_AUTH_SECRET\b/m.test(stdout)) {
+						const secret = randomBytes(32).toString("hex");
+						await convexEnv("set", "BETTER_AUTH_SECRET", secret);
+					}
+					await convexEnv(
+						"set",
+						"SITE_URL",
+						`http://localhost:${address.port}`,
+					);
 				} catch (error) {
-					logger.error(`Could not set SITE_URL in Convex: ${error}`);
+					logger.error(
+						`Could not set SITE_URL and BETTER_AUTH_SECRET in Convex: ${error}`,
+					);
 				}
 			});
 		},

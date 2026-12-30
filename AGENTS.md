@@ -4,11 +4,15 @@
 
 Imports go in one direction. Biome reports an import that goes the other way.
 
-1. `src/lib/` is the source of truth for the data model: Zod schemas, types and shared logic. It imports from no other layer.
+1. `src/lib/` is the source of truth for the data model: Zod schemas, types and shared logic. It imports from no other layer. Derive a schema from another one with `extend`, `omit`, `pick` or `partial`, and never spread its fields.
 2. `convex/lib/` holds the logic, as functions that take the Convex `ctx`. It may import from `src/lib/`.
-3. `convex/*.ts` holds the queries, mutations and actions, which are thin wrappers around `convex/lib/`.
+3. `convex/*.ts` holds the queries, mutations and actions, which are thin wrappers around `convex/lib/`. Define them with the helpers in `convex/lib/functions.ts`, such as `authedQuery`, never with Convex's own `query`, `mutation` or `action`. If no helper fits, add one there. Declare `args` and `returns` with Zod schemas.
 
 Convex code imports from `src/lib/` through the `#/lib/` alias.
+
+## Libraries first
+
+If a library covers about 90% of what you need, use it instead of writing your own. Look at the installed packages first, such as TanStack, Convex components, `convex-helpers`, shadcn/ui and Dice UI, then at well-known ones, such as `usehooks-ts`.
 
 ## Before you finish
 

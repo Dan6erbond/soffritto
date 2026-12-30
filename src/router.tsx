@@ -2,19 +2,14 @@ import { ConvexQueryClient } from "@convex-dev/react-query";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
-import { ConvexProvider } from "convex/react";
+import { env } from "./lib/env";
 import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
-	const convexUrl = import.meta.env.VITE_CONVEX_URL;
-	if (!convexUrl) {
-		throw new Error(
-			"VITE_CONVEX_URL is not set. `npm run dev` writes it to .env.local; a build needs it in the environment.",
-		);
-	}
-
-	const convexQueryClient = new ConvexQueryClient(convexUrl);
+	const convexQueryClient = new ConvexQueryClient(env.convexUrl, {
+		expectAuth: true,
+	});
 	const queryClient = new QueryClient({
 		defaultOptions: {
 			queries: {
@@ -27,7 +22,7 @@ export function getRouter() {
 
 	const router = createRouter({
 		routeTree,
-		context: { queryClient },
+		context: { queryClient, convexQueryClient },
 		scrollRestoration: true,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
@@ -35,11 +30,6 @@ export function getRouter() {
 			input: ({ url }) => deLocalizeUrl(url),
 			output: ({ url }) => localizeUrl(url),
 		},
-		Wrap: ({ children }) => (
-			<ConvexProvider client={convexQueryClient.convexClient}>
-				{children}
-			</ConvexProvider>
-		),
 	});
 
 	setupRouterSsrQueryIntegration({ router, queryClient });
