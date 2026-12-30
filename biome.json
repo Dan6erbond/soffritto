@@ -11,6 +11,7 @@
 			"**/src/**/*",
 			"**/convex/**/*",
 			"**/vite/**/*",
+			"**/scripts/**/*",
 			"**/messages/**/*",
 			"**/.vscode/**/*",
 			"**/vite.config.ts",

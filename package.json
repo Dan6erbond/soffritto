@@ -6,6 +6,7 @@
     "#/*": "./src/*"
   },
   "scripts": {
+    "predev": "node scripts/setup-convex.mjs",
     "dev": "convex dev --start \"npm run dev:app\"",
     "dev:app": "vite dev --port 3000",
     "build": "vite build",
