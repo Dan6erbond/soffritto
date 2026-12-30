@@ -98,5 +98,9 @@ test("the audit fields say who created it, and when it last changed", async () =
 	}
 
 	const record = await t.run((ctx) => ctx.db.get(workspace._id));
-	expect(record).toMatchObject({ createdBy: id, updatedAt: later });
+	expect(record).toMatchObject({
+		createdBy: id,
+		updatedAt: later,
+		updatedBy: id,
+	});
 });
