@@ -169,5 +169,14 @@
 	"member_leave": "Leave",
 	"member_leave_title": "Leave {workspace}?",
 	"member_leave_description": "You lose access at once. What you added stays. To come back, you need a new invite.",
-	"member_left": "You left {workspace}"
+	"member_left": "You left {workspace}",
+	"instance_role_admin": "Admin",
+	"instance_role_user": "User",
+	"error_not_admin": "Only admins can do this.",
+	"setup_title": "Welcome to Soffritto",
+	"setup_text": "This app is new and has no accounts yet. Create the first one. It becomes the admin, who looks after everyone else's accounts.",
+	"admin_title": "Administration",
+	"admin_text": "Here you look after what everyone in this app shares. Workspaces stay private: you only see the ones you are a member of.",
+	"admin_overview": "Overview",
+	"admin_leave": "Back to your workspace"
 }

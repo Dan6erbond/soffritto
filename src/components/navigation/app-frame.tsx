@@ -6,15 +6,23 @@ import { useCookieState } from "#/hooks/use-cookie-state";
 import { m } from "#/paraglide/messages";
 import { AppSidebar } from "./app-sidebar";
 import { BottomBar } from "./bottom-bar";
+import type { NavigationItem } from "./items";
 
-/** The navigation around every page of a workspace. */
-export function AppFrame({ children }: { children: ReactNode }) {
+type AppFrameProps = {
+	/** Stands at the top of the sidebar, and says where someone is. */
+	switcher: ReactNode;
+	items: NavigationItem[];
+	children: ReactNode;
+};
+
+/** The navigation around the pages of a workspace, or around those for admins. */
+export function AppFrame({ switcher, items, children }: AppFrameProps) {
 	const [open, setOpen] = useCookieState("sidebarOpen");
 
 	return (
 		<TooltipProvider>
 			<SidebarProvider open={open} onOpenChange={setOpen}>
-				<AppSidebar />
+				<AppSidebar switcher={switcher} items={items} />
 				<div className="flex min-w-0 flex-1 flex-col">
 					<header className="flex h-14 items-center gap-2 border-b px-4">
 						<SidebarTrigger
@@ -24,7 +32,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 						<Crumbs />
 					</header>
 					{children}
-					<BottomBar />
+					<BottomBar items={items} />
 				</div>
 			</SidebarProvider>
 		</TooltipProvider>

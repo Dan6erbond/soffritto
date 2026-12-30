@@ -1,17 +1,18 @@
 /// <reference types="vite/client" />
-import { register as registerBetterAuth } from "@convex-dev/better-auth/test";
 import { convexTest } from "convex-test";
 import { signUpRequestSchema } from "#/lib/schemas/user";
 import { api, components } from "./_generated/api";
+import authSchema from "./betterAuth/schema";
 import { createAuth } from "./lib/auth";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
+const authModules = import.meta.glob("./betterAuth/**/*.ts");
 
 /** A new, empty Convex with our tables and components. */
 export function setupConvex() {
 	const t = convexTest(schema, modules);
-	registerBetterAuth(t);
+	t.registerComponent("betterAuth", authSchema, authModules);
 	return t;
 }
 

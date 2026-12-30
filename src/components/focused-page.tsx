@@ -13,7 +13,7 @@ import {
 type FocusedPageProps = {
 	title: string;
 	children: ReactNode;
-	footer: ReactNode;
+	footer?: ReactNode;
 };
 
 /** A page with one task and no navigation, such as signing in. */
@@ -28,7 +28,7 @@ export function FocusedPage({ title, children, footer }: FocusedPageProps) {
 					</CardTitle>
 				</CardHeader>
 				<CardContent>{children}</CardContent>
-				<CardFooter className="gap-1 text-sm">{footer}</CardFooter>
+				{footer && <CardFooter className="gap-1 text-sm">{footer}</CardFooter>}
 			</Card>
 			<div className="flex justify-center gap-6">
 				<LocaleSwitcher />

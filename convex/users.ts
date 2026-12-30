@@ -1,8 +1,8 @@
-import { publicUserSchema } from "#/lib/schemas/user";
+import { currentUserSchema } from "#/lib/schemas/user";
 import { authedQuery } from "./lib/functions";
 
 export const me = authedQuery({
 	args: {},
-	returns: publicUserSchema,
+	returns: currentUserSchema,
 	handler: async (ctx) => ctx.user,
 });

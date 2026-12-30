@@ -27,12 +27,13 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 - Only the service of an entity, such as `convex/lib/workspaces.ts`, reads or writes its tables. It takes a loaded record rather than an id.
 - A function about a workspace uses `workspaceQuery` or `workspaceMutation`. If not every member may call it, add a permission to `src/lib/permissions.ts` and pass it as `allow`. The interface asks `can` for the same permission.
+- A function for the admins of the whole instance uses `adminQuery` or `adminMutation`, and its page goes below `/admin`, which refuses everyone else. An admin gets no access to workspaces: those only ask for the role in the workspace.
 - Every function that returns or changes private data has a test that refuses outsiders, with `seedWorkspace`.
 - Pages below `/$workspace` get the workspace from `context.workspace` in loaders and `useWorkspace()` in components. They never load it.
 - A loader loads what the page can't do without, and throws `notFound()` if that is missing. It returns a `crumb`, which names the page in the breadcrumbs and the browser tab.
 - Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
 - A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`. Components read and change it with `useCookieState`.
-- A new place in the navigation is one entry in `src/components/navigation/items.ts`.
+- A new place in the navigation is one entry in `src/components/navigation/items.ts`, in the list for a workspace or in the one for admins.
 - A drawer with its own address is a child route of the page behind it, with a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`.
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
@@ -42,6 +43,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 ## Schemas, saving and forms
 
+- The tables of Better Auth are in `convex/betterAuth/schema.ts`. Never edit that file: change the options in `convex/lib/auth.ts`, such as the plugins, then run `npm run auth:schema`.
 - Every record schema extends `auditSchema`. The mutation builders fill in `createdBy`, `updatedAt` and `updatedBy`.
 - An id of ours is `idField("table")`. The schema for changes comes from `updateSchemaOf(…)`: a missing field stays, `null` clears it.
 - A message in a schema is a `validationKey`, and a Convex function fails with a code from `src/lib/errors.ts`. Both become text in one place in `src/components/`.
@@ -71,6 +73,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Access rules and edge cases of Convex functions go in `convex/*.access.test.ts` and similar, with the helpers in `convex/test.setup.ts`. What someone does in the app goes in `e2e/`.
 - Test files in `convex/` have two dots in the name, or Convex deploys them.
 - Create data by calling our own functions, never by writing to tables.
+- The first account of an instance is its admin. In the function tests that's the first `signUp`, and in the end-to-end tests the `admin` that `e2e/instance.setup.ts` creates before all others.
 - In end-to-end tests, find elements by their role or label, as a person would. Retry a click that opens something until it's open.
 
 ## Before you finish

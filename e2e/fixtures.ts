@@ -19,6 +19,21 @@ export function newAccount() {
 	};
 }
 
+/** The first account, which e2e/instance.setup.ts creates. */
+export const admin = {
+	username: "admin",
+	email: "admin@example.com",
+	password: "correct-horse-battery",
+};
+
+/** Fills in the form for a new account and sends it. */
+export async function fillAccount(page: Page, account: typeof admin) {
+	await page.getByLabel("Username").fill(account.username);
+	await page.getByLabel("Email").fill(account.email);
+	await page.getByLabel("Password").fill(account.password);
+	await page.getByRole("button", { name: "Create account" }).click();
+}
+
 /** Clicks until `target` is open, because a click before React runs does nothing. */
 export async function clickToOpen(button: Locator, target: Locator) {
 	await expect(async () => {

@@ -1,22 +1,43 @@
-import { createClient, type GenericCtx } from "@convex-dev/better-auth";
+import {
+	type AuthFunctions,
+	createClient,
+	type GenericCtx,
+} from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
-import { betterAuth } from "better-auth/minimal";
+import { type BetterAuthOptions, betterAuth } from "better-auth/minimal";
+import { admin } from "better-auth/plugins/admin";
 import { username } from "better-auth/plugins/username";
-import { components } from "../_generated/api";
+import { components, internal } from "../_generated/api";
 import type { DataModel } from "../_generated/dataModel";
 import { env } from "../_generated/server";
+import authSchema from "../betterAuth/schema";
 import { authConfig } from "./auth_config";
+import { makeFirstUserAdmin } from "./instance";
 
-export const authComponent = createClient<DataModel>(components.betterAuth);
+// The type breaks a circle: these functions are made from `authComponent`.
+const authFunctions: AuthFunctions = internal.auth;
 
-export function createAuth(ctx: GenericCtx<DataModel>) {
-	return betterAuth({
+export const authComponent = createClient<DataModel, typeof authSchema>(
+	components.betterAuth,
+	{
+		local: { schema: authSchema },
+		authFunctions,
+		triggers: { user: { onCreate: makeFirstUserAdmin } },
+	},
+);
+
+/** Apart from `createAuth`, because the component can't read our environment variables. */
+export function createAuthOptions(ctx: GenericCtx<DataModel>) {
+	return {
 		baseURL: env.SITE_URL,
 		secret: env.BETTER_AUTH_SECRET,
 		// SITE_URL is always trusted.
 		trustedOrigins: env.TRUSTED_ORIGINS?.split(",") ?? [],
 		database: authComponent.adapter(ctx),
 		emailAndPassword: { enabled: true },
-		plugins: [username(), convex({ authConfig })],
-	});
+		plugins: [username(), admin(), convex({ authConfig })],
+	} satisfies BetterAuthOptions;
 }
+
+export const createAuth = (ctx: GenericCtx<DataModel>) =>
+	betterAuth(createAuthOptions(ctx));

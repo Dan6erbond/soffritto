@@ -1,4 +1,8 @@
-import type { PublicUser } from "#/lib/schemas/user";
+import {
+	type CurrentUser,
+	instanceRoleSchema,
+	type PublicUser,
+} from "#/lib/schemas/user";
 import type { QueryCtx } from "../_generated/server";
 import { authComponent } from "./auth";
 
@@ -14,9 +18,15 @@ const publicUser = (user: AuthUser): PublicUser => ({
 // The only place that reads Better Auth's user records.
 
 /** The signed-in user, or null. */
-export async function getCurrentUser(ctx: QueryCtx) {
+export async function getCurrentUser(
+	ctx: QueryCtx,
+): Promise<CurrentUser | null> {
 	const user = await authComponent.safeGetAuthUser(ctx);
-	return user ? publicUser(user) : null;
+	if (!user) return null;
+	return {
+		...publicUser(user),
+		role: instanceRoleSchema.parse(user.role ?? "user"),
+	};
 }
 
 /** The user whose id is in a record of ours, such as `createdBy`. */

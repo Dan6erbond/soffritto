@@ -21,7 +21,8 @@
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy cookie preferredLanguage baseLocale --silent",
     "typecheck": "npm run i18n && tsc --noEmit && tsc --noEmit -p convex",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "auth:schema": "cd convex/betterAuth && npx auth@1.7 generate --yes --config ../../scripts/auth-schema.ts && biome format --write schema.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

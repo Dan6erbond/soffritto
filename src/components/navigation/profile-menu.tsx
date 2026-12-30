@@ -1,7 +1,9 @@
-import { ChevronsUpDown } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ChevronsUpDown, ShieldCheck } from "lucide-react";
 import { SignOutButton } from "#/components/auth/sign-out-button";
 import LocaleSwitcher from "#/components/LocaleSwitcher";
 import ThemeSwitcher from "#/components/ThemeSwitcher";
+import { buttonVariants } from "#/components/ui/button";
 import {
 	Popover,
 	PopoverContent,
@@ -15,11 +17,14 @@ import {
 } from "#/components/ui/sidebar";
 import { UserAvatar } from "#/components/user-avatar";
 import { useMe } from "#/hooks/use-me";
+import { adminLink } from "#/lib/links";
+import { isAdmin } from "#/lib/permissions";
 import { m } from "#/paraglide/messages";
 
 /** A popover instead of a menu, because a menu may not contain toggle groups. */
 export function ProfileMenu() {
-	const { username } = useMe();
+	const me = useMe();
+	const { username } = me;
 
 	return (
 		<SidebarMenu>
@@ -47,6 +52,15 @@ export function ProfileMenu() {
 							{m.language_label()}
 							<LocaleSwitcher />
 						</div>
+						{isAdmin(me) && (
+							<Link
+								{...adminLink}
+								className={buttonVariants({ variant: "outline", size: "sm" })}
+							>
+								<ShieldCheck />
+								{m.admin_title()}
+							</Link>
+						)}
 						<SignOutButton />
 					</PopoverContent>
 				</Popover>

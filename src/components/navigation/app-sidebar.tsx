@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import {
 	Sidebar,
 	SidebarContent,
@@ -12,14 +12,13 @@ import {
 	SidebarRail,
 	useSidebar,
 } from "#/components/ui/sidebar";
-import { useWorkspace } from "#/hooks/use-workspace";
 import { m } from "#/paraglide/messages";
-import { navigationItems } from "./items";
+import type { NavigationItem } from "./items";
 import { ProfileMenu } from "./profile-menu";
-import { WorkspaceSwitcher } from "./workspace-switcher";
 
-export function AppSidebar() {
-	const workspace = useWorkspace();
+type AppSidebarProps = { switcher: ReactNode; items: NavigationItem[] };
+
+export function AppSidebar({ switcher, items }: AppSidebarProps) {
 	const router = useRouter();
 	const { setOpenMobile } = useSidebar();
 
@@ -31,19 +30,17 @@ export function AppSidebar() {
 
 	return (
 		<Sidebar collapsible="icon">
-			<SidebarHeader>
-				<WorkspaceSwitcher />
-			</SidebarHeader>
+			<SidebarHeader>{switcher}</SidebarHeader>
 			<SidebarContent>
 				<SidebarGroup role="navigation" aria-label={m.nav_label()}>
 					<SidebarMenu>
-						{navigationItems.map(({ label, icon: Icon, link }) => (
+						{items.map(({ label, icon: Icon, link }) => (
 							<SidebarMenuItem key={label()}>
 								<SidebarMenuButton
 									tooltip={label()}
 									render={
 										<Link
-											{...link(workspace)}
+											{...link}
 											activeOptions={{ exact: true }}
 											activeProps={{ "data-active": true }}
 										/>
