@@ -1,0 +1,82 @@
+import { createWorkspace, expect, test } from "./fixtures";
+
+test("a new person creates a workspace, and / opens it from then on", async ({
+	page,
+	user,
+}) => {
+	const name = `Küche ${user.username.replace("_", " ")}`;
+	const path = `/${name.toLowerCase().replace("ü", "ue").replaceAll(" ", "-")}`;
+
+	await page.goto("/");
+	await expect(page).toHaveURL("/workspaces/new");
+	await page.getByLabel("Name").fill(name);
+	await expect(page.getByText(`The address will be ${path}.`)).toBeVisible();
+	await page.getByRole("button", { name: "Create workspace" }).click();
+	await expect(page).toHaveURL(path);
+	await expect(page.getByText("Workspace created")).toBeVisible();
+	await expect(page).toHaveTitle(`${name} · Soffritto`);
+
+	await page.goto("/");
+	await expect(page).toHaveURL(path);
+});
+
+test("/ opens the last workspace, and another one if the cookie is wrong", async ({
+	page,
+	context,
+	baseURL,
+	workspace,
+}) => {
+	await createWorkspace(page, `${workspace.name} 2`);
+	const second = new URL(page.url()).pathname;
+	await page.goto("/");
+	await expect(page).toHaveURL(second);
+
+	await context.addCookies([
+		{ name: "last_workspace", value: "%nowhere", url: baseURL },
+	]);
+	await page.goto("/");
+	await expect(page).toHaveURL(workspace.path);
+});
+
+test("an owner renames the workspace, and the address stays", async ({
+	page,
+	workspace,
+}) => {
+	const name = `${workspace.name} by the sea`;
+	await page.getByRole("link", { name: "Settings" }).click();
+	await expect(page).toHaveTitle(`Settings · ${workspace.name} · Soffritto`);
+
+	await page.getByLabel("Name").fill("");
+	await page.getByRole("button", { name: "Save" }).click();
+	await expect(page.getByRole("alert")).toHaveText("Please fill this in.");
+
+	await page.getByLabel("Name").fill(name);
+	await page.getByRole("button", { name: "Save" }).click();
+	await expect(
+		page.getByRole("navigation").getByRole("link", { name }),
+	).toBeVisible();
+	await expect(page).toHaveTitle(`Settings · ${name} · Soffritto`);
+
+	await page.reload();
+	await expect(page).toHaveURL(`${workspace.path}/settings`);
+	await expect(page.getByLabel("Name")).toHaveValue(name);
+});
+
+test("an unknown address and someone else's look the same", async ({
+	page,
+	other,
+	workspace,
+}) => {
+	const notFound = page.getByRole("heading", {
+		name: "This page does not exist",
+	});
+	await page.goto(`${workspace.path}/nothing-here`);
+	await expect(notFound).toBeVisible();
+	await page.goto("/no-such-kitchen");
+	await expect(notFound).toBeVisible();
+
+	await other.page.goto(workspace.path);
+	await expect(
+		other.page.getByRole("heading", { name: "This page does not exist" }),
+	).toBeVisible();
+});

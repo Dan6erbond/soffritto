@@ -10,9 +10,14 @@ import {
 	CardTitle,
 } from "#/components/ui/card";
 
-type AuthCardProps = { title: string; children: ReactNode; footer: ReactNode };
+type FocusedPageProps = {
+	title: string;
+	children: ReactNode;
+	footer: ReactNode;
+};
 
-export function AuthCard({ title, children, footer }: AuthCardProps) {
+/** A page with one task and no navigation, such as signing in. */
+export function FocusedPage({ title, children, footer }: FocusedPageProps) {
 	return (
 		<main className="mx-auto flex min-h-svh w-full max-w-md flex-col justify-center gap-6 p-6">
 			<Logo className="mx-auto" />

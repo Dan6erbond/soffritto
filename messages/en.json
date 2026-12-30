@@ -30,5 +30,21 @@
 	"error_title": "Something went wrong",
 	"error_retry": "Try again",
 	"not_found_title": "This page does not exist",
-	"not_found_home": "Go to the start page"
+	"not_found_home": "Go to the start page",
+	"error_not_allowed": "Your role in this workspace does not allow this.",
+	"error_workspace_not_found": "This workspace does not exist, or you are not a member.",
+	"validation_workspace_name_length": "Use up to 60 characters.",
+	"field_workspace_name": "Name",
+	"workspace_new_title": "Create a workspace",
+	"workspace_create": "Create workspace",
+	"workspace_created": "Workspace created",
+	"workspace_name_hint": "For example Our Kitchen",
+	"workspace_address_hint": "The address will be {address}. If it is taken, it gets a number.",
+	"workspace_address_stays": "The address stays {address}.",
+	"workspace_rename_owners_only": "This workspace is called {name}. Only owners can change the name.",
+	"settings_title": "Settings",
+	"breadcrumbs_label": "Breadcrumbs",
+	"save": "Save",
+	"saved": "Saved",
+	"cancel": "Cancel"
 }

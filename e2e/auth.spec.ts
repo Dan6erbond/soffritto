@@ -13,13 +13,13 @@ async function createAccount(
 
 test("signs up, signs out and signs in again", async ({ page }) => {
 	const account = newAccount();
-	const greeting = page.getByRole("heading", {
-		name: `Hello, ${account.username}`,
+	const firstWorkspace = page.getByRole("heading", {
+		name: "Create a workspace",
 	});
 
 	await page.goto("/signup");
 	await createAccount(page, account);
-	await expect(greeting).toBeVisible();
+	await expect(firstWorkspace).toBeVisible();
 
 	await page.getByRole("button", { name: "Sign out" }).click();
 	await expect(page).toHaveURL("/login");
@@ -33,7 +33,7 @@ test("signs up, signs out and signs in again", async ({ page }) => {
 
 	await page.getByLabel("Password").fill(account.password);
 	await page.getByRole("button", { name: "Sign in" }).click();
-	await expect(greeting).toBeVisible();
+	await expect(firstWorkspace).toBeVisible();
 });
 
 test("moves to the first mistake in a form", async ({ page }) => {
@@ -44,7 +44,7 @@ test("moves to the first mistake in a form", async ({ page }) => {
 });
 
 test("asks for sign-in first, then opens the page", async ({ page }) => {
-	await page.goto("/?from=link");
+	await page.goto("/workspaces/new?from=link");
 	await expect(page).toHaveURL(/\/login\?redirect=/);
 
 	await page.getByRole("link", { name: "Create an account" }).click();
@@ -54,11 +54,11 @@ test("asks for sign-in first, then opens the page", async ({ page }) => {
 	).toBeVisible();
 	const account = newAccount();
 	await createAccount(page, account);
-	await expect(page).toHaveURL("/?from=link");
+	await expect(page).toHaveURL("/workspaces/new?from=link");
 });
 
-test("stays signed in after a reload", async ({ page, user }) => {
-	await page.goto("/");
+test("stays signed in after a reload", async ({ page, user, workspace }) => {
+	await page.goto(workspace.path);
 	const greeting = page.getByRole("heading", {
 		name: `Hello, ${user.username}`,
 	});
@@ -67,12 +67,9 @@ test("stays signed in after a reload", async ({ page, user }) => {
 	await expect(greeting).toBeVisible();
 });
 
-test("never leaves the app after sign-in", async ({ page, user }) => {
+test("never leaves the app after sign-in", async ({ page, workspace }) => {
 	await page.goto("/login?redirect=//example.com");
-	await expect(page).toHaveURL("/");
-	await expect(
-		page.getByRole("heading", { name: `Hello, ${user.username}` }),
-	).toBeVisible();
+	await expect(page).toHaveURL(workspace.path);
 });
 
 test.describe("with a German browser", () => {

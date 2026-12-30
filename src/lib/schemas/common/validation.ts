@@ -7,6 +7,7 @@ export type ValidationKey =
 	| "username_characters"
 	| "email_invalid"
 	| "password_length"
-	| "required";
+	| "required"
+	| "workspace_name_length";
 
 export const validationKey = (key: ValidationKey) => key;

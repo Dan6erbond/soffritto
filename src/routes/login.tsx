@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
-import { AuthCard } from "#/components/auth/auth-card";
 import { authErrorText } from "#/components/auth/auth-error-text";
+import { FocusedPage } from "#/components/focused-page";
 import { FormRoot } from "#/components/form/form-root";
 import { parsedSubmit } from "#/components/form/submit";
 import { useAppForm } from "#/components/form/use-app-form";
@@ -34,7 +34,7 @@ function Login() {
 	});
 
 	return (
-		<AuthCard
+		<FocusedPage
 			title={m.login_title()}
 			footer={
 				<>
@@ -67,6 +67,6 @@ function Login() {
 				{error && <FieldError>{error}</FieldError>}
 				<form.SubmitButton>{m.login_submit()}</form.SubmitButton>
 			</FormRoot>
-		</AuthCard>
+		</FocusedPage>
 	);
 }
