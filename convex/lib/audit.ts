@@ -22,10 +22,11 @@ export interface AuditedWriter
 }
 
 /**
- * The `ctx.db` of our mutation builders. Fills in `createdBy` and `updatedAt`, and
+ * The `ctx.db` of our mutation builders. Fills in the audit fields, and
  * passing them by hand is a type error.
  */
 export function withAudit(db: DatabaseWriter, userId: string): AuditedWriter {
+	const update = () => ({ updatedAt: Date.now(), updatedBy: userId });
 	return {
 		get: db.get,
 		query: db.query,
@@ -37,9 +38,9 @@ export function withAudit(db: DatabaseWriter, userId: string): AuditedWriter {
 			db.insert(table, {
 				...value,
 				createdBy: userId,
-				updatedAt: Date.now(),
+				...update(),
 			} as never),
 		patch: (table, id, value) =>
-			db.patch(table, id, { ...value, updatedAt: Date.now() } as never),
+			db.patch(table, id, { ...value, ...update() } as never),
 	};
 }
