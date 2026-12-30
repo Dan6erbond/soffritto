@@ -47,6 +47,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - An id of ours is `idField("table")`. The schema for changes comes from `updateSchemaOf(…)`: a missing field stays, `null` clears it.
 - A message in a schema is a `validationKey`, and a Convex function fails with a code from `src/lib/errors.ts`. Both become text in one place in `src/components/`.
 - A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`, and picked in a `Select` with `choiceItems`. Call a label only while rendering, so that it's in the right language.
+- Content that people translate is `localized(schema)`, whatever the schema is. Components read it with `useLocalized` and pass the language on as `lang`, everything else uses `pickLanguage`. It's edited with `field.LocalizedField`, which takes a function for the input of one language.
+- In a form's schema, a localized field is `localizedInput(typed, stored)`, and another group of optional fields is `filledInput(typed, stored)`. Both drop what was left empty. Fill the form with `z.encode`.
 - Save through `useSave`. It shows what was saved and what failed.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
 

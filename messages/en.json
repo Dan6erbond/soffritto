@@ -170,5 +170,10 @@
 	"member_leave_title": "Leave {workspace}?",
 	"member_leave_description": "You lose access at once. What you added stays. To come back, you need a new invite.",
 	"member_left": "You left {workspace}",
-	"close": "Close"
+	"close": "Close",
+	"field_in_language": "{field} ({language})",
+	"language_add": "Add {language}",
+	"language_remove": "Remove {language}",
+	"tags_hint": "Separate several with a comma or Enter.",
+	"remove": "Remove"
 }

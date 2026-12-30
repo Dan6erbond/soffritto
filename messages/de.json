@@ -170,5 +170,10 @@
 	"member_leave_title": "{workspace} verlassen?",
 	"member_leave_description": "Dein Zugriff endet sofort. Was du hinzugefügt hast, bleibt. Für die Rückkehr brauchst du eine neue Einladung.",
 	"member_left": "Du hast {workspace} verlassen",
-	"close": "Schließen"
+	"close": "Schließen",
+	"field_in_language": "{field} ({language})",
+	"language_add": "{language} hinzufügen",
+	"language_remove": "{language} entfernen",
+	"tags_hint": "Trenne mehrere mit Komma oder Eingabetaste.",
+	"remove": "Entfernen"
 }
