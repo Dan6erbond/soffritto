@@ -6,41 +6,48 @@ import type {
 	TableNamesInDataModel,
 } from "convex/server";
 import { Triggers } from "convex-helpers/server/triggers";
+import { isEqual, pick } from "es-toolkit";
 import { foldText } from "#/lib/fold-text";
 import type { DataModel } from "../_generated/dataModel";
 
 const ROWS_PER_REBUILD = 100;
 
-type SearchTexts<Model extends GenericDataModel> = {
-	[Table in TableNamesInDataModel<Model>]?: (
-		doc: DocumentByName<Model, Table>,
-	) => string;
+type DerivedTexts<Model extends GenericDataModel> = {
+	[Table in TableNamesInDataModel<Model>]?: {
+		searchText: (doc: DocumentByName<Model, Table>) => string;
+		/** For tables with a `sortName`, which holds one name per language. */
+		sortName?: (doc: DocumentByName<Model, Table>) => Record<string, string>;
+	};
 };
 
 /**
- * Keeps `searchText` up to date in the given tables, each with a function that makes
- * the text from a record.
+ * Keeps `searchText` and `sortName` up to date in the given tables, each with the
+ * functions that make them from a record.
  */
 export function createSearch<Model extends GenericDataModel>(
-	searchTexts: SearchTexts<Model>,
+	derivedTexts: DerivedTexts<Model>,
 ) {
 	type Table = TableNamesInDataModel<Model>;
-	const tables = Object.keys(searchTexts) as Table[];
+	const tables = Object.keys(derivedTexts) as Table[];
 
-	async function fillSearchText(
+	async function fillTexts(
 		db: GenericDatabaseWriter<Model>,
 		table: Table,
 		doc: DocumentByName<Model, Table>,
 	) {
-		const searchText = foldText(searchTexts[table]?.(doc) ?? "");
-		if (searchText === doc.searchText) return;
-		await db.patch(table, doc._id as never, { searchText } as never);
+		const derive = derivedTexts[table];
+		if (!derive) return;
+		const searchText = foldText(derive.searchText(doc));
+		const sortName = derive.sortName?.(doc);
+		const texts = sortName ? { searchText, sortName } : { searchText };
+		if (isEqual(texts, pick(doc, Object.keys(texts)))) return;
+		await db.patch(table, doc._id as never, texts as never);
 	}
 
 	const triggers = new Triggers<Model>();
 	for (const table of tables) {
 		triggers.register(table, async ({ innerDb }, { newDoc }) => {
-			if (newDoc) await fillSearchText(innerDb, table, newDoc);
+			if (newDoc) await fillTexts(innerDb, table, newDoc);
 		});
 	}
 
@@ -53,14 +60,14 @@ export function createSearch<Model extends GenericDataModel>(
 		const { page, isDone, continueCursor } = await db
 			.query(table)
 			.paginate({ cursor, numItems: ROWS_PER_REBUILD });
-		for (const doc of page) await fillSearchText(db, table, doc);
+		for (const doc of page) await fillTexts(db, table, doc);
 		return isDone ? null : continueCursor;
 	}
 
 	return { tables, triggers, rebuildSearchText };
 }
 
-/** Every table that people can search, with its function from `src/lib/`. */
+/** Every table that people can search, with its functions from `src/lib/`. */
 export const { tables, triggers, rebuildSearchText } = createSearch<DataModel>(
 	{},
 );
