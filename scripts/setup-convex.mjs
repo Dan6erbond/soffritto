@@ -10,8 +10,9 @@ const { CONVEX_DEPLOYMENT, CONVEX_DEPLOY_KEY, CONVEX_SELF_HOSTED_URL } =
 	process.env;
 
 if (!CONVEX_DEPLOYMENT && !CONVEX_DEPLOY_KEY && !CONVEX_SELF_HOSTED_URL) {
+	// Also deploys the functions, so that the app finds them when it starts.
 	// Without a terminal to ask in, Convex picks the local setup by itself.
-	const { status } = spawnSync("npx convex init", {
+	const { status } = spawnSync("npx convex dev --once", {
 		shell: true,
 		stdio: ["ignore", "inherit", "inherit"],
 	});

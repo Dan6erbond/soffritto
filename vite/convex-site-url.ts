@@ -1,15 +1,36 @@
 import { execFile } from "node:child_process";
+import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 import type { Plugin } from "vite";
 
 const run = promisify(execFile);
 
-/** Tells the Convex deployment where the dev server runs, by setting its SITE_URL. */
+async function waitForConvex(url: string, seconds: number) {
+	const deadline = Date.now() + seconds * 1000;
+	while (Date.now() < deadline) {
+		const response = await fetch(`${url}/version`).catch(() => undefined);
+		if (response?.ok) return true;
+		await setTimeout(250);
+	}
+	return false;
+}
+
+/**
+ * `npm run dev` starts Convex and the app at the same time. This holds the app
+ * back until Convex answers, then tells Convex where the app runs, by setting
+ * its SITE_URL.
+ */
 export function convexSiteUrl(): Plugin {
 	return {
 		name: "convex-site-url",
 		apply: "serve",
-		configureServer(server) {
+		async configureServer(server) {
+			const { logger, env } = server.config;
+			const convexUrl: string | undefined = env.VITE_CONVEX_URL;
+			if (convexUrl && !(await waitForConvex(convexUrl, 30))) {
+				logger.error(`Convex does not answer at ${convexUrl}.`);
+			}
+
 			server.httpServer?.once("listening", async () => {
 				const address = server.httpServer?.address();
 				if (!address || typeof address === "string") return;
@@ -20,9 +41,7 @@ export function convexSiteUrl(): Plugin {
 						shell: true,
 					});
 				} catch (error) {
-					server.config.logger.error(
-						`Could not set SITE_URL in Convex: ${error}`,
-					);
+					logger.error(`Could not set SITE_URL in Convex: ${error}`);
 				}
 			});
 		},
