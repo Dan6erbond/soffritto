@@ -5,6 +5,8 @@ export const errorCodeSchema = z.enum([
 	"not_signed_in",
 	"not_allowed",
 	"workspace_not_found",
+	"member_not_found",
+	"last_owner",
 	"invite_not_found",
 	"invite_used",
 	"invite_revoked",

@@ -1,17 +1,10 @@
-import type { Page } from "@playwright/test";
-import { clickToOpen, expect, newAccount, test } from "./fixtures";
-
-/** An owner creates an invite in the drawer. Returns its link. */
-async function createInvite(page: Page, workspace: { path: string }) {
-	await page.goto(`${workspace.path}/settings/members`);
-	const create = page.getByRole("button", { name: "Create link" });
-	await clickToOpen(page.getByRole("link", { name: "Invite someone" }), create);
-	await create.click();
-	const link = await page.getByLabel("Invite link").inputValue();
-	await page.keyboard.press("Escape");
-	await expect(page).toHaveURL(`${workspace.path}/settings/members`);
-	return link;
-}
+import {
+	clickToOpen,
+	createInvite,
+	expect,
+	newAccount,
+	test,
+} from "./fixtures";
 
 test("someone without an account signs up and joins", async ({
 	page,

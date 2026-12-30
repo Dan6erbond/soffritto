@@ -5,6 +5,8 @@ export const errorTexts: Record<ErrorCode, () => string> = {
 	not_signed_in: m.error_not_signed_in,
 	not_allowed: m.error_not_allowed,
 	workspace_not_found: m.error_workspace_not_found,
+	member_not_found: m.error_member_not_found,
+	last_owner: m.error_last_owner,
 	invite_not_found: m.error_invite_not_found,
 	invite_used: m.error_invite_used,
 	invite_revoked: m.error_invite_revoked,

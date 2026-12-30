@@ -157,5 +157,17 @@
 	"editor_link_save": "Link speichern",
 	"editor_link_remove": "Link entfernen",
 	"editor_undo": "Rückgängig",
-	"editor_redo": "Wiederholen"
+	"editor_redo": "Wiederholen",
+	"error_member_not_found": "Diese Person ist kein Mitglied mehr.",
+	"error_last_owner": "Ein Bereich braucht jemanden mit der Rolle „Eigentümer“. Gib sie zuerst einer anderen Person.",
+	"member_you": "Du",
+	"member_role": "Rolle von {username}",
+	"member_remove": "Entfernen",
+	"member_remove_title": "{username} entfernen?",
+	"member_remove_description": "Der Zugriff endet sofort. Was die Person hinzugefügt hat, bleibt. Für die Rückkehr braucht sie eine neue Einladung.",
+	"member_removed": "{username} entfernt",
+	"member_leave": "Verlassen",
+	"member_leave_title": "{workspace} verlassen?",
+	"member_leave_description": "Dein Zugriff endet sofort. Was du hinzugefügt hast, bleibt. Für die Rückkehr brauchst du eine neue Einladung.",
+	"member_left": "Du hast {workspace} verlassen"
 }
