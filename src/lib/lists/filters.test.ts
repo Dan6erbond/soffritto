@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { createDataTableConfig } from "#/lib/data-table-config";
 import type { FilterOperator, FilterVariant } from "#/lib/data-table-types";
 import { matchesFilter, matchesFilters } from "./filters";
+import { createListConfig } from "./list-config";
 import { listArgsOf, toListQuery } from "./query";
 import { fromSearchParams, toSearchParams } from "./search-params";
 
@@ -96,15 +96,20 @@ test("refuses to compare a moment with a day", () => {
 	).toThrow("Only days can be filtered");
 });
 
-const config = createDataTableConfig<{
+const config = createListConfig<{
 	name: string;
 	tags: string[];
-	minutes: number;
+	prepMinutes: number;
+	cookMinutes: number;
 }>()({
 	columns: {
 		name: {},
 		tags: { variant: "select", enableSorting: false },
-		minutes: { variant: "number", enableSorting: false },
+		minutes: {
+			accessorFn: (row) => row.prepMinutes + row.cookMinutes,
+			variant: "number",
+			enableSorting: false,
+		},
 	},
 	defaultSorting: [{ id: "name", desc: false }],
 });
@@ -115,13 +120,19 @@ function open(address: string) {
 }
 
 describe("a list with several filters", () => {
-	const soup = { name: "Soup", tags: ["vegan", "quick"], minutes: 20 };
+	const soup = {
+		name: "Soup",
+		tags: ["vegan", "quick"],
+		prepMinutes: 5,
+		cookMinutes: 15,
+	};
 
 	test.each([
 		["all of the tags", "?tags=eq.vegan&tags=eq.quick", true],
 		["not all of the tags", "?tags=eq.vegan&tags=eq.cheap", false],
 		["any of the tags", "?tags=vegan,cheap", true],
 		["both fields", "?tags=vegan&minutes=lt.30", true],
+		["a computed value", "?minutes=between.20,20", true],
 		["only one field", "?tags=vegan&minutes=gt.30", false],
 		["one of two fields", "?tags=vegan&minutes=gt.30&joinOperator=or", true],
 		["no filters", "", true],
