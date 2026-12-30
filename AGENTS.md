@@ -41,6 +41,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
 - Names of people come from `getUser` when a record is read. Never copy them into a record.
 - What people can do with a record is one list of actions, such as `useMemberActions`, with label, icon, permission and handler. Every menu and button shows that list.
+- What people sort by hand is a `SortableList`. It hands over all items in their new order, which is saved as a whole.
+- Food categories always come from `useFoodCategories`, in the order of the workspace, never straight from the schema.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`. Show a moment as a day with `useFormatDate`.
 
 ## Schemas, saving and forms

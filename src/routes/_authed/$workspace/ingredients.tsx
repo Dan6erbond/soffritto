@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Carrot, Plus } from "lucide-react";
+import { useMemo } from "react";
 import { choiceItems } from "#/components/choices/choice-items";
 import { IngredientCard } from "#/components/ingredients/ingredient-card";
 import { loadFirstPage } from "#/components/lists/first-page";
@@ -15,29 +16,32 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "#/components/ui/empty";
+import { useFoodCategories } from "#/hooks/use-food-categories";
 import { useList } from "#/hooks/use-list";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { foodCategoryLabels } from "#/lib/food-categories";
 import { behindDrawer, newIngredientLink } from "#/lib/links";
 import { ingredientList } from "#/lib/lists/ingredients";
 import type { InferColumnTexts } from "#/lib/lists/list-config";
-import { foodCategorySchema } from "#/lib/schemas/food";
+import type { FoodCategory } from "#/lib/schemas/food";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 import { api } from "../../../../convex/_generated/api";
 
-const texts: InferColumnTexts<typeof ingredientList> = {
+const textsOf = (
+	categories: FoodCategory[],
+): InferColumnTexts<typeof ingredientList> => ({
 	name: { header: m.field_name },
 	created: { header: m.sort_created },
 	updated: { header: m.sort_updated },
 	category: {
 		header: m.food_category,
-		options: () => choiceItems(foodCategorySchema, foodCategoryLabels),
+		options: () => choiceItems(categories, foodCategoryLabels),
 	},
 	withoutNutrition: { header: m.ingredient_without_nutrition },
 	archived: { header: m.archived },
-};
+});
 
 const listOf = ({ _id: workspaceId }: Pick<MemberWorkspace, "_id">) => ({
 	query: api.ingredients.list,
@@ -64,9 +68,10 @@ export const Route = createFileRoute("/_authed/$workspace/ingredients")({
 
 function Ingredients() {
 	const { firstPage } = Route.useLoaderData();
+	const categories = useFoodCategories();
 	const { table, ...list } = useList({
 		...listOf(useWorkspace()),
-		texts,
+		texts: useMemo(() => textsOf(categories), [categories]),
 		firstPage,
 	});
 

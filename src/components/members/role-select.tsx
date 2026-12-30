@@ -22,7 +22,7 @@ type RoleSelectProps = { member: ListedMember; disabled: boolean };
 export function RoleSelect({ member, disabled }: RoleSelectProps) {
 	const { _id: workspaceId } = useWorkspace();
 	const setRole = useSave(api.members.setRole, { saved: m.saved });
-	const items = choiceItems(workspaceRoleSchema, roleLabels);
+	const items = choiceItems(workspaceRoleSchema.options, roleLabels);
 
 	return (
 		<Select
