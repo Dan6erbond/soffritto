@@ -1,0 +1,10 @@
+language js
+
+or {
+  `...$schema.shape`,
+  JsSpread() as $spread where { $spread <: within `z.object($_)` },
+  JsSpread() as $spread where { $spread <: within `$_.extend($_)` },
+  JsSpread() as $spread where { $spread <: within `defineTable($_)` }
+} as $match where {
+  register_diagnostic(span=$match, message="Derive the schema with extend, pick, omit or updateSchemaOf instead of spreading fields.", severity="error")
+}

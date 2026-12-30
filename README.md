@@ -15,27 +15,40 @@ npm run dev
 
 You need no Convex account: the first run downloads Convex and sets it up on your machine, without asking anything. The command then:
 
-1. writes the Convex URL to `.env.local`
+1. writes the Convex URLs to `.env.local`
 2. starts the app on http://localhost:3000, or the next free port
-3. sets the app's address as `SITE_URL` in Convex
+3. sets the app's address as `SITE_URL` in Convex, and creates a `BETTER_AUTH_SECRET` there if it has none
 
 To use another Convex, choose it before the first `npm run dev`, or clear the Convex values in `.env.local` first:
 
 - With a Convex account, run `npx convex dev --configure`, and stop it once it says that the functions are ready.
-- With a Convex you host yourself, set the two `CONVEX_SELF_HOSTED_` values from `.env.example` and `VITE_CONVEX_URL` in `.env.local`.
+- With a Convex you host yourself, set the two `CONVEX_SELF_HOSTED_` values from `.env.example` and the two `VITE_CONVEX_` values in `.env.local`.
 
 ## Scripts
 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Starts Convex and the app, and reloads on changes. Sets up a local Convex if none is chosen yet. |
-| `npm run build` | Builds the app. `VITE_CONVEX_URL` must be set, in `.env.local` or the environment. |
+| `npm run build` | Builds the app. `VITE_CONVEX_URL` and `VITE_CONVEX_SITE_URL` must be set, in `.env.local` or the environment. |
+| `npm run deploy` | Builds the app and deploys the Convex functions. See [Deploying](#deploying). |
 | `npm run check` | Checks formatting, lint rules and import order. Add `-- --write` to fix what it can. |
 | `npm run typecheck` | Checks the types of the app and the Convex functions |
 
+## Deploying
+
+`npm run deploy` works with any Convex: set `CONVEX_DEPLOY_KEY`, or the two `CONVEX_SELF_HOSTED_` values, and `SITE_URL` to the address of the app. It builds the app for that Convex, deploys the functions, and sets `SITE_URL` and `BETTER_AUTH_SECRET` in Convex. An existing secret is kept.
+
+If the stored data doesn't fit the new schema, the deployment fails. With `npm run deploy -- --reset-on-schema-mismatch`, it **deletes all data in that Convex**, accounts included, and tries again.
+
+On Vercel, `vercel.json` runs this for you, with the reset turned on while the app is in development. The project needs:
+
+- the [Convex integration](https://vercel.com/marketplace/convex), which gives builds access to Convex. Production has one Convex, and each other branch gets its own. Without the integration, add `CONVEX_DEPLOY_KEY` yourself: a production key for the Production environment, and a preview key for the Preview environment.
+- **Enable access to System Environment Variables**, in the project's environment variables. The addresses come from there, so you don't need `SITE_URL`.
+
 ## Where things are
 
-- `convex/`: database schema and server functions
+- `convex/`: database schema and server functions, with their logic in `convex/lib/`
+- `src/lib/`: data model and shared logic
 - `src/routes/`: pages, one file per route
 - `src/components/ui/`: shadcn/ui components
 - `messages/`: all visible text, in English and German

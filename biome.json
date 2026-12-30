@@ -52,14 +52,7 @@
 		{
 			"includes": ["**/src/components/ui/**"],
 			"linter": {
-				"rules": {
-					"suspicious": {
-						"noArrayIndexKey": "off"
-					},
-					"a11y": {
-						"noLabelWithoutControl": "off"
-					}
-				}
+				"enabled": false
 			}
 		},
 		{
@@ -94,6 +87,11 @@
 									{
 										"group": ["#/**", "!#/lib/**"],
 										"message": "Convex may only import from src/lib."
+									},
+									{
+										"group": ["**/_generated/server", "convex/server"],
+										"importNamePattern": "(query|mutation|action|internalQuery|internalMutation|internalAction)(Generic)?",
+										"message": "Define functions with a helper from convex/lib/functions.ts. If none fits, add one there."
 									}
 								]
 							}
@@ -103,7 +101,32 @@
 			}
 		},
 		{
-			"includes": ["**/convex/lib/**"],
+			"includes": ["**/convex/lib/**", "!**/convex/lib/functions.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["../*", "!../_generated/**", "#/**", "!#/lib/**"],
+										"message": "convex/lib may import from src/lib and _generated, not from the functions that wrap it."
+									},
+									{
+										"group": ["**/_generated/server", "convex/server"],
+										"importNamePattern": "(query|mutation|action|internalQuery|internalMutation|internalAction)(Generic)?",
+										"message": "Define functions with a helper from convex/lib/functions.ts. If none fits, add one there."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["**/convex/lib/functions.ts"],
 			"linter": {
 				"rules": {
 					"style": {
@@ -121,6 +144,10 @@
 					}
 				}
 			}
+		},
+		{
+			"includes": ["**/convex/**", "**/src/**"],
+			"plugins": ["./biome/no-field-spread.grit"]
 		}
 	]
 }
