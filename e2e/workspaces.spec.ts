@@ -31,6 +31,8 @@ test("/ opens the last workspace, and another one if the cookie is wrong", async
 	await page.goto("/");
 	await expect(page).toHaveURL(second);
 
+	// Otherwise the page may write its own cookie over this one when React starts.
+	await page.goto("about:blank");
 	await context.addCookies([
 		{ name: "last_workspace", value: "%nowhere", url: baseURL },
 	]);
