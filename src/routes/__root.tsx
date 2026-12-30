@@ -12,6 +12,7 @@ import {
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import { createServerFn } from "@tanstack/react-start";
+import { ConvexQueryCacheProvider } from "convex-helpers/react/cache";
 import { useEffect } from "react";
 import { ErrorPage, NotFoundPage } from "#/components/error-pages";
 import { Toaster } from "#/components/ui/sonner";
@@ -19,6 +20,7 @@ import { authClient } from "#/lib/auth-client";
 import { getToken } from "#/lib/auth-server";
 import { themeScript } from "#/lib/theme";
 import { getLocale } from "#/paraglide/runtime";
+import { NuqsAdapter } from "../integrations/nuqs/adapter";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import appCss from "../styles.css?url";
 
@@ -88,7 +90,11 @@ function Root() {
 			authClient={authClient}
 			initialToken={token}
 		>
-			<Outlet />
+			<ConvexQueryCacheProvider>
+				<NuqsAdapter>
+					<Outlet />
+				</NuqsAdapter>
+			</ConvexQueryCacheProvider>
 		</ConvexBetterAuthProvider>
 	);
 }
