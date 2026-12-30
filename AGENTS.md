@@ -16,9 +16,16 @@ Environment variables are declared in one place: `src/lib/env.ts` for the app, `
 
 If a library covers about 90% of what you need, use it instead of writing your own. Look at the installed packages first, such as TanStack, Convex components, `convex-helpers`, shadcn/ui and Dice UI, then at well-known ones, such as `usehooks-ts`.
 
+## Tests
+
+- Access rules and edge cases of Convex functions go in `convex/*.access.test.ts` and similar, with the helpers in `convex/test.setup.ts`. What someone does in the app goes in `e2e/`.
+- Test files in `convex/` have two dots in the name, or Convex deploys them.
+- Create data by calling our own functions, never by writing to tables.
+- In end-to-end tests, find elements by their role or label, as a person would. Retry a click that opens something until it's open.
+
 ## Before you finish
 
-Run `npm run check` and `npm run typecheck`, and `npm run test:e2e` when the change can be seen in the app. In end-to-end tests, find elements by their role or label, as a person would. All visible text goes in `messages/`, in English and German.
+Run `npm run check`, `npm run typecheck` and `npm run test`, and `npm run test:e2e` when the change can be seen in the app. All visible text goes in `messages/`, in English and German.
 
 <!-- intent-skills:start -->
 ## Skill Loading

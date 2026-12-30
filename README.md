@@ -33,7 +33,12 @@ To use another Convex, choose it before the first `npm run dev`, or clear the Co
 | `npm run deploy` | Builds the app and deploys the Convex functions. See [Deploying](#deploying). |
 | `npm run check` | Checks formatting, lint rules and import order. Add `-- --write` to fix what it can. |
 | `npm run typecheck` | Checks the types of the app and the Convex functions |
+| `npm run test` | Runs the fast tests of the Convex functions and shared logic |
 | `npm run test:e2e` | Runs the end-to-end tests. See below. |
+
+## Function tests
+
+Tests such as `convex/users.access.test.ts` run Convex functions without a browser or a server. Use them for access rules and edge cases. `convex/test.setup.ts` has the helpers: `setupConvex` gives you an empty Convex, and `signUp` a client that acts as a new user.
 
 ## End-to-end tests
 

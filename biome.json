@@ -18,6 +18,7 @@
 			"**/.vscode/**/*",
 			"**/vite.config.ts",
 			"**/playwright.config.ts",
+			"**/vitest.config.ts",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/paraglide",
 			"!**/convex/_generated",
