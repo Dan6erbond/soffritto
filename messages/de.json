@@ -46,5 +46,8 @@
 	"breadcrumbs_label": "Navigationspfad",
 	"save": "Speichern",
 	"saved": "Gespeichert",
-	"cancel": "Abbrechen"
+	"cancel": "Abbrechen",
+	"role_owner": "Eigentümer",
+	"role_member": "Mitglied",
+	"workspace_your_role": "Deine Rolle:"
 }

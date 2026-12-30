@@ -46,6 +46,8 @@ test("an owner renames the workspace, and the address stays", async ({
 	await page.getByRole("link", { name: "Settings" }).click();
 	await expect(page).toHaveTitle(`Settings · ${workspace.name} · Soffritto`);
 
+	await expect(page.getByText("Owner", { exact: true })).toBeVisible();
+
 	await page.getByLabel("Name").fill("");
 	await page.getByRole("button", { name: "Save" }).click();
 	await expect(page.getByRole("alert")).toHaveText("Please fill this in.");

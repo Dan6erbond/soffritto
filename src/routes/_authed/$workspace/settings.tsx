@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { MappedBadge } from "#/components/choices/mapped-badge";
 import { FormRoot } from "#/components/form/form-root";
 import { changedSubmit } from "#/components/form/submit";
 import { useAppForm } from "#/components/form/use-app-form";
@@ -8,6 +9,7 @@ import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { can } from "#/lib/permissions";
 import { createWorkspaceSchema } from "#/lib/schemas/workspace";
+import { roleIcons, roleLabels } from "#/lib/workspace";
 import { m } from "#/paraglide/messages";
 import { api } from "../../../../convex/_generated/api";
 
@@ -21,6 +23,14 @@ function Settings() {
 
 	return (
 		<Page title={m.settings_title()}>
+			<p className="flex items-center gap-2 text-sm text-muted-foreground">
+				{m.workspace_your_role()}
+				<MappedBadge
+					labels={roleLabels}
+					icons={roleIcons}
+					value={workspace.role}
+				/>
+			</p>
 			{can(workspace.role, "workspace.rename") ? (
 				<RenameForm />
 			) : (
