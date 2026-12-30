@@ -60,6 +60,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - The query returns the row type of the list config. Its arguments come from `listArgsOf`, its result from `pageOf` and its page from `paginateList`, whose `toRow` turns a stored document into a row. `toRow` runs for every document that's read, so keep it cheap. Sorting needs an index, so a computed column can only be filtered.
 - The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
 - `matchesFilter` in `src/lib/lists/filters.ts` runs TanStack Table's filter functions on each row in Convex. Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
+- To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
+- After changing what `searchText` holds, run `npx convex run search:rebuild '{"table":"…"}'`.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
 
 ## Rich text

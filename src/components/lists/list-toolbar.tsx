@@ -1,8 +1,13 @@
 import type { ReactTable, RowData } from "@tanstack/react-table";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Search } from "lucide-react";
 import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu";
 import { IconTooltip } from "#/components/icon-tooltip";
 import { Button } from "#/components/ui/button";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "#/components/ui/input-group";
 import {
 	Select,
 	SelectContent,
@@ -18,17 +23,63 @@ interface ListToolbarProps<TRow extends RowData> {
 	table: ReactTable<DataTableFeatures, TRow, unknown>;
 }
 
-/** The filters and the sort order of a list from `useList`. */
+/** The search, the filters and the sort order of a list from `useList`. */
 export function ListToolbar<TRow extends RowData>({
 	table,
 }: ListToolbarProps<TRow>) {
 	return (
-		<div className="flex flex-wrap items-center gap-2">
-			<DataTableFilterMenu table={table} align="start" />
-			<table.Subscribe selector={(state) => state.sorting[0]}>
-				{(sort) => <SortControl table={table} sort={sort} />}
-			</table.Subscribe>
+		<div className="@container">
+			<div className="flex flex-wrap items-center gap-2">
+				{table.options.enableGlobalFilter && <SearchBox table={table} />}
+				<DataTableFilterMenu table={table} align="start" />
+				<table.Subscribe
+					selector={(state) =>
+						state.globalFilter?.trim() ? "search" : state.sorting[0]
+					}
+				>
+					{(sort) =>
+						sort === "search" ? (
+							<BestMatch />
+						) : (
+							<SortControl table={table} sort={sort} />
+						)
+					}
+				</table.Subscribe>
+			</div>
 		</div>
+	);
+}
+
+function SearchBox<TRow extends RowData>({ table }: ListToolbarProps<TRow>) {
+	return (
+		<InputGroup className="w-full @md:w-64">
+			<InputGroupAddon>
+				<Search />
+			</InputGroupAddon>
+			<table.Subscribe selector={(state) => state.globalFilter}>
+				{(search) => (
+					<InputGroupInput
+						type="search"
+						aria-label={m.list_search()}
+						placeholder={m.list_search()}
+						value={search ?? ""}
+						onChange={(event) => table.setGlobalFilter(event.target.value)}
+					/>
+				)}
+			</table.Subscribe>
+		</InputGroup>
+	);
+}
+
+/** The only order that a search offers. */
+function BestMatch() {
+	const items = [{ value: "best", label: m.sort_best_match() }];
+	return (
+		<Select items={items} value="best" disabled>
+			<SelectTrigger aria-label={m.sort_label()}>
+				<SelectValue />
+			</SelectTrigger>
+		</Select>
 	);
 }
 

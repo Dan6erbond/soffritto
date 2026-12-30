@@ -5,7 +5,7 @@ import type { DatabaseWriter } from "../_generated/server";
 
 type Insert<Table extends TableNames> = Omit<
 	WithoutSystemFields<Doc<Table>>,
-	keyof AuditFields
+	keyof AuditFields | "searchText"
 >;
 
 export interface AuditedWriter
@@ -23,7 +23,7 @@ export interface AuditedWriter
 
 /**
  * The `ctx.db` of our mutation builders. Fills in the audit fields, and
- * passing them by hand is a type error.
+ * passing them by hand is a type error. So is `searchText`, which a trigger fills in.
  */
 export function withAudit(db: DatabaseWriter, userId: string): AuditedWriter {
 	const update = () => ({ updatedAt: Date.now(), updatedBy: userId });

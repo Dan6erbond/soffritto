@@ -52,9 +52,12 @@ export function createListConfig<TRow>() {
 	return <const TColumns extends Record<string, ListColumn<TRow>>>({
 		columns,
 		defaultSorting,
+		searchable = false,
 	}: {
 		columns: TColumns;
 		defaultSorting: ColumnSortItem<NoInfer<SortableColumnId<TColumns>>>[];
+		/** Whether the list has a search box. Its table needs a `searchText`. */
+		searchable?: boolean;
 	}): [UnreadableColumns<TRow, TColumns>] extends [never]
 		? ListConfig<TRow, TColumns>
 		: {
@@ -70,6 +73,7 @@ export function createListConfig<TRow>() {
 				),
 			),
 			defaultSorting,
+			enableGlobalFilter: searchable,
 		}) as unknown as DataTableConfig<TRow, TColumns>;
 		return Object.freeze({ ...config, columns }) as never;
 	};
