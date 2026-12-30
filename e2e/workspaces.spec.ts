@@ -31,6 +31,8 @@ test("/ opens the last workspace, and another one if the cookie is wrong", async
 	await page.goto("/");
 	await expect(page).toHaveURL(second);
 
+	// An open workspace would write its own name into the cookie again.
+	await page.goto("about:blank");
 	await context.addCookies([
 		{ name: "last_workspace", value: "%nowhere", url: baseURL },
 	]);
