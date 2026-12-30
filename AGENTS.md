@@ -33,6 +33,11 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
 - A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`. Components read and change it with `useCookieState`.
 - A new place in the navigation is one entry in `src/components/navigation/items.ts`.
+- A drawer with its own address is a child route of the page behind it, with a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`.
+- A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
+- What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
+- Names of people come from `getUser` when a record is read. Never copy them into a record.
+- Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`. Show a moment as a day with `useFormatDate`.
 
 ## Schemas, saving and forms
 

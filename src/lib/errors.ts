@@ -5,6 +5,10 @@ export const errorCodeSchema = z.enum([
 	"not_signed_in",
 	"not_allowed",
 	"workspace_not_found",
+	"invite_not_found",
+	"invite_used",
+	"invite_revoked",
+	"invite_expired",
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 

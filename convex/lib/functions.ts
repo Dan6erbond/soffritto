@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { customCtx } from "convex-helpers/server/customFunctions";
+import { customCtx, NoOp } from "convex-helpers/server/customFunctions";
 import { zCustomMutation, zCustomQuery } from "convex-helpers/server/zod4";
 import type { Permission } from "#/lib/permissions";
 import {
@@ -23,6 +23,12 @@ async function authedMutationCtx(ctx: MutationCtx): Promise<AuthedMutationCtx> {
 	const { user } = await authedQueryCtx(ctx);
 	return { ...ctx, user, db: withAudit(ctx.db, user.id) };
 }
+
+/**
+ * A query that everyone may call, also without an account. Its name is long so that
+ * nobody picks it by accident: return only what the whole internet may see.
+ */
+export const unauthenticatedQuery = zCustomQuery(query, NoOp);
 
 /** A query that refuses to run without a signed-in user, who is in `ctx.user`. */
 export const authedQuery = zCustomQuery(query, customCtx(authedQueryCtx));
