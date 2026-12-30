@@ -15,6 +15,7 @@ import type * as lib_auth_config from "../lib/auth_config.js";
 import type * as lib_context from "../lib/context.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_functions from "../lib/functions.js";
+import type * as lib_lists from "../lib/lists.js";
 import type * as lib_users from "../lib/users.js";
 import type * as lib_workspaces from "../lib/workspaces.js";
 import type * as users from "../users.js";
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   "lib/context": typeof lib_context;
   "lib/errors": typeof lib_errors;
   "lib/functions": typeof lib_functions;
+  "lib/lists": typeof lib_lists;
   "lib/users": typeof lib_users;
   "lib/workspaces": typeof lib_workspaces;
   users: typeof users;

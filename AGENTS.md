@@ -20,7 +20,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 - Write code and comments in English. A comment explains a surprising reason, never what the code does.
 - Use the theme's colours only, such as `bg-primary`, never fixed ones. Size a component by its container (`@container`), not by the screen.
-- Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception.
+- Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts.
 - In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination.
 
 ## Workspaces and entities
@@ -42,6 +42,14 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`. Call a label only while rendering, so that it's in the right language.
 - Save through `useSave`. It shows what was saved and what failed.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
+
+## Lists
+
+- Show cards with `ListView` by default, and a table only where people compare columns.
+- A list config in `src/lib/lists/<entity>.ts`, made with `createDataTableConfig`, says which fields can be filtered and sorted. Build the query's arguments from it with `listArgsOf`, its result with `pageOf`, and its page with `paginateList`, which needs an index for each sortable field.
+- The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
+- Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
+- A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
 
 ## Tests
 
