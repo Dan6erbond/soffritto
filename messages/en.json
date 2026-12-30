@@ -182,7 +182,6 @@
 	"admin_overview": "Overview",
 	"admin_leave": "Back to your workspace",
 	"close": "Close",
-	"close": "Close",
 	"field_in_language": "{field} ({language})",
 	"language_add": "Add {language}",
 	"language_remove": "Remove {language}",
