@@ -1,0 +1,113 @@
+import { z } from "zod";
+import {
+	type DataTableConfig,
+	getResolvedConfig,
+} from "#/lib/data-table-config";
+import type {
+	DataTableQuery,
+	FilterableColumnId,
+	FilterOperator,
+	SortableColumnId,
+} from "#/lib/data-table-types";
+import {
+	FILTER_OPERATORS,
+	getFilterOperators,
+	getIsValidFilterValue,
+	JOIN_OPERATORS,
+} from "#/lib/data-table-utils";
+
+export const PAGE_SIZE = 25;
+
+export const paginationOptsSchema = z.object({
+	numItems: z.number().int().min(1).max(100),
+	cursor: z.string().nullable(),
+	endCursor: z.string().nullable().optional(),
+	id: z.number().optional(),
+});
+
+export type PaginationOpts = z.infer<typeof paginationOptsSchema>;
+
+/** What a paged query returns, for its `returns`. */
+export function pageOf<TItem extends z.ZodType>(item: TItem) {
+	return z.object({
+		page: z.array(item),
+		isDone: z.boolean(),
+		continueCursor: z.string(),
+		splitCursor: z.string().optional(),
+	});
+}
+
+/**
+ * The arguments of a query that lists an entity, made from the entity's list config.
+ * Fields and operators that the config doesn't offer are refused.
+ */
+export function listArgsOf<TData, TColumns>(
+	config: DataTableConfig<TData, TColumns>,
+) {
+	const { columns, filterVariants } = getResolvedConfig(config);
+	const filterableIds: unknown = Object.keys(filterVariants);
+	const sortableIds: unknown = Object.keys(columns).filter(
+		(id) => columns[id].enableSorting !== false,
+	);
+
+	return z.object({
+		filters: z
+			.array(
+				z
+					.object({
+						id: z.enum(filterableIds as FilterableColumnId<TColumns>[]),
+						operator: z.enum(Object.keys(FILTER_OPERATORS) as FilterOperator[]),
+						value: z.union([z.string(), z.array(z.string())]),
+					})
+					.refine(({ id, operator, value }) => {
+						const variant = filterVariants[id];
+						return (
+							getFilterOperators(variant).some(
+								(option) => option.value === operator,
+							) &&
+							getIsValidFilterValue({
+								id,
+								operator,
+								value,
+								variant,
+								filterId: id,
+							})
+						);
+					}),
+			)
+			.max(20),
+		joinOperator: z.enum(JOIN_OPERATORS),
+		sort: z.object({
+			id: z.enum(sortableIds as SortableColumnId<TColumns>[]),
+			desc: z.boolean(),
+		}),
+		paginationOpts: paginationOptsSchema,
+	});
+}
+
+type ListArgs<TColumns> = z.infer<
+	ReturnType<typeof listArgsOf<unknown, TColumns>>
+>;
+
+export type ListQuery<TColumns> = Omit<ListArgs<TColumns>, "paginationOpts">;
+
+/** The part of a list's address that Convex needs, from `config.parse` or Dice UI's state. */
+export function toListQuery<TData, TColumns>(
+	config: DataTableConfig<TData, TColumns>,
+	query: DataTableQuery<
+		FilterableColumnId<TColumns>,
+		SortableColumnId<TColumns>
+	>,
+): ListQuery<TColumns> {
+	const [sort = config.defaultQuery.sorting[0]] = query.sorting;
+	if (!sort) throw new Error("A list config needs a defaultSorting.");
+	return {
+		filters: query.filters.map(({ id, operator, value }) => ({
+			id,
+			operator,
+			value,
+		})),
+		joinOperator: query.joinOperator,
+		sort: { id: sort.id, desc: sort.desc },
+	};
+}
