@@ -1,7 +1,7 @@
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useSyncExternalStore } from "react";
-import { Button } from "#/components/ui/button";
-import { getTheme, setTheme, subscribeToTheme, themes } from "#/lib/theme";
+import { ChoiceToggle } from "#/components/choices/choice-toggle";
+import { useCookieState } from "#/hooks/use-cookie-state";
+import { themes } from "#/lib/theme";
 import { m } from "#/paraglide/messages";
 
 const options = {
@@ -11,30 +11,24 @@ const options = {
 };
 
 export default function ThemeSwitcher() {
-	const current = useSyncExternalStore(
-		subscribeToTheme,
-		getTheme,
-		() => "system",
-	);
+	const [current, setTheme] = useCookieState("theme");
 
 	return (
-		<fieldset className="flex items-center gap-2">
-			<legend className="sr-only">{m.theme_label()}</legend>
-			{themes.map((theme) => {
+		<ChoiceToggle
+			label={m.theme_label()}
+			choices={themes}
+			value={current}
+			onValueChange={setTheme}
+		>
+			{(theme) => {
 				const { icon: Icon, label } = options[theme];
 				return (
-					<Button
-						key={theme}
-						size="icon-sm"
-						variant={theme === current ? "default" : "outline"}
-						aria-pressed={theme === current}
-						aria-label={label()}
-						onClick={() => setTheme(theme)}
-					>
+					<>
 						<Icon />
-					</Button>
+						<span className="sr-only">{label()}</span>
+					</>
 				);
-			})}
-		</fieldset>
+			}}
+		</ChoiceToggle>
 	);
 }

@@ -3,6 +3,7 @@ import {
 	type BrowserContext,
 	test as base,
 	expect,
+	type Locator,
 	type Page,
 } from "@playwright/test";
 
@@ -16,6 +17,14 @@ export function newAccount() {
 		email: `${username}@example.com`,
 		password: "correct-horse-battery",
 	};
+}
+
+/** Clicks until `target` is open, because a click before React runs does nothing. */
+export async function clickToOpen(button: Locator, target: Locator) {
+	await expect(async () => {
+		if (!(await target.isVisible())) await button.click();
+		await expect(target).toBeVisible({ timeout: 1000 });
+	}).toPass();
 }
 
 /** Fills in the form for a new workspace, and waits until it's open. */
