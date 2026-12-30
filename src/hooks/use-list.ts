@@ -1,12 +1,16 @@
-import type { ColumnDef, RowData } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import type {
 	PaginatedQueryArgs,
 	PaginatedQueryItem,
 	PaginatedQueryReference,
 } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import type { DataTableConfig } from "#/lib/data-table-config";
-import type { DataTableFeatures } from "#/lib/data-table-features";
+import { useMemo } from "react";
+import {
+	type ColumnTexts,
+	type ListConfig,
+	tableColumnsOf,
+} from "#/lib/lists/list-config";
 import { type ListQuery, toListQuery } from "#/lib/lists/query";
 import { useDataTable } from "./use-data-table";
 import { useDataTableUrlState } from "./use-data-table-url-state";
@@ -24,17 +28,18 @@ export function useList<
 	query,
 	args,
 	config,
-	columns,
+	texts,
 	firstPage,
 }: {
 	query: TQuery;
 	/** The query's own arguments, such as the workspace. */
 	args: Omit<PaginatedQueryArgs<TQuery>, keyof ListQuery<TColumns>>;
-	config: DataTableConfig<TData, TColumns>;
-	/** Names and choices of the fields in `config`. Keep them outside the component. */
-	columns: ColumnDef<DataTableFeatures, TData>[];
+	config: ListConfig<TData, TColumns>;
+	/** Names and choices of the columns. Keep them outside the component. */
+	texts: ColumnTexts<TColumns>;
 	firstPage: FunctionReturnType<TQuery>;
 }) {
+	const columns = useMemo(() => tableColumnsOf(config, texts), [config, texts]);
 	const queryState = useDataTableUrlState(config);
 	const list = usePaginatedList(query, {
 		args: {
