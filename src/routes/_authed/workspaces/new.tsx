@@ -15,10 +15,11 @@ import { m } from "#/paraglide/messages";
 import { api } from "../../../../convex/_generated/api";
 
 export const Route = createFileRoute("/_authed/workspaces/new")({
+	staticData: { crumb: m.workspace_new_title },
 	loader: async ({ context }) => {
 		const workspaces =
 			await context.queryClient.ensureQueryData(workspacesQuery);
-		return { crumb: m.workspace_new_title(), isFirst: workspaces.length === 0 };
+		return { isFirst: workspaces.length === 0 };
 	},
 	component: NewWorkspace,
 });

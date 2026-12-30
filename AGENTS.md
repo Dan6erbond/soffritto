@@ -29,7 +29,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A function about a workspace uses `workspaceQuery` or `workspaceMutation`. If not every member may call it, add a permission to `src/lib/permissions.ts` and pass it as `allow`. The interface asks `can` for the same permission.
 - Every function that returns or changes private data has a test that refuses outsiders, with `seedWorkspace`.
 - Pages below `/$workspace` get the workspace from `context.workspace` in loaders and `useWorkspace()` in components. They never load it.
-- A loader loads what the page can't do without, and throws `notFound()` if that is missing. It returns a `crumb`, which names the page in the breadcrumbs and the browser tab.
+- A loader loads what the page can't do without, and throws `notFound()` if that is missing.
+- Every page has a `crumb`, its name in the breadcrumbs and the browser tab. A fixed name is a message in the route's `staticData`, such as `{ crumb: m.settings_title }`. Only a name that comes from data is returned by the loader.
 - Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
 - A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`. Components read and change it with `useCookieState`.
 - A new place in the navigation is one entry in `src/components/navigation/items.ts`.
@@ -48,7 +49,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Show cards with `ListView` by default, and a table only where people compare columns.
 - A list config in `src/lib/lists/<entity>.ts`, made with `createDataTableConfig`, says which fields can be filtered and sorted. Build the query's arguments from it with `listArgsOf`, its result with `pageOf`, and its page with `paginateList`, which needs an index for each sortable field.
 - The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
-- Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
+- `matchesFilter` in `src/lib/lists/filters.ts` runs TanStack Table's filter functions on each row in Convex. Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
 
 ## Rich text

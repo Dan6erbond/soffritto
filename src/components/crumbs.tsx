@@ -11,7 +11,7 @@ import {
 import { crumbsOf } from "#/lib/crumbs";
 import { m } from "#/paraglide/messages";
 
-/** The way to the open page. Each page names itself with the `crumb` of its loader. */
+/** The way to the open page. `crumbsOf` says where the names come from. */
 export function Crumbs() {
 	const crumbs = useMatches({ select: crumbsOf });
 
