@@ -175,5 +175,46 @@
 	"language_add": "{language} hinzufügen",
 	"language_remove": "{language} entfernen",
 	"tags_hint": "Trenne mehrere mit Komma oder Eingabetaste.",
-	"remove": "Entfernen"
+	"remove": "Entfernen",
+	"unit_g": "g",
+	"unit_kg": "kg",
+	"unit_ml": "ml",
+	"unit_cl": "cl",
+	"unit_dl": "dl",
+	"unit_l": "l",
+	"unit_tsp": "TL",
+	"unit_tbsp": "EL",
+	"unit_cup": [
+		{
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
+			"match": {
+				"form=one": "Tasse",
+				"form=other": "Tassen"
+			}
+		}
+	],
+	"unit_oz": "oz",
+	"unit_lb": "lb",
+	"unit_fl_oz": "fl oz",
+	"unit_pinch": [
+		{
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
+			"match": {
+				"form=one": "Prise",
+				"form=other": "Prisen"
+			}
+		}
+	],
+	"unit_piece": [
+		{
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
+			"match": {
+				"form=one": "Stück",
+				"form=other": "Stück"
+			}
+		}
+	]
 }

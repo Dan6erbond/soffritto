@@ -20,6 +20,7 @@
     "duplicates": "jscpd",
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy cookie preferredLanguage baseLocale --silent",
     "typecheck": "npm run i18n && tsc --noEmit && tsc --noEmit -p convex",
+    "pretest": "npm run i18n",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },
