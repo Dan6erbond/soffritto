@@ -30,7 +30,7 @@ type Model = DataModelFromSchemaDefinition<typeof schema>;
 const modules = import.meta.glob("./_generated/*.js");
 
 const { triggers, rebuildSearchText } = createSearch<Model>({
-	dishes: (dish) => dish.name,
+	dishes: { searchText: (dish) => dish.name },
 });
 
 const config = createListConfig<{ name: string; minutes: number }>()({
