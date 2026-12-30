@@ -3,6 +3,7 @@ import {
 	type BrowserContext,
 	test as base,
 	expect,
+	type Locator,
 	type Page,
 } from "@playwright/test";
 
