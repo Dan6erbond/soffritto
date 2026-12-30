@@ -3,7 +3,6 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { env } from "./lib/env";
-import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -26,10 +25,6 @@ export function getRouter() {
 		scrollRestoration: true,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
-		rewrite: {
-			input: ({ url }) => deLocalizeUrl(url),
-			output: ({ url }) => localizeUrl(url),
-		},
 	});
 
 	setupRouterSsrQueryIntegration({ router, queryClient });

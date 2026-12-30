@@ -17,7 +17,7 @@
     "format": "biome format --write",
     "lint": "biome lint",
     "check": "biome check",
-    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy url baseLocale --silent",
+    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy cookie preferredLanguage baseLocale --silent",
     "typecheck": "npm run i18n && tsc --noEmit && tsc --noEmit -p convex"
   },
   "dependencies": {

@@ -18,8 +18,10 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: "./project.inlang",
 			outdir: "./src/paraglide",
+			// The language someone picked, else the browser's, else English. The
+			// address stays the same in every language.
 			// Keep in sync with the "i18n" script in package.json.
-			strategy: ["url", "baseLocale"],
+			strategy: ["cookie", "preferredLanguage", "baseLocale"],
 		}),
 		nitro(),
 		tailwindcss(),
