@@ -2,5 +2,9 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"home_intro": "Rezepte, Einkäufe und gemeinsames Essen an einem Ort.",
 	"convex_connected": "Mit Convex verbunden.",
-	"language_label": "Sprache"
+	"language_label": "Sprache",
+	"theme_label": "Darstellung",
+	"theme_system": "Wie auf dem Gerät",
+	"theme_light": "Hell",
+	"theme_dark": "Dunkel"
 }
