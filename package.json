@@ -13,6 +13,7 @@
     "dev:app": "vite dev --port 3000",
     "build": "vite build",
     "preview": "vite preview",
+    "deploy": "node scripts/deploy.mjs",
     "format": "biome format --write",
     "lint": "biome lint",
     "check": "biome check",

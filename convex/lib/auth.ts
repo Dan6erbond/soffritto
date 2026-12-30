@@ -13,6 +13,8 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
 		// Both are unset while the functions are first deployed, before anyone can sign in.
 		baseURL: process.env.SITE_URL,
 		secret: process.env.BETTER_AUTH_SECRET,
+		// Other addresses of the app, separated by commas. SITE_URL is always trusted.
+		trustedOrigins: process.env.TRUSTED_ORIGINS?.split(",") ?? [],
 		database: authComponent.adapter(ctx),
 		emailAndPassword: { enabled: true },
 		plugins: [username(), convex({ authConfig })],
