@@ -135,7 +135,13 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["../*", "!../_generated/**", "#/**", "!#/lib/**"],
+										"group": [
+											"../*",
+											"!../_generated/**",
+											"!../schema",
+											"#/**",
+											"!#/lib/**"
+										],
 										"message": "convex/lib may import from src/lib and _generated, not from the functions that wrap it."
 									},
 									{
@@ -160,7 +166,13 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["../*", "!../_generated/**", "#/**", "!#/lib/**"],
+										"group": [
+											"../*",
+											"!../_generated/**",
+											"!../schema",
+											"#/**",
+											"!#/lib/**"
+										],
 										"message": "convex/lib may import from src/lib and _generated, not from the functions that wrap it."
 									}
 								]

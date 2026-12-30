@@ -12,6 +12,14 @@ const MAX_SEARCH_WORDS = 16;
 
 type Item = Record<string, unknown>;
 
+/** What someone typed, as an index on `searchText` takes it. */
+export function searchWords(typed: string) {
+	return foldText(typed.trim())
+		.split(/\s+/)
+		.slice(0, MAX_SEARCH_WORDS)
+		.join(" ");
+}
+
 /** Convex's streams can't search, so this reads the matches one by one. */
 async function findBestMatches<TDoc, TRow>(
 	docs: AsyncIterable<TDoc>,
@@ -68,12 +76,10 @@ export async function paginateList<
 	if (query.search) {
 		if (!searchSource)
 			throw new Error("A searchable list needs a searchSource.");
-		const text = foldText(query.search)
-			.split(/\s+/)
-			.slice(0, MAX_SEARCH_WORDS)
-			.join(" ");
-		const page = await findBestMatches(searchSource(text), toRow, (row) =>
-			matchesFilters(config, query, row),
+		const page = await findBestMatches(
+			searchSource(searchWords(query.search)),
+			toRow,
+			(row) => matchesFilters(config, query, row),
 		);
 		return { page, isDone: true, continueCursor: "", splitCursor: undefined };
 	}

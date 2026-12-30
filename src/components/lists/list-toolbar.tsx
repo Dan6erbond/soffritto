@@ -1,3 +1,4 @@
+import { useHydrated } from "@tanstack/react-router";
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Search } from "lucide-react";
 import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu";
@@ -51,6 +52,7 @@ export function ListToolbar<TRow extends RowData>({
 }
 
 function SearchBox<TRow extends RowData>({ table }: ListToolbarProps<TRow>) {
+	const hydrated = useHydrated();
 	return (
 		<InputGroup className="w-full @md:w-64">
 			<InputGroupAddon>
@@ -62,6 +64,8 @@ function SearchBox<TRow extends RowData>({ table }: ListToolbarProps<TRow>) {
 						type="search"
 						aria-label={m.list_search()}
 						placeholder={m.list_search()}
+						// Text typed before React takes over the page would be lost.
+						readOnly={!hydrated}
 						value={search ?? ""}
 						onChange={(event) => table.setGlobalFilter(event.target.value)}
 					/>
@@ -100,7 +104,11 @@ function SortControl<TRow extends RowData>({
 			<Select
 				items={items}
 				value={sort.id}
-				onValueChange={(id) => id && table.setSorting([{ id, desc: false }])}
+				onValueChange={(id) => {
+					if (!id) return;
+					const desc = table.getColumn(id)?.columnDef.sortDescFirst ?? false;
+					table.setSorting([{ id, desc }]);
+				}}
 			>
 				<SelectTrigger aria-label={m.sort_label()}>
 					<SelectValue />

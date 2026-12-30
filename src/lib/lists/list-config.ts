@@ -15,6 +15,8 @@ import type {
 export interface ListColumn<TRow> extends DataTableColumnConfig {
 	/** Reads the value from a row. By default, the row's field with the column's name. */
 	accessorFn?: (row: TRow) => unknown;
+	/** For moments: whoever sorts by one wants the newest first. */
+	sortDescFirst?: boolean;
 }
 
 /**
@@ -33,6 +35,12 @@ export interface ListConfig<TRow, TColumns>
 	extends DataTableConfig<TRow, TColumns> {
 	columns: Record<string, ListColumn<TRow>>;
 }
+
+/** The `ColumnTexts` of a list, such as `InferColumnTexts<typeof ingredientList>`. */
+export type InferColumnTexts<TConfig> =
+	TConfig extends ListConfig<infer _TRow, infer TColumns>
+		? ColumnTexts<TColumns>
+		: never;
 
 /** Without an accessor, a column has to be a field of the row. */
 type UnreadableColumns<TRow, TColumns> = {
@@ -102,6 +110,7 @@ export function tableColumnsOf<TRow extends RowData, TColumns>(
 		return {
 			id,
 			accessorFn: accessorOf(id, column),
+			sortDescFirst: column.sortDescFirst ?? false,
 			header: header(),
 			meta: { options: options?.() },
 		};

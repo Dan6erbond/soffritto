@@ -1,0 +1,95 @@
+import { convexQuery } from "@convex-dev/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useDebounceValue } from "usehooks-ts";
+import type { z } from "zod";
+import {
+	emptyFood,
+	FoodFields,
+	foodFieldNames,
+} from "#/components/foods/food-fields";
+import { FormRoot } from "#/components/form/form-root";
+import { withForm } from "#/components/form/use-app-form";
+import { useLocalized } from "#/hooks/use-localized";
+import { useWorkspace } from "#/hooks/use-workspace";
+import { ingredientLink } from "#/lib/links";
+import type {
+	ingredientFormSchema,
+	ShownIngredient,
+} from "#/lib/schemas/ingredient";
+import { m } from "#/paraglide/messages";
+import { api } from "../../../convex/_generated/api";
+
+type IngredientValues = z.input<typeof ingredientFormSchema>;
+type IngredientId = ShownIngredient["_id"];
+
+export const emptyIngredient: IngredientValues = emptyFood;
+
+/** For creating an ingredient and for changing one, which is `editing`. */
+export const IngredientForm = withForm({
+	defaultValues: emptyIngredient,
+	props: { editing: undefined as IngredientId | undefined },
+	render: ({ form, editing }) => (
+		<FormRoot form={form}>
+			<form.Subscribe selector={(state) => state.values.name}>
+				{(name) => (
+					<ExistingIngredient
+						names={Object.values(name ?? {})}
+						except={editing}
+					/>
+				)}
+			</form.Subscribe>
+			<FoodFields form={form} fields={foodFieldNames} />
+			<form.AppField name="notes">
+				{(field) => (
+					<field.LocalizedField label={m.ingredient_notes()}>
+						{(input) => <field.RichTextField {...input} size="small" />}
+					</field.LocalizedField>
+				)}
+			</form.AppField>
+			<form.SubmitButton>{m.save()}</form.SubmitButton>
+		</FormRoot>
+	),
+});
+
+/** Points to an ingredient that already has the name someone is typing. */
+function ExistingIngredient({
+	names,
+	except,
+}: {
+	names: string[];
+	except: IngredientId | undefined;
+}) {
+	const workspace = useWorkspace();
+	const localize = useLocalized();
+	const typed = names.map((name) => name.trim()).filter(Boolean);
+	const [searched] = useDebounceValue(typed, 300, {
+		equalityFn: (a, b) => a.join() === b.join(),
+	});
+	const { data: existing } = useQuery(
+		convexQuery(
+			api.ingredients.find,
+			searched.length > 0
+				? { workspaceId: workspace._id, names: searched, except }
+				: "skip",
+		),
+	);
+	const name = localize(existing?.name);
+
+	return (
+		<output className="empty:hidden">
+			{existing && name && (
+				<p className="rounded-lg bg-muted px-3 py-2 text-sm">
+					{m.ingredient_exists()}{" "}
+					<Link
+						{...ingredientLink(workspace, existing)}
+						lang={name.language}
+						className="font-medium text-primary underline underline-offset-4"
+					>
+						{name.value}
+					</Link>
+				</p>
+			)}
+		</output>
+	);
+}

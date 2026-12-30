@@ -9,6 +9,7 @@
  */
 
 import type * as http from "../http.js";
+import type * as ingredients from "../ingredients.js";
 import type * as invites from "../invites.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
@@ -16,6 +17,7 @@ import type * as lib_auth_config from "../lib/auth_config.js";
 import type * as lib_context from "../lib/context.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_functions from "../lib/functions.js";
+import type * as lib_ingredients from "../lib/ingredients.js";
 import type * as lib_invites from "../lib/invites.js";
 import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
@@ -35,6 +37,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   http: typeof http;
+  ingredients: typeof ingredients;
   invites: typeof invites;
   "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
@@ -42,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   "lib/context": typeof lib_context;
   "lib/errors": typeof lib_errors;
   "lib/functions": typeof lib_functions;
+  "lib/ingredients": typeof lib_ingredients;
   "lib/invites": typeof lib_invites;
   "lib/lists": typeof lib_lists;
   "lib/members": typeof lib_members;

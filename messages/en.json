@@ -252,5 +252,22 @@
 	"category_juices_and_soft_drinks": "Juices and soft drinks",
 	"category_coffee_and_tea": "Coffee and tea",
 	"category_alcohol": "Alcohol",
-	"category_other": "Other"
+	"category_other": "Other",
+	"error_ingredient_not_found": "This ingredient does not exist in this workspace.",
+	"archived": "Archived",
+	"archive": "Archive",
+	"restore": "Restore",
+	"edit": "Edit",
+	"sort_created": "Added",
+	"sort_updated": "Changed",
+	"ingredients_title": "Ingredients",
+	"ingredients_none": "No ingredients yet",
+	"ingredients_none_hint": "Add what you cook with. Recipes and shopping lists will use it.",
+	"ingredient_add": "Add ingredient",
+	"ingredient_added": "Ingredient added",
+	"ingredient_archived": "Ingredient archived",
+	"ingredient_restored": "Ingredient restored",
+	"ingredient_notes": "Notes",
+	"ingredient_exists": "You already have this:",
+	"ingredient_without_nutrition": "Without nutrition"
 }

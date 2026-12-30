@@ -252,5 +252,22 @@
 	"category_juices_and_soft_drinks": "Säfte und Softdrinks",
 	"category_coffee_and_tea": "Kaffee und Tee",
 	"category_alcohol": "Alkohol",
-	"category_other": "Anderes"
+	"category_other": "Anderes",
+	"error_ingredient_not_found": "Diese Zutat gibt es in diesem Bereich nicht.",
+	"archived": "Archiviert",
+	"archive": "Archivieren",
+	"restore": "Wiederherstellen",
+	"edit": "Bearbeiten",
+	"sort_created": "Hinzugefügt",
+	"sort_updated": "Geändert",
+	"ingredients_title": "Zutaten",
+	"ingredients_none": "Noch keine Zutaten",
+	"ingredients_none_hint": "Füge hinzu, womit du kochst. Rezepte und Einkaufslisten verwenden es.",
+	"ingredient_add": "Zutat hinzufügen",
+	"ingredient_added": "Zutat hinzugefügt",
+	"ingredient_archived": "Zutat archiviert",
+	"ingredient_restored": "Zutat wiederhergestellt",
+	"ingredient_notes": "Notizen",
+	"ingredient_exists": "Das gibt es schon:",
+	"ingredient_without_nutrition": "Ohne Nährwerte"
 }
