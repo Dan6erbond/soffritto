@@ -18,7 +18,8 @@
     "lint": "biome lint",
     "check": "biome check",
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy cookie preferredLanguage baseLocale --silent",
-    "typecheck": "npm run i18n && tsc --noEmit && tsc --noEmit -p convex"
+    "typecheck": "npm run i18n && tsc --noEmit && tsc --noEmit -p convex",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -66,6 +67,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.4.5",
     "@inlang/paraglide-js": "^3.2.2",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/typography": "^0.5.16",
     "@tanstack/devtools-event-client": "0.5.2",
     "@tanstack/devtools-vite": "0.8.8",
@@ -75,6 +77,7 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
     "concurrently": "^10.1.0",
+    "testcontainers": "^12.2.4",
     "typescript": "^6.0.2",
     "vite": "^8.0.0"
   },

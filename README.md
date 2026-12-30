@@ -33,6 +33,20 @@ To use another Convex, choose it before the first `npm run dev`, or clear the Co
 | `npm run deploy` | Builds the app and deploys the Convex functions. See [Deploying](#deploying). |
 | `npm run check` | Checks formatting, lint rules and import order. Add `-- --write` to fix what it can. |
 | `npm run typecheck` | Checks the types of the app and the Convex functions |
+| `npm run test:e2e` | Runs the end-to-end tests. See below. |
+
+## End-to-end tests
+
+The tests use the built app in a real browser. Each run starts its own Convex in a container on free ports and removes it afterwards, so your development data stays untouched. You need [Docker](https://docs.docker.com/get-started/get-docker/) running, and the browser once:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Add `-- --ui` to watch the tests, or a file name to run only that file. After a failure, `npx playwright show-report e2e/.output/report` shows what happened.
+
+In a test, use `test` from `e2e/fixtures.ts`. Its `user` is a new account for that test, already signed in.
 
 ## Deploying
 
@@ -51,4 +65,5 @@ On Vercel, `vercel.json` runs this for you, with the reset turned on while the a
 - `src/lib/`: data model and shared logic
 - `src/routes/`: pages, one file per route
 - `src/components/ui/`: shadcn/ui components
+- `e2e/`: end-to-end tests
 - `messages/`: all visible text, in English and German

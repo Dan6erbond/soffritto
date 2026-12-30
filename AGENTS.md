@@ -18,7 +18,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 ## Before you finish
 
-Run `npm run check` and `npm run typecheck`. All visible text goes in `messages/`, in English and German.
+Run `npm run check` and `npm run typecheck`, and `npm run test:e2e` when the change can be seen in the app. In end-to-end tests, find elements by their role or label, as a person would. All visible text goes in `messages/`, in English and German.
 
 <!-- intent-skills:start -->
 ## Skill Loading
