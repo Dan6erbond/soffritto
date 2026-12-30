@@ -20,9 +20,14 @@ const { values: flags } = parseArgs({
 	options: { "reset-on-schema-mismatch": { type: "boolean", default: false } },
 });
 
+// Vercel's Convex integration sets both a key and CONVEX_DEPLOY_CONFIG, which makes
+// the CLI ask Vercel for a short-lived key instead. Vercel answers "not found" to
+// that, so use the key that's there. A real one has a "|" in it.
+const childEnv = { ...env };
+if (env.CONVEX_DEPLOY_KEY?.includes("|")) delete childEnv.CONVEX_DEPLOY_CONFIG;
+
 // Every branch has its own Convex, so for a preview each command has to name the
-// branch. The key can't tell: with Vercel's Convex integration, the CLI gets one
-// by itself.
+// branch.
 const preview =
 	env.VERCEL_ENV === "preview"
 		? ["--preview-name", env.VERCEL_GIT_COMMIT_REF ?? ""]
@@ -34,7 +39,7 @@ function convex(args, { input = "", showOutput = true } = {}) {
 		const child = spawn(
 			execPath,
 			["node_modules/convex/bin/main.js", ...args, ...preview],
-			{ stdio: "pipe" },
+			{ stdio: "pipe", env: childEnv },
 		);
 		let output = "";
 		for (const [from, to] of [
