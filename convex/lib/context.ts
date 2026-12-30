@@ -8,3 +8,7 @@ export type AuthedMutationCtx = Omit<MutationCtx, "db"> & {
 	db: AuditedWriter;
 	user: PublicUser;
 };
+
+/** For functions that only need the database, whoever asks. */
+export type Reader = Pick<QueryCtx, "db">;
+export type Writer = Pick<AuthedMutationCtx, "db">;

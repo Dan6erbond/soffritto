@@ -4,29 +4,27 @@ import type {
 	createWorkspaceSchema,
 	MemberWorkspace,
 	updateWorkspaceSchema,
-	WorkspaceRole,
 } from "#/lib/schemas/workspace";
 import { workspaceSlugs } from "#/lib/slugs";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { AuthedMutationCtx, AuthedQueryCtx } from "./context";
+import type {
+	AuthedMutationCtx,
+	AuthedQueryCtx,
+	Reader,
+	Writer,
+} from "./context";
 import { fail } from "./errors";
+import { addMember, getMember, listMemberships } from "./members";
 
-type Reader = Pick<AuthedQueryCtx, "db">;
-type Writer = Pick<AuthedMutationCtx, "db">;
+/** For the id in a record of ours, so a missing workspace is an error. */
+export async function getWorkspace(ctx: Reader, id: Id<"workspaces">) {
+	return (await ctx.db.get(id)) ?? fail("workspace_not_found");
+}
 
 function getWorkspaceBySlug(ctx: Reader, slug: string) {
 	return ctx.db
 		.query("workspaces")
 		.withIndex("by_slug", (q) => q.eq("slug", slug))
-		.unique();
-}
-
-function getMember(ctx: Reader, workspaceId: Id<"workspaces">, userId: string) {
-	return ctx.db
-		.query("workspaceMembers")
-		.withIndex("by_workspaceId_and_userId", (q) =>
-			q.eq("workspaceId", workspaceId).eq("userId", userId),
-		)
 		.unique();
 }
 
@@ -47,10 +45,9 @@ export async function requireWorkspace(
 	allow?: Permission,
 ) {
 	const member = await getMember(ctx, workspaceId, ctx.user.id);
-	const workspace = member && (await ctx.db.get(workspaceId));
-	if (!workspace) fail("workspace_not_found");
+	if (!member) fail("workspace_not_found");
 	if (allow && !can(member.role, allow)) fail("not_allowed");
-	return { workspace, member };
+	return { workspace: await getWorkspace(ctx, workspaceId), member };
 }
 
 /** Null for an unknown address and for a workspace of other people. */
@@ -62,27 +59,12 @@ export async function getMyWorkspace(ctx: AuthedQueryCtx, slug: string) {
 }
 
 export async function listMyWorkspaces(ctx: AuthedQueryCtx) {
-	const members = await ctx.db
-		.query("workspaceMembers")
-		.withIndex("by_userId", (q) => q.eq("userId", ctx.user.id))
-		.take(100);
+	const members = await listMemberships(ctx, ctx.user.id);
 	return Promise.all(
 		members.map(async (member) =>
-			asSeenBy(
-				member,
-				(await ctx.db.get(member.workspaceId)) ?? fail("workspace_not_found"),
-			),
+			asSeenBy(member, await getWorkspace(ctx, member.workspaceId)),
 		),
 	);
-}
-
-export async function addMember(
-	ctx: Writer,
-	workspaceId: Id<"workspaces">,
-	userId: string,
-	role: WorkspaceRole,
-) {
-	await ctx.db.insert("workspaceMembers", { workspaceId, userId, role });
 }
 
 async function findFreeSlug(ctx: Reader, name: string) {

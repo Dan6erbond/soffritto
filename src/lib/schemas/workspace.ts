@@ -3,6 +3,7 @@ import { auditSchema } from "./common/audit";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
+import { publicUserSchema } from "./user";
 
 export const workspaceSchema = auditSchema.extend({
 	name: z
@@ -23,6 +24,16 @@ export const workspaceMemberSchema = auditSchema.extend({
 	userId: z.string(),
 	role: workspaceRoleSchema,
 });
+
+/** A member as the others see them. */
+export const listedMemberSchema = workspaceMemberSchema
+	.pick({ role: true })
+	.extend({
+		_id: idField("workspaceMembers"),
+		username: publicUserSchema.shape.username,
+		joinedAt: z.number(),
+	});
+export type ListedMember = z.infer<typeof listedMemberSchema>;
 
 export const createWorkspaceSchema = workspaceSchema.pick({ name: true });
 export const updateWorkspaceSchema = updateSchemaOf(createWorkspaceSchema);

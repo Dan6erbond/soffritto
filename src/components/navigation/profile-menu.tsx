@@ -2,7 +2,6 @@ import { ChevronsUpDown } from "lucide-react";
 import { SignOutButton } from "#/components/auth/sign-out-button";
 import LocaleSwitcher from "#/components/LocaleSwitcher";
 import ThemeSwitcher from "#/components/ThemeSwitcher";
-import { Avatar, AvatarFallback } from "#/components/ui/avatar";
 import {
 	Popover,
 	PopoverContent,
@@ -14,6 +13,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "#/components/ui/sidebar";
+import { UserAvatar } from "#/components/user-avatar";
 import { useMe } from "#/hooks/use-me";
 import { m } from "#/paraglide/messages";
 
@@ -33,11 +33,7 @@ export function ProfileMenu() {
 							/>
 						}
 					>
-						<Avatar>
-							<AvatarFallback>
-								{username.slice(0, 2).toUpperCase()}
-							</AvatarFallback>
-						</Avatar>
+						<UserAvatar username={username} />
 						<span className="truncate">{username}</span>
 						<ChevronsUpDown className="ml-auto" />
 					</PopoverTrigger>

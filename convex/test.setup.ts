@@ -3,9 +3,7 @@ import { register as registerBetterAuth } from "@convex-dev/better-auth/test";
 import { convexTest } from "convex-test";
 import { signUpRequestSchema } from "#/lib/schemas/user";
 import { api, components } from "./_generated/api";
-import { withAudit } from "./lib/audit";
 import { createAuth } from "./lib/auth";
-import { addMember } from "./lib/workspaces";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -49,16 +47,8 @@ export async function seedWorkspace(t: TestConvex) {
 	);
 	await owner.mutation(api.workspaces.create, { name: "Our Kitchen" });
 	const [workspace] = await owner.query(api.workspaces.list);
-	const [ownerUser, memberUser] = await Promise.all(
-		[owner, member].map((user) => user.query(api.users.me)),
-	);
-	await t.run(({ db }) =>
-		addMember(
-			{ db: withAudit(db, ownerUser.id) },
-			workspace._id,
-			memberUser.id,
-			"member",
-		),
-	);
+	const { _id: workspaceId } = workspace;
+	const token = await owner.mutation(api.invites.create, { workspaceId });
+	await member.mutation(api.invites.accept, { token });
 	return { workspace, owner, member, outsider };
 }
