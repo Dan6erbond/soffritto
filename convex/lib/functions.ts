@@ -7,10 +7,12 @@ import {
 	mutation,
 	type QueryCtx,
 	query,
+	internalMutation as rawInternalMutation,
 } from "../_generated/server";
 import { withAudit } from "./audit";
 import type { AuthedMutationCtx, AuthedQueryCtx } from "./context";
 import { fail } from "./errors";
+import { triggers } from "./search";
 import { getCurrentUser } from "./users";
 import { requireWorkspace } from "./workspaces";
 
@@ -21,7 +23,8 @@ async function authedQueryCtx(ctx: QueryCtx): Promise<AuthedQueryCtx> {
 
 async function authedMutationCtx(ctx: MutationCtx): Promise<AuthedMutationCtx> {
 	const { user } = await authedQueryCtx(ctx);
-	return { ...ctx, user, db: withAudit(ctx.db, user.id) };
+	// The audit fields first, so that what a trigger writes doesn't count as a change.
+	return { ...ctx, user, db: withAudit(triggers.wrapDB(ctx).db, user.id) };
 }
 
 /**
@@ -60,6 +63,15 @@ export const adminMutation = zCustomMutation(
 	customCtx(async (ctx: MutationCtx) =>
 		requireAdmin(await authedMutationCtx(ctx)),
 	),
+);
+
+/**
+ * A mutation that only we can run, from other functions, the dashboard or the command
+ * line. It has no user, so its `ctx.db` doesn't fill in the audit fields.
+ */
+export const internalMutation = zCustomMutation(
+	rawInternalMutation,
+	customCtx(triggers.wrapDB),
 );
 
 const workspaceArgs = { workspaceId: v.id("workspaces") };
