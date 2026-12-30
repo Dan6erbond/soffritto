@@ -10,6 +10,8 @@ Imports go in one direction. Biome reports an import that goes the other way.
 
 Convex code imports from `src/lib/` through the `#/lib/` alias.
 
+Environment variables are declared in one place: `src/lib/env.ts` for the app, `convex/convex.config.ts` for Convex functions, which read them with `env` from `convex/_generated/server`. Never read `process.env` elsewhere in them.
+
 ## Libraries first
 
 If a library covers about 90% of what you need, use it instead of writing your own. Look at the installed packages first, such as TanStack, Convex components, `convex-helpers`, shadcn/ui and Dice UI, then at well-known ones, such as `usehooks-ts`.
