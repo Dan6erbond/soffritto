@@ -261,5 +261,6 @@
 	"category_juices_and_soft_drinks": "Säfte und Softdrinks",
 	"category_coffee_and_tea": "Kaffee und Tee",
 	"category_alcohol": "Alkohol",
-	"category_other": "Anderes"
+	"category_other": "Anderes",
+	"error_food_import_running": "Diese Lebensmittel werden schon importiert."
 }

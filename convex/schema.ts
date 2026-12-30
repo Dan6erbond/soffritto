@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { zodOutputToConvex } from "convex-helpers/server/zod4";
+import { foodImportSchema, foodSchema } from "#/lib/schemas/food-data";
 import { workspaceInviteSchema } from "#/lib/schemas/invite";
 import {
 	workspaceMemberSchema,
@@ -7,6 +8,15 @@ import {
 } from "#/lib/schemas/workspace";
 
 export default defineSchema({
+	foods: defineTable(zodOutputToConvex(foodSchema))
+		.index("by_source_and_sourceId", ["source", "sourceId"])
+		.index("by_sortName_en", ["sortName.en"])
+		.index("by_sortName_de", ["sortName.de"])
+		.index("by_updatedAt", ["updatedAt"])
+		.searchIndex("search_text", { searchField: "searchText" }),
+	foodImports: defineTable(zodOutputToConvex(foodImportSchema))
+		.index("by_source", ["source"])
+		.index("by_source_and_finishedAt", ["source", "finishedAt"]),
 	workspaces: defineTable(zodOutputToConvex(workspaceSchema)).index("by_slug", [
 		"slug",
 	]),

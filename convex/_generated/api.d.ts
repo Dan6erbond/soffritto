@@ -9,6 +9,8 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as foodImports from "../foodImports.js";
+import type * as foods from "../foods.js";
 import type * as http from "../http.js";
 import type * as instance from "../instance.js";
 import type * as invites from "../invites.js";
@@ -17,6 +19,10 @@ import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
 import type * as lib_context from "../lib/context.js";
 import type * as lib_errors from "../lib/errors.js";
+import type * as lib_food_imports from "../lib/food_imports.js";
+import type * as lib_food_sources_index from "../lib/food_sources/index.js";
+import type * as lib_food_sources_tandoor from "../lib/food_sources/tandoor.js";
+import type * as lib_foods from "../lib/foods.js";
 import type * as lib_functions from "../lib/functions.js";
 import type * as lib_instance from "../lib/instance.js";
 import type * as lib_invites from "../lib/invites.js";
@@ -38,6 +44,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  foodImports: typeof foodImports;
+  foods: typeof foods;
   http: typeof http;
   instance: typeof instance;
   invites: typeof invites;
@@ -46,6 +54,10 @@ declare const fullApi: ApiFromModules<{
   "lib/auth_config": typeof lib_auth_config;
   "lib/context": typeof lib_context;
   "lib/errors": typeof lib_errors;
+  "lib/food_imports": typeof lib_food_imports;
+  "lib/food_sources/index": typeof lib_food_sources_index;
+  "lib/food_sources/tandoor": typeof lib_food_sources_tandoor;
+  "lib/foods": typeof lib_foods;
   "lib/functions": typeof lib_functions;
   "lib/instance": typeof lib_instance;
   "lib/invites": typeof lib_invites;

@@ -139,6 +139,7 @@
 											"../*",
 											"!../_generated/**",
 											"!../betterAuth/schema",
+											"!../schema",
 											"#/**",
 											"!#/lib/**"
 										],
@@ -170,6 +171,7 @@
 											"../*",
 											"!../_generated/**",
 											"!../betterAuth/schema",
+											"!../schema",
 											"#/**",
 											"!#/lib/**"
 										],

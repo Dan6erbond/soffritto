@@ -1,0 +1,1426 @@
+{
+	"food": {
+		"food-tuna-canned": {
+			"name": "Tuna",
+			"plural_name": "Tuna",
+			"store_category": "category-canned",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2446677/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-fats",
+						"property_value": 0.88
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 19.47
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 88.0
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 0.88
+					}
+				]
+			},
+			"fdc_id": 2446677,
+			"comment": ""
+		},
+		"food-butter-unsalted": {
+			"name": "Butter Unsalted",
+			"plural_name": "Butter Unsalted",
+			"store_category": "category-dairy",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/789828/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-fats",
+						"property_value": 81.5
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 0.0
+					}
+				]
+			},
+			"fdc_id": 789828,
+			"comment": ""
+		},
+		"food-lemon-raw": {
+			"name": "Lemon",
+			"plural_name": "Lemons",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344662/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-calories",
+						"property_value": 29.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 1.1
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.3
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 9.32
+					}
+				]
+			},
+			"fdc_id": 2344662,
+			"comment": "whole fruit?"
+		},
+		"food-lemon-juice": {
+			"name": "Lemon Juice",
+			"plural_name": "Lemon Juice",
+			"store_category": "category-juices",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344676/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.35
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.24
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 6.9
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 22.0
+					}
+				]
+			},
+			"fdc_id": 2344676,
+			"comment": ""
+		},
+		"food-grapefruit-raw": {
+			"name": "Grapefruit",
+			"plural_name": "Grapefruit",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344659/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.77
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.14
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 10.7
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 42.0
+					}
+				]
+			},
+			"fdc_id": 2344659,
+			"comment": ""
+		},
+		"food-ground-cinnamon": {
+			"name": "Cinnamon",
+			"plural_name": "Cinnamon",
+			"store_category": "category-herbs-spices",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2386195/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 125.0
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.0
+					}
+				]
+			},
+			"fdc_id": 2386195,
+			"comment": ""
+		},
+		"food-asparagus-white": {
+			"name": "Asparagus white",
+			"plural_name": "Asparagus white",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 75,
+				"food_unit": "unit-g",
+				"source": "https://www.nutritionix.com/food/white-asparagus",
+				"type_values": [
+					{
+						"property_type": "property-fats",
+						"property_value": 0.2
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 1.8
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 3.1
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 17.0
+					}
+				]
+			},
+			"fdc_id": 0,
+			"comment": ""
+		},
+		"food-leavening-agents-baking-powder": {
+			"name": "Baking Powder",
+			"plural_name": "Baking Powder",
+			"store_category": "category-bakery",
+			"properties": {
+				"food_amount": 1,
+				"food_unit": "unit-tsp",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/172804/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 2.4
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 1.1
+					}
+				]
+			},
+			"fdc_id": 172804,
+			"comment": ""
+		},
+		"food-cheese-cheddar": {
+			"name": "Cheddar Cheese",
+			"plural_name": "Cheddar Cheese",
+			"store_category": "category-dairy",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/328637/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-fats",
+						"property_value": 34.0
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 2.44
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 408.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 23.3
+					}
+				]
+			},
+			"fdc_id": 328637,
+			"comment": "FDC Measure: 1 slice = 17.0 gram (#119619 3/22/2013)"
+		},
+		"food-honey": {
+			"name": "Honey",
+			"plural_name": "Honey",
+			"store_category": "category-sweet-spreads",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345841/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.3
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 82.4
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 304.0
+					}
+				]
+			},
+			"fdc_id": 2345841,
+			"comment": ""
+		},
+		"food-tahini": {
+			"name": "Tahini",
+			"plural_name": "Tahini",
+			"store_category": "category-savory-spreads",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/170189/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-calories",
+						"property_value": 595.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 17.0
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 53.76
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 21.19
+					}
+				]
+			},
+			"fdc_id": 170189,
+			"comment": "Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)"
+		},
+		"food-onions-yellow-raw": {
+			"name": "Yellow Onion",
+			"plural_name": "Yellow Onions",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/790646/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.83
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.05
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 8.61
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 38.0
+					}
+				]
+			},
+			"fdc_id": 790646,
+			"comment": ""
+		},
+		"food-salt": {
+			"name": "Salt",
+			"plural_name": "Salt",
+			"store_category": "category-herbs-spices",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/746775/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-calories",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 0.0
+					}
+				]
+			},
+			"fdc_id": 746775,
+			"comment": ""
+		},
+		"food-flour-spelt-whole-grain": {
+			"name": "Flour spelt whole grain",
+			"plural_name": "Flour (spelt whole grain)",
+			"store_category": "category-baking",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2003587/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-fats",
+						"property_value": 2.54
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 70.72
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 14.47
+					}
+				]
+			},
+			"fdc_id": 2003587,
+			"comment": "see (https://en.wikipedia.org/wiki/Spelt)"
+		},
+		"food-carrots-mature-raw": {
+			"name": "Carrot",
+			"plural_name": "Carrots",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2258586/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.94
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.35
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 10.27
+					}
+				]
+			},
+			"fdc_id": 2258586,
+			"comment": ""
+		},
+		"food-tomatoes-plum": {
+			"name": "Plum Tomato",
+			"plural_name": "Plum Tomatoes",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345232/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-fats",
+						"property_value": 0.31
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 4.04
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 20.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.82
+					}
+				]
+			},
+			"fdc_id": 74101000,
+			"comment": ""
+		},
+		"food-ice-cream-vanilla": {
+			"name": "Vanilla Ice Cream",
+			"plural_name": "Vanilla Ice Cream",
+			"store_category": "category-frozen",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2341033/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 3.5
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 11.0
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 23.6
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 207.0
+					}
+				]
+			},
+			"fdc_id": 2341033,
+			"comment": ""
+		},
+		"food-wine-red": {
+			"name": "Red Wine",
+			"plural_name": "Red Wine",
+			"store_category": "category-alcohol",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2346263/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 2.61
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 85.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.07
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.0
+					}
+				]
+			},
+			"fdc_id": 2346263,
+			"comment": ""
+		},
+		"food-couscous-dry": {
+			"name": "Couscous",
+			"plural_name": "Couscous",
+			"store_category": "category-dry-goods",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/169699/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-calories",
+						"property_value": 376.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 12.76
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.64
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 77.43
+					}
+				]
+			},
+			"fdc_id": 169699,
+			"comment": ""
+		},
+		"food-miso": {
+			"name": "Miso",
+			"plural_name": "Miso",
+			"store_category": "category-condiments-sauces",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2342914/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 12.8
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 6.01
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 25.4
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 198.0
+					}
+				]
+			},
+			"fdc_id": 2342914,
+			"comment": ""
+		},
+		"food-oyster-sauce": {
+			"name": "Oyster Sauce",
+			"plural_name": "Oyster Sauce",
+			"store_category": "category-condiments-sauces",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2342625/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-fats",
+						"property_value": 0.25
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 10.9
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 51.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 1.35
+					}
+				]
+			},
+			"fdc_id": 2342625,
+			"comment": ""
+		},
+		"food-spinach-raw": {
+			"name": "Spinach",
+			"plural_name": "Spinach",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345120/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-calories",
+						"property_value": 27.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 2.85
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.62
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 2.41
+					}
+				]
+			},
+			"fdc_id": 2345120,
+			"comment": ""
+		},
+		"food-olives-black": {
+			"name": "Olives black",
+			"plural_name": "Olives black",
+			"store_category": "category-canned",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345617/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-fats",
+						"property_value": 10.9
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 6.04
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 116.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.84
+					}
+				]
+			},
+			"fdc_id": 2345617,
+			"comment": "black and purple (Kalamata) olives - unclear from FDC whether pitted or not"
+		},
+		"food-blueberries-raw": {
+			"name": "Blueberries",
+			"plural_name": "Blueberries",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344769/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.74
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.33
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 14.5
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 57.0
+					}
+				]
+			},
+			"fdc_id": 2346411,
+			"comment": ""
+		},
+		"food-radish-raw": {
+			"name": "Radish",
+			"plural_name": "Radishes",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345323/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.68
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.1
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 3.4
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 16.0
+					}
+				]
+			},
+			"fdc_id": 2345323,
+			"comment": ""
+		},
+		"food-chicken-drumstick": {
+			"name": "Chicken Drumstick",
+			"plural_name": "Chicken Drumsticks",
+			"store_category": "category-meat",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/331897/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-calories",
+						"property_value": 156.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 23.9
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 5.95
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 5.95
+					}
+				]
+			},
+			"fdc_id": 331897,
+			"comment": "FDC Measure: 1 drumstick = 104.0 gram (#121309 5/1/2010)\nProperties based on meat only, cooked, braised"
+		},
+		"food-eggs-medium": {
+			"name": "Egg (Medium)",
+			"plural_name": "Eggs (Medium)",
+			"store_category": "category-dairy",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/748967/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-calories",
+						"property_value": 148.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 12.4
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 9.96
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 0.96
+					}
+				]
+			},
+			"fdc_id": 748967,
+			"comment": ""
+		},
+		"food-sugars": {
+			"name": "Sugar",
+			"plural_name": "Sugar",
+			"store_category": "category-baking",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/746784/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-fats",
+						"property_value": 0.32
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 99.6
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 0.0
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 385.0
+					}
+				]
+			},
+			"fdc_id": 746784,
+			"comment": ""
+		},
+		"food-beets-raw": {
+			"name": "Beet",
+			"plural_name": "Beets",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/169145/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-calories",
+						"property_value": 43.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 1.61
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.17
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 9.56
+					}
+				]
+			},
+			"fdc_id": 169145,
+			"comment": ""
+		},
+		"food-cheese-fontina": {
+			"name": "Fontina",
+			"plural_name": "Fontina",
+			"store_category": "category-cheese",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2341118/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 25.6
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 31.1
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 1.55
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 389.0
+					}
+				]
+			},
+			"fdc_id": 2341118,
+			"comment": ""
+		},
+		"food-watercress-raw": {
+			"name": "Watercress",
+			"plural_name": "Watercress",
+			"store_category": "category-produce",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345147/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 2.3
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.1
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 1.29
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 11.0
+					}
+				]
+			},
+			"fdc_id": 2345147,
+			"comment": ""
+		},
+		"food-pesto": {
+			"name": "Pesto",
+			"plural_name": "Pesto",
+			"store_category": "category-condiments-sauces",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345732/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-proteins",
+						"property_value": 8.61
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 59.2
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 5.67
+					},
+					{
+						"property_type": "property-calories",
+						"property_value": 580.0
+					}
+				]
+			},
+			"fdc_id": 2345732,
+			"comment": ""
+		},
+		"food-garlic-raw": {
+			"name": "Garlic",
+			"plural_name": "Garlic",
+			"store_category": "category-herbs-spices",
+			"properties": {
+				"food_amount": 100,
+				"food_unit": "unit-g",
+				"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/1104647/nutrients",
+				"type_values": [
+					{
+						"property_type": "property-calories",
+						"property_value": 143.0
+					},
+					{
+						"property_type": "property-proteins",
+						"property_value": 6.62
+					},
+					{
+						"property_type": "property-fats",
+						"property_value": 0.38
+					},
+					{
+						"property_type": "property-carbohydrates",
+						"property_value": 28.2
+					}
+				]
+			},
+			"fdc_id": 1104647,
+			"comment": ""
+		}
+	},
+	"unit": {
+		"unit-can": {
+			"name": "can",
+			"plural_name": "cans",
+			"type": "OTHER",
+			"base_unit": "",
+			"comment": ""
+		},
+		"unit-bottle": {
+			"name": "Bottle",
+			"plural_name": "Bottles",
+			"type": "OTHER",
+			"base_unit": "",
+			"comment": ""
+		},
+		"unit-oz": {
+			"name": "oz",
+			"plural_name": "oz",
+			"type": "WEIGHT",
+			"base_unit": "ounce",
+			"comment": ""
+		},
+		"unit-pinch": {
+			"name": "pinch",
+			"plural_name": "pinches",
+			"type": "VOLUME",
+			"base_unit": "ml",
+			"comment": "a small, indefinite amount of a powder like salt, sugar or spice."
+		},
+		"unit-ml": {
+			"name": "ml",
+			"plural_name": "ml",
+			"type": "VOLUME",
+			"base_unit": "ml",
+			"comment": ""
+		},
+		"unit-l": {
+			"name": "l",
+			"plural_name": "l",
+			"type": "VOLUME",
+			"base_unit": "l",
+			"comment": ""
+		},
+		"unit-floz": {
+			"name": "fl oz",
+			"plural_name": "fl oz",
+			"type": "VOLUME",
+			"base_unit": "fluid_ounce",
+			"comment": ""
+		},
+		"unit-tbsp": {
+			"name": "tbsp",
+			"plural_name": "tbsps",
+			"type": "VOLUME",
+			"base_unit": "tbsp",
+			"comment": ""
+		},
+		"unit-tsp": {
+			"name": "tsp",
+			"plural_name": "tsps",
+			"type": "VOLUME",
+			"base_unit": "tsp",
+			"comment": ""
+		},
+		"unit-kg": {
+			"name": "kg",
+			"plural_name": "kg",
+			"type": "WEIGHT",
+			"base_unit": "kg",
+			"comment": ""
+		},
+		"unit-lbs": {
+			"name": "lb",
+			"plural_name": "lbs",
+			"type": "WEIGHT",
+			"base_unit": "pound",
+			"comment": ""
+		},
+		"unit-c": {
+			"name": "cup",
+			"plural_name": "cups",
+			"type": "VOLUME",
+			"base_unit": "us_cup",
+			"comment": ""
+		},
+		"unit-g": {
+			"name": "g",
+			"plural_name": "g",
+			"type": "WEIGHT",
+			"base_unit": "g",
+			"comment": ""
+		},
+		"unit-pcs": {
+			"name": "pcs",
+			"plural_name": "pcs",
+			"type": "OTHER",
+			"base_unit": "",
+			"comment": ""
+		}
+	},
+	"category": {
+		"category-noodles": {
+			"name": "Noodles",
+			"comment": "All types of noodles"
+		},
+		"category-juices": {
+			"name": "Juices",
+			"comment": ""
+		},
+		"category-bakery": {
+			"name": "Bakery",
+			"comment": "Baked goods such as bread, toast, muffins."
+		},
+		"category-frozen": {
+			"name": "Frozen",
+			"comment": "All frozen food including pre-made and ice cream."
+		},
+		"category-canned": {
+			"name": "Canned",
+			"comment": "All canned foods including vegetables, fruits and pre-made foods."
+		},
+		"category-sweet-spreads": {
+			"name": "Sweet Spreads",
+			"comment": ""
+		},
+		"category-sweets": {
+			"name": "Sweets",
+			"comment": "All kinds of sweets, biscuits, chocolate, ..."
+		},
+		"category-coffee": {
+			"name": "Coffee and Tea",
+			"comment": "All kinds of coffee and tea products"
+		},
+		"category-savory-spreads": {
+			"name": "Savory Spreads",
+			"comment": ""
+		},
+		"category-fish": {
+			"name": "Fish and Seafood",
+			"comment": "Fresh fish and other seafood."
+		},
+		"category-baking": {
+			"name": "Baking",
+			"comment": "Products used in baking like flour, sugar, baking powder."
+		},
+		"category-meat": {
+			"name": "Meat",
+			"comment": "Fresh meat such as ground beef, steak, chicken."
+		},
+		"category-dry-goods": {
+			"name": "Dry Goods",
+			"comment": ""
+		},
+		"category-cereal": {
+			"name": "Cereal",
+			"comment": "All types of cereal including müsli and oatmeal."
+		},
+		"category-alcohol": {
+			"name": "Alcohol",
+			"comment": "For beer, wine and liquors used in cooking or baking."
+		},
+		"category-condiments-sauces": {
+			"name": "Condiments and Sauces",
+			"comment": "All condiments such as ketchup, mayo, mustard. Also includes sauces such as pesto rosso."
+		},
+		"category-dairy": {
+			"name": "Dairy",
+			"comment": "All milk products like milk, yoghurt, butter. But not cheese."
+		},
+		"category-oil-vinegar": {
+			"name": "Oil and Vinegar",
+			"comment": "Includes all the different types of oils and vinegars."
+		},
+		"category-produce": {
+			"name": "Produce",
+			"comment": "Vegetables and fruits. Could be split into those categories."
+		},
+		"category-deli": {
+			"name": "Deli",
+			"comment": "Cold cuts (of meat products such as sausage)"
+		},
+		"category-cheese": {
+			"name": "Cheese",
+			"comment": "Different kinds of cheeses such as parmigiano, mozzarella, or cheddar. Also includes grated cheeses."
+		},
+		"category-herbs-spices": {
+			"name": "Herbs and Spices",
+			"comment": "Dried herbs and spices. Could include salt."
+		}
+	},
+	"conversion": {
+		"conversion-cheese-cheddar": {
+			"food": "food-cheese-cheddar",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 105.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/328637/measures",
+			"comment": ""
+		},
+		"conversion-tahini": {
+			"food": "food-tahini",
+			"base_amount": 80.0,
+			"base_unit": "unit-g",
+			"converted_amount": 0.25,
+			"converted_unit": "unit-c",
+			"source": "Green Tahini Sauce from \"Simple\" by Y. Ottolenghi",
+			"comment": ""
+		},
+		"conversion-butter": {
+			"food": "food-butter-unsalted",
+			"base_amount": 4.0,
+			"base_unit": "unit-oz",
+			"converted_amount": 8.0,
+			"converted_unit": "unit-tbsp",
+			"source": "https://www.errenskitchen.com/cooking-conversions/us-sticks-butter-conversion-charts/",
+			"comment": ""
+		},
+		"conversion-olives-black": {
+			"food": "food-olives-black",
+			"base_amount": 135.0,
+			"base_unit": "unit-g",
+			"converted_amount": 1.0,
+			"converted_unit": "unit-c",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345617/portions",
+			"comment": "unclear if pitted or not"
+		},
+		"conversion-flour-spelt": {
+			"food": "food-flour-spelt-whole-grain",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 99.0,
+			"converted_unit": "unit-g",
+			"source": "https://www.kingarthurbaking.com/learn/ingredient-weight-chart",
+			"comment": ""
+		},
+		"conversion-blueberries": {
+			"food": "food-blueberries-raw",
+			"base_amount": 150.0,
+			"base_unit": "unit-g",
+			"converted_amount": 1.0,
+			"converted_unit": "unit-c",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344769/portions",
+			"comment": ""
+		},
+		"conversion-couscous": {
+			"food": "food-couscous-dry",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 173.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/169699/measures",
+			"comment": ""
+		},
+		"conversion-grapefruit": {
+			"food": "food-grapefruit-raw",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 180.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344659/portions",
+			"comment": ""
+		},
+		"conversion-grapefruit-pcs": {
+			"food": "food-grapefruit-raw",
+			"base_amount": 1.0,
+			"base_unit": "unit-pcs",
+			"converted_amount": 308.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344659/portions",
+			"comment": ""
+		},
+		"conversion-honey": {
+			"food": "food-honey",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 320.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345841/portions",
+			"comment": ""
+		},
+		"conversion-lemon-pcs": {
+			"food": "food-lemon-raw",
+			"base_amount": 1.0,
+			"base_unit": "unit-pcs",
+			"converted_amount": 65.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344662/portions",
+			"comment": ""
+		},
+		"conversion-lemon-juice-pcs": {
+			"food": "food-lemon-juice",
+			"base_amount": 1.0,
+			"base_unit": "unit-pcs",
+			"converted_amount": 47.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344676/portions",
+			"comment": ""
+		},
+		"conversion-lemon-juice": {
+			"food": "food-lemon-juice",
+			"base_amount": 1.0,
+			"base_unit": "unit-floz",
+			"converted_amount": 31.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2344676/portions",
+			"comment": ""
+		},
+		"conversion-miso": {
+			"food": "food-miso",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 275.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2342914/portions",
+			"comment": ""
+		},
+		"conversion-onion-yellow": {
+			"food": "food-onions-yellow-raw",
+			"base_amount": 1.0,
+			"base_unit": "unit-pcs",
+			"converted_amount": 143.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/790646/measures",
+			"comment": ""
+		},
+		"conversion-oyster-sauce": {
+			"food": "food-oyster-sauce",
+			"base_amount": 1.0,
+			"base_unit": "unit-tbsp",
+			"converted_amount": 16.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2342625/portions",
+			"comment": ""
+		},
+		"conversion-radish-pcs": {
+			"food": "food-radish-raw",
+			"base_amount": 1.0,
+			"base_unit": "unit-pcs",
+			"converted_amount": 5.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345323/portions",
+			"comment": ""
+		},
+		"conversion-baking-powder": {
+			"food": "food-leavening-agents-baking-powder",
+			"base_amount": 1.0,
+			"base_unit": "unit-tsp",
+			"converted_amount": 4.6,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/172804/nutrients",
+			"comment": ""
+		},
+		"conversion-eggs-medium": {
+			"food": "food-eggs-medium",
+			"base_amount": 1.0,
+			"base_unit": "unit-pcs",
+			"converted_amount": 50.3,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/748967/nutrients",
+			"comment": ""
+		},
+		"conversion-spinach": {
+			"food": "food-spinach-raw",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 25.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345120/portions",
+			"comment": ""
+		},
+		"conversion-pesto": {
+			"food": "food-pesto",
+			"base_amount": 1.0,
+			"base_unit": "unit-tbsp",
+			"converted_amount": 16.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345732/portions",
+			"comment": ""
+		},
+		"conversion-tomatoes-plum": {
+			"food": "food-tomatoes-plum",
+			"base_amount": 1.0,
+			"base_unit": "unit-pcs",
+			"converted_amount": 60.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345232/portions",
+			"comment": ""
+		},
+		"conversion-ice-cream-vanilla": {
+			"food": "food-ice-cream-vanilla",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 135.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2341033/portions",
+			"comment": ""
+		},
+		"conversion-watercress": {
+			"food": "food-watercress-raw",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 34.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2345147/portions",
+			"comment": ""
+		},
+		"conversion-wine-red": {
+			"food": "food-wine-red",
+			"base_amount": 1.0,
+			"base_unit": "unit-floz",
+			"converted_amount": 30.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/2346263/portions",
+			"comment": ""
+		},
+		"conversion-carrot-medium": {
+			"food": "food-carrots-mature-raw",
+			"base_amount": 1.0,
+			"base_unit": "unit-pcs",
+			"converted_amount": 61.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/170393/measures",
+			"comment": "medium carrot"
+		},
+		"conversion-salt-tsp-g": {
+			"food": "food-salt",
+			"base_amount": 1.0,
+			"base_unit": "unit-tsp",
+			"converted_amount": 6.1,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/food-details/746775/measures",
+			"comment": ""
+		},
+		"conversion-sugar-cup-g": {
+			"food": "food-sugars",
+			"base_amount": 1.0,
+			"base_unit": "unit-c",
+			"converted_amount": 188.0,
+			"converted_unit": "unit-g",
+			"source": "https://fdc.nal.usda.gov/food-details/746784/measures",
+			"comment": ""
+		}
+	}
+}

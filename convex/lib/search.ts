@@ -8,6 +8,7 @@ import type {
 import { Triggers } from "convex-helpers/server/triggers";
 import { isEqual, pick } from "es-toolkit";
 import { foldText } from "#/lib/fold-text";
+import { foodSearchText, foodSortName } from "#/lib/food";
 import type { DataModel } from "../_generated/dataModel";
 
 const ROWS_PER_REBUILD = 100;
@@ -68,6 +69,6 @@ export function createSearch<Model extends GenericDataModel>(
 }
 
 /** Every table that people can search, with its functions from `src/lib/`. */
-export const { tables, triggers, rebuildSearchText } = createSearch<DataModel>(
-	{},
-);
+export const { tables, triggers, rebuildSearchText } = createSearch<DataModel>({
+	foods: { searchText: foodSearchText, sortName: foodSortName },
+});

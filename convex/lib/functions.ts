@@ -1,12 +1,17 @@
 import { v } from "convex/values";
 import { customCtx, NoOp } from "convex-helpers/server/customFunctions";
-import { zCustomMutation, zCustomQuery } from "convex-helpers/server/zod4";
+import {
+	zCustomAction,
+	zCustomMutation,
+	zCustomQuery,
+} from "convex-helpers/server/zod4";
 import { isAdmin, type Permission } from "#/lib/permissions";
 import {
 	type MutationCtx,
 	mutation,
 	type QueryCtx,
 	query,
+	internalAction as rawInternalAction,
 	internalMutation as rawInternalMutation,
 } from "../_generated/server";
 import { withAudit } from "./audit";
@@ -73,6 +78,21 @@ export const internalMutation = zCustomMutation(
 	rawInternalMutation,
 	customCtx(triggers.wrapDB),
 );
+
+/** An action that only we can run, for work that talks to other servers. */
+export const internalAction = zCustomAction(rawInternalAction, NoOp);
+
+/**
+ * An `internalMutation` for a job that takes longer than one function. Every call says
+ * who started the job, and what it saves counts as theirs.
+ */
+export const jobMutation = zCustomMutation(rawInternalMutation, {
+	args: { startedBy: v.string() },
+	input: async (ctx, { startedBy }) => ({
+		ctx: { ...ctx, db: withAudit(triggers.wrapDB(ctx).db, startedBy) },
+		args: {},
+	}),
+});
 
 const workspaceArgs = { workspaceId: v.id("workspaces") };
 type WorkspaceOptions = {
