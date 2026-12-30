@@ -1,0 +1,38 @@
+import { z } from "zod";
+import { auditSchema } from "./common/audit";
+import { idField } from "./common/id";
+import { updateSchemaOf } from "./common/update";
+import { validationKey } from "./common/validation";
+
+export const workspaceSchema = auditSchema.extend({
+	name: z
+		.string()
+		.trim()
+		.min(1, validationKey("required"))
+		.max(60, validationKey("workspace_name_length")),
+	/** The address, made from the first name. Stays when the name changes. */
+	slug: z.string(),
+});
+
+export const workspaceRoleSchema = z.enum(["owner", "member"]);
+export type WorkspaceRole = z.infer<typeof workspaceRoleSchema>;
+
+export const workspaceMemberSchema = auditSchema.extend({
+	workspaceId: idField("workspaces"),
+	/** A user of Better Auth. */
+	userId: z.string(),
+	role: workspaceRoleSchema,
+});
+
+export const createWorkspaceSchema = workspaceSchema.pick({ name: true });
+export const updateWorkspaceSchema = updateSchemaOf(createWorkspaceSchema);
+
+/** A workspace as one of its members sees it. */
+export const memberWorkspaceSchema = workspaceSchema
+	.pick({ name: true, slug: true })
+	.extend({
+		_id: idField("workspaces"),
+		/** The role of the person who asks. */
+		role: workspaceRoleSchema,
+	});
+export type MemberWorkspace = z.infer<typeof memberWorkspaceSchema>;

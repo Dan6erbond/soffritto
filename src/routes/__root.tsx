@@ -18,6 +18,7 @@ import { ErrorPage, NotFoundPage } from "#/components/error-pages";
 import { Toaster } from "#/components/ui/sonner";
 import { authClient } from "#/lib/auth-client";
 import { getToken } from "#/lib/auth-server";
+import { pageTitle } from "#/lib/crumbs";
 import { themeScript } from "#/lib/theme";
 import { getLocale } from "#/paraglide/runtime";
 import { NuqsAdapter } from "../integrations/nuqs/adapter";
@@ -44,7 +45,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 		return { token };
 	},
 
-	head: () => ({
+	head: ({ matches }) => ({
 		meta: [
 			{
 				charSet: "utf-8",
@@ -54,7 +55,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 				content: "width=device-width, initial-scale=1",
 			},
 			{
-				title: "Soffritto",
+				title: pageTitle(matches),
 			},
 		],
 		links: [

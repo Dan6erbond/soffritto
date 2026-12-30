@@ -23,11 +23,22 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts.
 - In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination.
 
+## Workspaces and entities
+
+- Only the service of an entity, such as `convex/lib/workspaces.ts`, reads or writes its tables. It takes a loaded record rather than an id.
+- A function about a workspace uses `workspaceQuery` or `workspaceMutation`. If not every member may call it, add a permission to `src/lib/permissions.ts` and pass it as `allow`. The interface asks `can` for the same permission.
+- Every function that returns or changes private data has a test that refuses outsiders, with `seedWorkspace`.
+- Pages below `/$workspace` get the workspace from `context.workspace` in loaders and `useWorkspace()` in components. They never load it.
+- A loader loads what the page can't do without, and throws `notFound()` if that is missing. It returns a `crumb`, which names the page in the breadcrumbs and the browser tab.
+- Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
+- A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`.
+
 ## Schemas, saving and forms
 
 - Every record schema extends `auditSchema`. The mutation builders fill in `createdBy`, `updatedAt` and `updatedBy`.
 - An id of ours is `idField("table")`. The schema for changes comes from `updateSchemaOf(…)`: a missing field stays, `null` clears it.
 - A message in a schema is a `validationKey`, and a Convex function fails with a code from `src/lib/errors.ts`. Both become text in one place in `src/components/`.
+- A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`. Call a label only while rendering, so that it's in the right language.
 - Save through `useSave`. It shows what was saved and what failed.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
 

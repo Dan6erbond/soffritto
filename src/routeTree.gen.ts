@@ -13,6 +13,10 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedWorkspaceRouteImport } from './routes/_authed/$workspace'
+import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/$workspace/index'
+import { Route as AuthedWorkspaceSettingsRouteImport } from './routes/_authed/$workspace/settings'
+import { Route as AuthedWorkspacesNewRouteImport } from './routes/_authed/workspaces/new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const AuthedRoute = AuthedRouteImport.update({
@@ -34,6 +38,26 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedWorkspaceRoute = AuthedWorkspaceRouteImport.update({
+  id: '/$workspace',
+  path: '/$workspace',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedWorkspaceIndexRoute = AuthedWorkspaceIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthedWorkspaceRoute,
+} as any)
+const AuthedWorkspaceSettingsRoute = AuthedWorkspaceSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthedWorkspaceRoute,
+} as any)
+const AuthedWorkspacesNewRoute = AuthedWorkspacesNewRouteImport.update({
+  id: '/workspaces/new',
+  path: '/workspaces/new',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -44,29 +68,64 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/$workspace': typeof AuthedWorkspaceRouteWithChildren
+  '/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
+  '/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/$workspace/': typeof AuthedWorkspaceIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/': typeof AuthedIndexRoute
+  '/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
+  '/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/$workspace': typeof AuthedWorkspaceIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/_authed/$workspace': typeof AuthedWorkspaceRouteWithChildren
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
+  '/_authed/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_authed/$workspace/': typeof AuthedWorkspaceIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/signup' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/signup'
+    | '/$workspace'
+    | '/$workspace/settings'
+    | '/workspaces/new'
+    | '/api/auth/$'
+    | '/$workspace/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/signup' | '/' | '/api/auth/$'
+  to:
+    | '/login'
+    | '/signup'
+    | '/'
+    | '/$workspace/settings'
+    | '/workspaces/new'
+    | '/api/auth/$'
+    | '/$workspace'
   id:
-    '__root__' | '/_authed' | '/login' | '/signup' | '/_authed/' | '/api/auth/$'
+    | '__root__'
+    | '/_authed'
+    | '/login'
+    | '/signup'
+    | '/_authed/$workspace'
+    | '/_authed/'
+    | '/_authed/$workspace/settings'
+    | '/_authed/workspaces/new'
+    | '/api/auth/$'
+    | '/_authed/$workspace/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +165,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/$workspace': {
+      id: '/_authed/$workspace'
+      path: '/$workspace'
+      fullPath: '/$workspace'
+      preLoaderRoute: typeof AuthedWorkspaceRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/$workspace/': {
+      id: '/_authed/$workspace/'
+      path: '/'
+      fullPath: '/$workspace/'
+      preLoaderRoute: typeof AuthedWorkspaceIndexRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/$workspace/settings': {
+      id: '/_authed/$workspace/settings'
+      path: '/settings'
+      fullPath: '/$workspace/settings'
+      preLoaderRoute: typeof AuthedWorkspaceSettingsRouteImport
+      parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/workspaces/new': {
+      id: '/_authed/workspaces/new'
+      path: '/workspaces/new'
+      fullPath: '/workspaces/new'
+      preLoaderRoute: typeof AuthedWorkspacesNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -116,12 +203,30 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthedWorkspaceRouteChildren {
+  AuthedWorkspaceSettingsRoute: typeof AuthedWorkspaceSettingsRoute
+  AuthedWorkspaceIndexRoute: typeof AuthedWorkspaceIndexRoute
+}
+
+const AuthedWorkspaceRouteChildren: AuthedWorkspaceRouteChildren = {
+  AuthedWorkspaceSettingsRoute: AuthedWorkspaceSettingsRoute,
+  AuthedWorkspaceIndexRoute: AuthedWorkspaceIndexRoute,
+}
+
+const AuthedWorkspaceRouteWithChildren = AuthedWorkspaceRoute._addFileChildren(
+  AuthedWorkspaceRouteChildren,
+)
+
 interface AuthedRouteChildren {
+  AuthedWorkspaceRoute: typeof AuthedWorkspaceRouteWithChildren
   AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedWorkspacesNewRoute: typeof AuthedWorkspacesNewRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedWorkspaceRoute: AuthedWorkspaceRouteWithChildren,
   AuthedIndexRoute: AuthedIndexRoute,
+  AuthedWorkspacesNewRoute: AuthedWorkspacesNewRoute,
 }
 
 const AuthedRouteWithChildren =

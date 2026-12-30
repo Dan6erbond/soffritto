@@ -1,8 +1,7 @@
-import { ConvexError } from "convex/values";
+import { v } from "convex/values";
 import { customCtx } from "convex-helpers/server/customFunctions";
 import { zCustomMutation, zCustomQuery } from "convex-helpers/server/zod4";
-import type { ErrorCode } from "#/lib/errors";
-import type { PublicUser } from "#/lib/schemas/user";
+import type { Permission } from "#/lib/permissions";
 import {
 	type MutationCtx,
 	mutation,
@@ -10,21 +9,23 @@ import {
 	query,
 } from "../_generated/server";
 import { withAudit } from "./audit";
+import type { AuthedMutationCtx, AuthedQueryCtx } from "./context";
+import { fail } from "./errors";
 import { getCurrentUser } from "./users";
+import { requireWorkspace } from "./workspaces";
 
-export function fail(code: ErrorCode): never {
-	throw new ConvexError({ code });
+async function authedQueryCtx(ctx: QueryCtx): Promise<AuthedQueryCtx> {
+	const user = (await getCurrentUser(ctx)) ?? fail("not_signed_in");
+	return { ...ctx, user };
 }
 
-async function requireUser(ctx: QueryCtx): Promise<PublicUser> {
-	return (await getCurrentUser(ctx)) ?? fail("not_signed_in");
+async function authedMutationCtx(ctx: MutationCtx): Promise<AuthedMutationCtx> {
+	const { user } = await authedQueryCtx(ctx);
+	return { ...ctx, user, db: withAudit(ctx.db, user.id) };
 }
 
 /** A query that refuses to run without a signed-in user, who is in `ctx.user`. */
-export const authedQuery = zCustomQuery(
-	query,
-	customCtx(async (ctx: QueryCtx) => ({ user: await requireUser(ctx) })),
-);
+export const authedQuery = zCustomQuery(query, customCtx(authedQueryCtx));
 
 /**
  * A mutation that refuses to run without a signed-in user, who is in `ctx.user`.
@@ -32,8 +33,34 @@ export const authedQuery = zCustomQuery(
  */
 export const authedMutation = zCustomMutation(
 	mutation,
-	customCtx(async (ctx: MutationCtx) => {
-		const user = await requireUser(ctx);
-		return { user, db: withAudit(ctx.db, user.id) };
-	}),
+	customCtx(authedMutationCtx),
 );
+
+const workspaceArgs = { workspaceId: v.id("workspaces") };
+type WorkspaceOptions = {
+	/** What the member's role must permit. Left out, every member may call it. */
+	allow?: Permission;
+};
+
+/**
+ * An `authedQuery` for members of the workspace `workspaceId`, which every call
+ * names. Adds `ctx.workspace` and `ctx.member`.
+ */
+export const workspaceQuery = zCustomQuery(query, {
+	args: workspaceArgs,
+	input: async (ctx, { workspaceId }, { allow }: WorkspaceOptions) => {
+		const authed = await authedQueryCtx(ctx);
+		const access = await requireWorkspace(authed, workspaceId, allow);
+		return { ctx: { ...authed, ...access }, args: {} };
+	},
+});
+
+/** An `authedMutation` with the same checks and additions as `workspaceQuery`. */
+export const workspaceMutation = zCustomMutation(mutation, {
+	args: workspaceArgs,
+	input: async (ctx, { workspaceId }, { allow }: WorkspaceOptions) => {
+		const authed = await authedMutationCtx(ctx);
+		const access = await requireWorkspace(authed, workspaceId, allow);
+		return { ctx: { ...authed, ...access }, args: {} };
+	},
+});

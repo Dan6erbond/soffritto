@@ -1,0 +1,69 @@
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { MappedBadge } from "#/components/choices/mapped-badge";
+import { FormRoot } from "#/components/form/form-root";
+import { changedSubmit } from "#/components/form/submit";
+import { useAppForm } from "#/components/form/use-app-form";
+import { Page } from "#/components/page";
+import { WorkspaceFields } from "#/components/workspaces/workspace-fields";
+import { useSave } from "#/hooks/use-save";
+import { useWorkspace } from "#/hooks/use-workspace";
+import { can } from "#/lib/permissions";
+import { createWorkspaceSchema } from "#/lib/schemas/workspace";
+import { roleIcons, roleLabels } from "#/lib/workspace";
+import { m } from "#/paraglide/messages";
+import { api } from "../../../../convex/_generated/api";
+
+export const Route = createFileRoute("/_authed/$workspace/settings")({
+	loader: () => ({ crumb: m.settings_title() }),
+	component: Settings,
+});
+
+function Settings() {
+	const workspace = useWorkspace();
+
+	return (
+		<Page title={m.settings_title()}>
+			<p className="flex items-center gap-2 text-sm text-muted-foreground">
+				{m.workspace_your_role()}
+				<MappedBadge
+					labels={roleLabels}
+					icons={roleIcons}
+					value={workspace.role}
+				/>
+			</p>
+			{can(workspace.role, "workspace.rename") ? (
+				<RenameForm />
+			) : (
+				<p className="text-muted-foreground">
+					{m.workspace_rename_owners_only({ name: workspace.name })}
+				</p>
+			)}
+		</Page>
+	);
+}
+
+function RenameForm() {
+	const { _id: workspaceId, name, slug } = useWorkspace();
+	const router = useRouter();
+	const update = useSave(api.workspaces.update, { saved: m.saved });
+	const form = useAppForm({
+		defaultValues: { name },
+		validators: { onChange: createWorkspaceSchema },
+		onSubmit: changedSubmit(createWorkspaceSchema, async (changes) => {
+			await update.mutateAsync({ workspaceId, ...changes });
+			// The breadcrumbs and the browser tab show the name, too.
+			await router.invalidate();
+		}),
+	});
+
+	return (
+		<FormRoot form={form}>
+			<WorkspaceFields
+				form={form}
+				fields={{ name: "name" }}
+				description={m.workspace_address_stays({ address: `/${slug}` })}
+			/>
+			<form.SubmitButton className="self-start">{m.save()}</form.SubmitButton>
+		</FormRoot>
+	);
+}

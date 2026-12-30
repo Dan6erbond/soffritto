@@ -7,6 +7,7 @@ const texts: Record<ValidationKey, () => string> = {
 	email_invalid: m.validation_email_invalid,
 	password_length: m.validation_password_length,
 	required: m.validation_required,
+	workspace_name_length: m.validation_workspace_name_length,
 };
 
 export function validationText(message: string) {

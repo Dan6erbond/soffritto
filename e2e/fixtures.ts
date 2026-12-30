@@ -1,5 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { test as base, expect } from "@playwright/test";
+import {
+	type BrowserContext,
+	test as base,
+	expect,
+	type Page,
+} from "@playwright/test";
 
 export { expect };
 
@@ -13,20 +18,48 @@ export function newAccount() {
 	};
 }
 
+/** Fills in the form for a new workspace, and waits until it's open. */
+export async function createWorkspace(page: Page, name: string) {
+	await page.goto("/workspaces/new");
+	await page.getByLabel("Name").fill(name);
+	await page.getByRole("button", { name: "Create workspace" }).click();
+	await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
+}
+
 type Fixtures = {
 	/** A new user of this test's own, already signed in on `page`. */
 	user: ReturnType<typeof newAccount>;
+	/** A new workspace of `user`, open on `page`. */
+	workspace: { name: string; path: string };
+	/** The browser of another new user, already signed in. */
+	other: ReturnType<typeof newAccount> & { page: Page };
 };
+
+async function signUp(context: BrowserContext, baseURL = "") {
+	const account = newAccount();
+	// The context shares its cookies with its pages, so this signs them in.
+	const response = await context.request.post("/api/auth/sign-up/email", {
+		headers: { Origin: baseURL },
+		data: { ...account, name: account.username },
+	});
+	expect(response.ok(), await response.text()).toBe(true);
+	return account;
+}
 
 export const test = base.extend<Fixtures>({
 	user: async ({ context, baseURL }, use) => {
-		const account = newAccount();
-		// The context shares its cookies with the page, so this signs the page in.
-		const response = await context.request.post("/api/auth/sign-up/email", {
-			headers: { Origin: baseURL ?? "" },
-			data: { ...account, name: account.username },
-		});
-		expect(response.ok(), await response.text()).toBe(true);
-		await use(account);
+		await use(await signUp(context, baseURL));
+	},
+	workspace: async ({ page, user }, use) => {
+		// Its own name, so that no other test takes the address.
+		const name = `Kitchen ${user.username.replace("_", " ")}`;
+		await createWorkspace(page, name);
+		await use({ name, path: new URL(page.url()).pathname });
+	},
+	other: async ({ browser, contextOptions, baseURL }, use) => {
+		const context = await browser.newContext({ ...contextOptions, baseURL });
+		const account = await signUp(context, baseURL);
+		await use({ ...account, page: await context.newPage() });
+		await context.close();
 	},
 });
