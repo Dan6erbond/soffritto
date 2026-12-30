@@ -6,7 +6,7 @@ import {
 	FieldLabel,
 } from "#/components/ui/field";
 import { useFieldContext } from "./form-context";
-import { validationText } from "./validation-text";
+import { useFieldError } from "./use-field-error";
 
 export interface FormFieldProps {
 	label: string;
@@ -29,12 +29,8 @@ export function FormField({
 		"aria-describedby": string | undefined;
 	}) => ReactNode;
 }) {
-	const { name, form, state } = useFieldContext();
-	const { isBlurred, errors } = state.meta;
-	const submitted = form.state.submissionAttempts > 0;
-	const message: string | undefined = errors[0]?.message;
-	const error =
-		message && (isBlurred || submitted) ? validationText(message) : undefined;
+	const { name } = useFieldContext();
+	const error = useFieldError();
 
 	return (
 		<Field data-invalid={!!error}>

@@ -8,6 +8,10 @@ type FormRootProps = PropsWithChildren<{
 	};
 }>;
 
+/** An input with a mistake, or the first input of a group that has one as a whole. */
+const firstMistake =
+	'[aria-invalid="true"], fieldset[data-invalid="true"] :is(input, [contenteditable="true"])';
+
 /** The `<form>` of every form. After a submit with mistakes, it moves to the first one. */
 export function FormRoot({ form, children }: FormRootProps) {
 	async function submit(element: HTMLFormElement) {
@@ -18,7 +22,7 @@ export function FormRoot({ form, children }: FormRootProps) {
 			console.error(error);
 		}
 		if (!form.state.isValid) {
-			element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+			element.querySelector<HTMLElement>(firstMistake)?.focus();
 		}
 	}
 

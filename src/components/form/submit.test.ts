@@ -1,6 +1,7 @@
 import { FormApi } from "@tanstack/react-form";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
+import { localized, localizedInput } from "#/lib/schemas/common/localized";
 import { changedSubmit } from "./submit";
 
 const schema = z.object({
@@ -55,4 +56,27 @@ test("after a failure, the edits stay", async () => {
 	await expect(form.handleSubmit()).rejects.toThrow("offline");
 	await form.handleSubmit();
 	expect(save).toHaveBeenLastCalledWith({ title: "Stew" });
+});
+
+test("a change in one language sends the whole field, and nothing else", async () => {
+	const text = localized(z.string());
+	const schema = z.object({
+		name: localizedInput(z.string(), text),
+		plural: localizedInput(z.string(), text.optional()),
+	});
+	const save = vi.fn();
+	const form = new FormApi({
+		defaultValues: z.encode(schema, {
+			name: { en: "Leek" },
+			plural: { en: "Leeks" },
+		}),
+		onSubmit: changedSubmit(schema, save),
+	});
+	form.mount();
+	form.setFieldValue("name.de", "Lauch");
+	await form.handleSubmit();
+	expect(save).toHaveBeenLastCalledWith({ name: { en: "Leek", de: "Lauch" } });
+	form.setFieldValue("plural.en", "");
+	await form.handleSubmit();
+	expect(save).toHaveBeenLastCalledWith({ plural: null });
 });

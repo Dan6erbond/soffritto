@@ -11,7 +11,7 @@ type TextFieldProps = Omit<
 	FormFieldProps;
 
 export function TextField({ label, description, ...props }: TextFieldProps) {
-	const field = useFieldContext<string>();
+	const field = useFieldContext<string | undefined>();
 	const hydrated = useHydrated();
 
 	return (
@@ -23,7 +23,7 @@ export function TextField({ label, description, ...props }: TextFieldProps) {
 					// Text typed before React takes over the page would be lost.
 					readOnly={!hydrated || props.readOnly}
 					name={field.name}
-					value={field.state.value}
+					value={field.state.value ?? ""}
 					onBlur={field.handleBlur}
 					onChange={(event) => field.handleChange(event.target.value)}
 				/>
