@@ -1,0 +1,5 @@
+language js
+
+`ctx.db` as $match where {
+  register_diagnostic(span=$match, message="Functions in convex/*.ts are thin wrappers. Read and write the database in convex/lib/.", severity="error")
+}

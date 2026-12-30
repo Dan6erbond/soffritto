@@ -1,4 +1,15 @@
+import type { Page } from "@playwright/test";
 import { expect, newAccount, test } from "./fixtures";
+
+async function createAccount(
+	page: Page,
+	account: ReturnType<typeof newAccount>,
+) {
+	await page.getByLabel("Username").fill(account.username);
+	await page.getByLabel("Email").fill(account.email);
+	await page.getByLabel("Password").fill(account.password);
+	await page.getByRole("button", { name: "Create account" }).click();
+}
 
 test("signs up, signs out and signs in again", async ({ page }) => {
 	const account = newAccount();
@@ -7,10 +18,7 @@ test("signs up, signs out and signs in again", async ({ page }) => {
 	});
 
 	await page.goto("/signup");
-	await page.getByLabel("Username").fill(account.username);
-	await page.getByLabel("Email").fill(account.email);
-	await page.getByLabel("Password").fill(account.password);
-	await page.getByRole("button", { name: "Create account" }).click();
+	await createAccount(page, account);
 	await expect(greeting).toBeVisible();
 
 	await page.getByRole("button", { name: "Sign out" }).click();
@@ -38,10 +46,7 @@ test("asks for sign-in first, then opens the page", async ({ page }) => {
 		page.getByRole("heading", { name: "Create an account" }),
 	).toBeVisible();
 	const account = newAccount();
-	await page.getByLabel("Username").fill(account.username);
-	await page.getByLabel("Email").fill(account.email);
-	await page.getByLabel("Password").fill(account.password);
-	await page.getByRole("button", { name: "Create account" }).click();
+	await createAccount(page, account);
 	await expect(page).toHaveURL("/?from=link");
 });
 

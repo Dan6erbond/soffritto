@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Check and typecheck
+    name: Checks and function tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run typecheck
+      - run: npm run duplicates
+      - run: npm test
 
   e2e:
     # Also builds the app, because the tests run against the build.
