@@ -1,0 +1,6 @@
+language js
+
+JsModuleSource() as $source where {
+  $source <: r"[\"'](?:@convex-dev/)?better-auth(?:/.*)?[\"']",
+  register_diagnostic(span=$source, message="Only our own auth files use Better Auth. Import from src/lib/auth-client.ts or convex/lib instead.", severity="error")
+}

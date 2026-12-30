@@ -12,6 +12,7 @@ dist-ssr
 .output
 .vinxi
 __unconfig*
+e2e/.output
 todos.json
 project.inlang/cache/paraglide-js
 .vercel

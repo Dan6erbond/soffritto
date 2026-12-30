@@ -16,9 +16,23 @@ Environment variables are declared in one place: `src/lib/env.ts` for the app, `
 
 If a library covers about 90% of what you need, use it instead of writing your own. Look at the installed packages first, such as TanStack, Convex components, `convex-helpers`, shadcn/ui and Dice UI, then at well-known ones, such as `usehooks-ts`.
 
+## Code
+
+- Write code and comments in English. A comment explains a surprising reason, never what the code does.
+- Use the theme's colours only, such as `bg-primary`, never fixed ones. Size a component by its container (`@container`), not by the screen.
+- Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception.
+- In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination.
+
+## Tests
+
+- Access rules and edge cases of Convex functions go in `convex/*.access.test.ts` and similar, with the helpers in `convex/test.setup.ts`. What someone does in the app goes in `e2e/`.
+- Test files in `convex/` have two dots in the name, or Convex deploys them.
+- Create data by calling our own functions, never by writing to tables.
+- In end-to-end tests, find elements by their role or label, as a person would. Retry a click that opens something until it's open.
+
 ## Before you finish
 
-Run `npm run check` and `npm run typecheck`. All visible text goes in `messages/`, in English and German.
+Run `npm run check`, `npm run typecheck`, `npm run duplicates` and `npm run test`, and `npm run test:e2e` when the change can be seen in the app. All visible text goes in `messages/`, in English and German.
 
 <!-- intent-skills:start -->
 ## Skill Loading

@@ -13,8 +13,12 @@
 			"**/vite/**/*",
 			"**/scripts/**/*",
 			"**/messages/**/*",
+			"**/e2e/**/*",
+			"!**/e2e/.output",
 			"**/.vscode/**/*",
 			"**/vite.config.ts",
+			"**/playwright.config.ts",
+			"**/vitest.config.ts",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/paraglide",
 			"!**/convex/_generated",
@@ -35,7 +39,8 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true
+			"recommended": true,
+			"suspicious": { "noImportCycles": "error" }
 		}
 	},
 	"css": {
@@ -53,6 +58,26 @@
 			"includes": ["**/src/components/ui/**"],
 			"linter": {
 				"enabled": false
+			}
+		},
+		{
+			"includes": ["**/src/**", "!**/src/components/ui/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["**/convex/lib/**"],
+										"message": "convex/lib runs only in Convex. Share code through src/lib, or call a function through the api."
+									}
+								]
+							}
+						}
+					}
+				}
 			}
 		},
 		{
@@ -148,6 +173,22 @@
 		{
 			"includes": ["**/convex/**", "**/src/**"],
 			"plugins": ["./biome/no-field-spread.grit"]
+		},
+		{
+			"includes": [
+				"**/convex/**",
+				"**/src/**",
+				"!**/convex/convex.config.ts",
+				"!**/convex/test.setup.ts",
+				"!**/convex/lib/auth*.ts",
+				"!**/src/lib/auth-*.ts",
+				"!**/src/routes/__root.tsx"
+			],
+			"plugins": ["./biome/no-better-auth.grit"]
+		},
+		{
+			"includes": ["**/convex/*.ts", "!**/convex/*.test.ts"],
+			"plugins": ["./biome/no-database-in-wrappers.grit"]
 		}
 	]
 }

@@ -1,0 +1,25 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const ci = Boolean(process.env.CI);
+
+export default defineConfig({
+	testDir: "e2e",
+	outputDir: "e2e/.output/results",
+	globalSetup: "./e2e/setup/global-setup.ts",
+	globalTimeout: 15 * 60_000,
+	// Every test makes its own user, so tests in different files can share one Convex.
+	workers: 2,
+	forbidOnly: ci,
+	retries: ci ? 1 : 0,
+	reporter: [
+		["list"],
+		["html", { open: "never", outputFolder: "e2e/.output/report" }],
+	],
+	use: {
+		// Set by the global setup, which starts the app on a free port.
+		baseURL: process.env.E2E_BASE_URL,
+		trace: "retain-on-failure",
+		locale: "en-US",
+	},
+	projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+});
