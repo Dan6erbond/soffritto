@@ -18,6 +18,8 @@ import {
 
 export const PAGE_SIZE = 25;
 
+const MAX_SEARCH_LENGTH = 200;
+
 export const paginationOptsSchema = z.object({
 	numItems: z.number().int().min(1).max(100),
 	cursor: z.string().nullable(),
@@ -44,13 +46,15 @@ export function pageOf<TItem extends z.ZodType>(item: TItem) {
 export function listArgsOf<TData, TColumns>(
 	config: DataTableConfig<TData, TColumns>,
 ) {
-	const { columns, filterVariants } = getResolvedConfig(config);
+	const { columns, filterVariants, enableGlobalFilter } =
+		getResolvedConfig(config);
 	const filterableIds: unknown = Object.keys(filterVariants);
 	const sortableIds: unknown = Object.keys(columns).filter(
 		(id) => columns[id].enableSorting !== false,
 	);
 
 	return z.object({
+		search: z.string().max(enableGlobalFilter ? MAX_SEARCH_LENGTH : 0),
 		filters: z
 			.array(
 				z
@@ -108,6 +112,7 @@ export function toListQuery<TData, TColumns>(
 	const [sort = config.defaultQuery.sorting[0]] = query.sorting;
 	if (!sort) throw new Error("A list config needs a defaultSorting.");
 	return {
+		search: query.globalFilter.trim().slice(0, MAX_SEARCH_LENGTH),
 		filters: query.filters.map(({ id, operator, value }) => ({
 			id,
 			operator,
