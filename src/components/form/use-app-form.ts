@@ -1,11 +1,12 @@
 import { createFormHook } from "@tanstack/react-form";
 import { fieldContext, formContext } from "./form-context";
+import { RichTextField } from "./rich-text-field";
 import { SubmitButton } from "./submit-button";
 import { TextField } from "./text-field";
 
 export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 	fieldContext,
 	formContext,
-	fieldComponents: { TextField },
+	fieldComponents: { RichTextField, TextField },
 	formComponents: { SubmitButton },
 });
