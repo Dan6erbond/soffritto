@@ -70,6 +70,7 @@
     "convex": "^1.32.0",
     "convex-helpers": "^0.1.140",
     "date-fns": "^4.4.0",
+    "es-toolkit": "^1.54.0",
     "highlight.js": "^11.11.1",
     "lexical": "0.54.0",
     "lexical-beautiful-mentions": "0.1.48",
