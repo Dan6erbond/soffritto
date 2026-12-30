@@ -169,5 +169,6 @@
 	"member_leave": "Verlassen",
 	"member_leave_title": "{workspace} verlassen?",
 	"member_leave_description": "Dein Zugriff endet sofort. Was du hinzugefügt hast, bleibt. Für die Rückkehr brauchst du eine neue Einladung.",
-	"member_left": "Du hast {workspace} verlassen"
+	"member_left": "Du hast {workspace} verlassen",
+	"close": "Schließen"
 }

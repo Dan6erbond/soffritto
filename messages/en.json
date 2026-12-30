@@ -169,5 +169,6 @@
 	"member_leave": "Leave",
 	"member_leave_title": "Leave {workspace}?",
 	"member_leave_description": "You lose access at once. What you added stays. To come back, you need a new invite.",
-	"member_left": "You left {workspace}"
+	"member_left": "You left {workspace}",
+	"close": "Close"
 }

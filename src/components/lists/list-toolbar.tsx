@@ -1,6 +1,7 @@
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
 import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu";
+import { IconTooltip } from "#/components/icon-tooltip";
 import { Button } from "#/components/ui/button";
 import {
 	Select,
@@ -61,14 +62,15 @@ function SortControl<TRow extends RowData>({
 					))}
 				</SelectContent>
 			</Select>
-			<Button
-				variant="outline"
-				size="icon"
-				aria-label={sort.desc ? m.sort_ascending() : m.sort_descending()}
-				onClick={() => table.setSorting([{ id: sort.id, desc: !sort.desc }])}
-			>
-				{sort.desc ? <ArrowDownWideNarrow /> : <ArrowUpNarrowWide />}
-			</Button>
+			<IconTooltip label={sort.desc ? m.sort_ascending() : m.sort_descending()}>
+				<Button
+					variant="outline"
+					size="icon"
+					onClick={() => table.setSorting([{ id: sort.id, desc: !sort.desc }])}
+				>
+					{sort.desc ? <ArrowDownWideNarrow /> : <ArrowUpNarrowWide />}
+				</Button>
+			</IconTooltip>
 		</div>
 	);
 }

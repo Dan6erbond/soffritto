@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { IconTooltip } from "#/components/icon-tooltip";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group";
 
 interface ChoiceToggleProps<Value extends string> {
@@ -6,6 +7,8 @@ interface ChoiceToggleProps<Value extends string> {
 	choices: readonly Value[];
 	value: Value;
 	onValueChange: (value: Value) => void;
+	/** Needed if the choices show only icons. */
+	iconLabels?: Record<Value, () => string>;
 	children: (choice: Value) => ReactNode;
 }
 
@@ -15,6 +18,7 @@ export function ChoiceToggle<Value extends string>({
 	choices,
 	value,
 	onValueChange,
+	iconLabels,
 	children,
 }: ChoiceToggleProps<Value>) {
 	return (
@@ -29,15 +33,24 @@ export function ChoiceToggle<Value extends string>({
 				if (choice) onValueChange(choice);
 			}}
 		>
-			{choices.map((choice) => (
-				<ToggleGroupItem
-					key={choice}
-					value={choice}
-					className="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-				>
-					{children(choice)}
-				</ToggleGroupItem>
-			))}
+			{choices.map((choice) => {
+				const item = (
+					<ToggleGroupItem
+						key={choice}
+						value={choice}
+						className="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+					>
+						{children(choice)}
+					</ToggleGroupItem>
+				);
+				return iconLabels ? (
+					<IconTooltip key={choice} label={iconLabels[choice]()}>
+						{item}
+					</IconTooltip>
+				) : (
+					item
+				);
+			})}
 		</ToggleGroup>
 	);
 }
