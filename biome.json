@@ -1,6 +1,5 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.4.5/schema.json",
-	
 	"vcs": {
 		"enabled": false,
 		"clientKind": "git",
@@ -10,10 +9,14 @@
 		"ignoreUnknown": false,
 		"includes": [
 			"**/src/**/*",
+			"**/convex/**/*",
+			"**/vite/**/*",
+			"**/messages/**/*",
 			"**/.vscode/**/*",
-			"**/index.html",
 			"**/vite.config.ts",
 			"!**/src/routeTree.gen.ts",
+			"!**/src/paraglide",
+			"!**/convex/_generated",
 			"!**/src/styles.css"
 		]
 	},
@@ -21,7 +24,13 @@
 		"enabled": true,
 		"indentStyle": "tab"
 	},
-	"assist": { "actions": { "source": { "organizeImports": "on" } } },
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
 	"linter": {
 		"enabled": true,
 		"rules": {
@@ -37,6 +46,77 @@
 		"formatter": {
 			"quoteStyle": "double"
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["**/src/components/ui/**"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noArrayIndexKey": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["**/src/lib/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["**/convex/**", "#/components/**", "#/routes/**"],
+										"message": "src/lib is the base layer: it holds schemas and shared logic, and imports from no other layer."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["**/convex/**", "!**/convex/lib/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["#/**", "!#/lib/**"],
+										"message": "Convex may only import from src/lib."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["**/convex/lib/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["../*", "!../_generated/**", "#/**", "!#/lib/**"],
+										"message": "convex/lib may import from src/lib and _generated, not from the functions that wrap it."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
 }
-

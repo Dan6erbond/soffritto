@@ -6,13 +6,15 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "generate-routes": "vite build",
+    "dev": "convex dev --start \"npm run dev:app\"",
+    "dev:app": "vite dev --port 3000",
     "build": "vite build",
     "preview": "vite preview",
-    "format": "biome format",
+    "format": "biome format --write",
     "lint": "biome lint",
-    "check": "biome check"
+    "check": "biome check",
+    "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy url baseLocale --silent",
+    "typecheck": "npm run i18n && tsc --noEmit && tsc --noEmit -p convex"
   },
   "dependencies": {
     "@convex-dev/react-query": "0.1.0",

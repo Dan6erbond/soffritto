@@ -1,3 +1,19 @@
+# Soffritto
+
+## Layers
+
+Imports go in one direction. Biome reports an import that goes the other way.
+
+1. `src/lib/` is the source of truth for the data model: Zod schemas, types and shared logic. It imports from no other layer.
+2. `convex/lib/` holds the logic, as functions that take the Convex `ctx`. It may import from `src/lib/`.
+3. `convex/*.ts` holds the queries, mutations and actions, which are thin wrappers around `convex/lib/`.
+
+Convex code imports from `src/lib/` through the `#/lib/` alias.
+
+## Before you finish
+
+Run `npm run check` and `npm run typecheck`. All visible text goes in `messages/`, in English and German.
+
 <!-- intent-skills:start -->
 ## Skill Loading
 
@@ -9,3 +25,24 @@ Before editing files for a substantial task:
 - Monorepos: when working across packages, run the skill check from the workspace root and prefer the local skill for the package being changed.
 - Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
 <!-- intent-skills:end -->
+
+<!-- BEGIN:convex-agent-rules -->
+
+## This is NOT the Convex you know
+
+<!-- prettier-ignore -->
+This version of Convex may differ from your training data: APIs, conventions and
+recommended components may all have changed. Before writing any Convex code,
+read `node_modules/convex/docs/what-to-use-when.md` first, then the relevant
+guide in `node_modules/convex/docs/`. They match the installed version.
+
+<!-- prettier-ignore -->
+If your user has no Convex account, `npx convex dev` runs a backend on this
+machine only. To put the app online without an account, follow
+`node_modules/convex/docs/auth.md`.
+
+`npx convex dev` adds this block back if it's removed, so commit it with your
+work.
+
+<!-- To turn this off, run npx convex ai-files disable. -->
+<!-- END:convex-agent-rules -->
