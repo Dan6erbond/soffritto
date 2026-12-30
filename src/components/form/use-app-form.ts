@@ -3,7 +3,7 @@ import { fieldContext, formContext } from "./form-context";
 import { SubmitButton } from "./submit-button";
 import { TextField } from "./text-field";
 
-export const { useAppForm } = createFormHook({
+export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 	fieldContext,
 	formContext,
 	fieldComponents: { TextField },

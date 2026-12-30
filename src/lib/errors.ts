@@ -1,2 +1,14 @@
+import { z } from "zod";
+
 /** Codes that Convex functions throw. The interface turns them into text. */
-export type ErrorCode = "not_signed_in";
+export const errorCodeSchema = z.enum(["not_signed_in"]);
+export type ErrorCode = z.infer<typeof errorCodeSchema>;
+
+const codedErrorSchema = z.object({
+	data: z.object({ code: errorCodeSchema }),
+});
+
+/** The code of an error that one of our Convex functions threw on purpose. */
+export function errorCodeOf(error: unknown) {
+	return codedErrorSchema.safeParse(error).data?.data.code;
+}

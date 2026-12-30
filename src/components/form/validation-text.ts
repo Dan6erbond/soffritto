@@ -1,4 +1,4 @@
-import type { ValidationKey } from "#/lib/schemas/user";
+import type { ValidationKey } from "#/lib/schemas/common/validation";
 import { m } from "#/paraglide/messages";
 
 const texts: Record<ValidationKey, () => string> = {

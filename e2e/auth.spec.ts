@@ -36,6 +36,13 @@ test("signs up, signs out and signs in again", async ({ page }) => {
 	await expect(greeting).toBeVisible();
 });
 
+test("moves to the first mistake in a form", async ({ page }) => {
+	await page.goto("/signup");
+	await page.getByLabel("Username").fill("anna");
+	await page.getByRole("button", { name: "Create account" }).click();
+	await expect(page.getByLabel("Email")).toBeFocused();
+});
+
 test("asks for sign-in first, then opens the page", async ({ page }) => {
 	await page.goto("/?from=link");
 	await expect(page).toHaveURL(/\/login\?redirect=/);

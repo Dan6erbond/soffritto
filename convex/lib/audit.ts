@@ -1,0 +1,45 @@
+import type { WithoutSystemFields } from "convex/server";
+import type { AuditFields } from "#/lib/schemas/common/audit";
+import type { Doc, Id, TableNames } from "../_generated/dataModel";
+import type { DatabaseWriter } from "../_generated/server";
+
+type Insert<Table extends TableNames> = Omit<
+	WithoutSystemFields<Doc<Table>>,
+	keyof AuditFields
+>;
+
+export interface AuditedWriter
+	extends Omit<DatabaseWriter, "insert" | "patch" | "replace"> {
+	insert<Table extends TableNames>(
+		table: Table,
+		value: Insert<Table>,
+	): Promise<Id<Table>>;
+	patch<Table extends TableNames>(
+		table: Table,
+		id: Id<Table>,
+		value: Partial<Insert<Table>>,
+	): Promise<void>;
+}
+
+/**
+ * The `ctx.db` of our mutation builders. Fills in `createdBy` and `updatedAt`, and
+ * passing them by hand is a type error.
+ */
+export function withAudit(db: DatabaseWriter, userId: string): AuditedWriter {
+	return {
+		get: db.get,
+		query: db.query,
+		normalizeId: db.normalizeId,
+		system: db.system,
+		vars: db.vars,
+		delete: db.delete,
+		insert: (table, value) =>
+			db.insert(table, {
+				...value,
+				createdBy: userId,
+				updatedAt: Date.now(),
+			} as never),
+		patch: (table, id, value) =>
+			db.patch(table, id, { ...value, updatedAt: Date.now() } as never),
+	};
+}

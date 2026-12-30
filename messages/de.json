@@ -26,6 +26,7 @@
 	"auth_error_username_taken": "Dieser Benutzername ist schon vergeben.",
 	"auth_error_email_taken": "Mit dieser E-Mail-Adresse gibt es schon ein Konto.",
 	"error_unexpected": "Etwas ist schiefgelaufen. Bitte versuche es noch einmal.",
+	"error_not_signed_in": "Du bist abgemeldet. Bitte melde dich wieder an.",
 	"error_title": "Etwas ist schiefgelaufen",
 	"error_retry": "Noch einmal versuchen",
 	"not_found_title": "Diese Seite gibt es nicht",
