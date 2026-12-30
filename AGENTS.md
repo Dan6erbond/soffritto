@@ -29,7 +29,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A function about a workspace uses `workspaceQuery` or `workspaceMutation`. If not every member may call it, add a permission to `src/lib/permissions.ts` and pass it as `allow`. The interface asks `can` for the same permission.
 - Every function that returns or changes private data has a test that refuses outsiders, with `seedWorkspace`.
 - Pages below `/$workspace` get the workspace from `context.workspace` in loaders and `useWorkspace()` in components. They never load it.
-- A loader loads what the page can't do without, and throws `notFound()` if that is missing. It returns a `crumb`, which names the page in the breadcrumbs and the browser tab.
+- A loader loads what the page can't do without, and throws `notFound()` if that is missing.
+- Every page has a `crumb`, its name in the breadcrumbs and the browser tab. A fixed name is a message in the route's `staticData`, such as `{ crumb: m.settings_title }`. Only a name that comes from data is returned by the loader.
 - Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
 - A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`.
 

@@ -14,7 +14,7 @@ import { m } from "#/paraglide/messages";
 import { api } from "../../../../convex/_generated/api";
 
 export const Route = createFileRoute("/_authed/$workspace/settings")({
-	loader: () => ({ crumb: m.settings_title() }),
+	staticData: { crumb: m.settings_title },
 	component: Settings,
 });
 
