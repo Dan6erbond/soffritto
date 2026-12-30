@@ -31,7 +31,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Pages below `/$workspace` get the workspace from `context.workspace` in loaders and `useWorkspace()` in components. They never load it.
 - A loader loads what the page can't do without, and throws `notFound()` if that is missing. It returns a `crumb`, which names the page in the breadcrumbs and the browser tab.
 - Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
-- A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`.
+- A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`. Components read and change it with `useCookieState`.
+- A new place in the navigation is one entry in `src/components/navigation/items.ts`.
 
 ## Schemas, saving and forms
 

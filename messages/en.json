@@ -49,5 +49,15 @@
 	"cancel": "Cancel",
 	"role_owner": "Owner",
 	"role_member": "Member",
-	"workspace_your_role": "Your role:"
+	"workspace_your_role": "Your role:",
+	"nav_label": "Places",
+	"nav_main_label": "Main places",
+	"nav_start": "Start",
+	"nav_more": "More",
+	"sidebar_toggle": "Show or hide the sidebar",
+	"workspace_switch": "{name}, switch workspace",
+	"workspaces_label": "Workspaces",
+	"workspace_new": "New workspace",
+	"workspace_settings": "Workspace settings",
+	"profile_menu": "{username}, profile"
 }

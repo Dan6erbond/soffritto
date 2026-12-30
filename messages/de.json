@@ -49,5 +49,15 @@
 	"cancel": "Abbrechen",
 	"role_owner": "Eigentümer",
 	"role_member": "Mitglied",
-	"workspace_your_role": "Deine Rolle:"
+	"workspace_your_role": "Deine Rolle:",
+	"nav_label": "Orte",
+	"nav_main_label": "Wichtigste Orte",
+	"nav_start": "Start",
+	"nav_more": "Mehr",
+	"sidebar_toggle": "Seitenleiste ein- oder ausblenden",
+	"workspace_switch": "{name}, Bereich wechseln",
+	"workspaces_label": "Bereiche",
+	"workspace_new": "Neuer Bereich",
+	"workspace_settings": "Einstellungen des Bereichs",
+	"profile_menu": "{username}, Profil"
 }

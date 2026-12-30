@@ -2,6 +2,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import Cookies from "js-cookie";
 import { z } from "zod";
+import { themes } from "./theme";
 
 const year = 365;
 
@@ -15,6 +16,18 @@ const preferences = {
 		cookie: "last_workspace",
 		schema: z.string(),
 		fallback: "",
+		days: year,
+	},
+	theme: {
+		cookie: "theme",
+		schema: z.enum(themes),
+		fallback: "system",
+		days: year,
+	},
+	sidebarOpen: {
+		cookie: "sidebar_open",
+		schema: z.stringbool(),
+		fallback: true,
 		days: year,
 	},
 } satisfies Record<
@@ -40,11 +53,23 @@ export function readPreference<Name extends PreferenceName>(
 	return data as Preference<Name>;
 }
 
+const listeners = new Set<() => void>();
+
+export function subscribeToPreferences(listener: () => void) {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+}
+
 /** Only in the browser. */
 export function writePreference<Name extends PreferenceName>(
 	name: Name,
 	value: Preference<Name>,
 ) {
 	const { cookie, days } = preferences[name];
-	Cookies.set(cookie, value, { expires: days, sameSite: "lax" });
+	const schema: z.ZodType<unknown, string> = preferences[name].schema;
+	Cookies.set(cookie, z.encode(schema, value), {
+		expires: days,
+		sameSite: "lax",
+	});
+	for (const listener of listeners) listener();
 }

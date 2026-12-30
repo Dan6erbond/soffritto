@@ -43,7 +43,8 @@ test("an owner renames the workspace, and the address stays", async ({
 	workspace,
 }) => {
 	const name = `${workspace.name} by the sea`;
-	await page.getByRole("link", { name: "Settings" }).click();
+	await page.getByRole("button", { name: /switch workspace/ }).click();
+	await page.getByRole("menuitem", { name: "Workspace settings" }).click();
 	await expect(page).toHaveTitle(`Settings · ${workspace.name} · Soffritto`);
 
 	await expect(page.getByText("Owner", { exact: true })).toBeVisible();
@@ -55,7 +56,9 @@ test("an owner renames the workspace, and the address stays", async ({
 	await page.getByLabel("Name").fill(name);
 	await page.getByRole("button", { name: "Save" }).click();
 	await expect(
-		page.getByRole("navigation").getByRole("link", { name }),
+		page
+			.getByRole("navigation", { name: "Breadcrumbs" })
+			.getByRole("link", { name }),
 	).toBeVisible();
 	await expect(page).toHaveTitle(`Settings · ${name} · Soffritto`);
 
