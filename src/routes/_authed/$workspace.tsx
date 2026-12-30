@@ -1,13 +1,15 @@
-import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+	createFileRoute,
+	Navigate,
+	notFound,
+	Outlet,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 import { NotFoundPage } from "#/components/error-pages";
 import { AppFrame } from "#/components/navigation/app-frame";
 import { meQuery } from "#/hooks/use-me";
-import {
-	useWorkspace,
-	workspaceQuery,
-	workspacesQuery,
-} from "#/hooks/use-workspace";
+import { workspaceQuery, workspacesQuery } from "#/hooks/use-workspace";
 import { writePreference } from "#/lib/cookies";
 
 export const Route = createFileRoute("/_authed/$workspace")({
@@ -31,11 +33,16 @@ export const Route = createFileRoute("/_authed/$workspace")({
 });
 
 function WorkspaceLayout() {
-	const workspace = useWorkspace();
+	const { workspace: slug } = Route.useParams();
+	const { data: workspace } = useSuspenseQuery(workspaceQuery(slug));
 
 	useEffect(() => {
-		writePreference("lastWorkspace", workspace.slug);
-	}, [workspace.slug]);
+		writePreference("lastWorkspace", slug);
+	}, [slug]);
+
+	// Someone left or was removed while the page was open. The start page finds
+	// another workspace for them.
+	if (!workspace) return <Navigate to="/" replace />;
 
 	return (
 		<AppFrame>

@@ -27,7 +27,7 @@ export const workspaceMemberSchema = auditSchema.extend({
 
 /** A member as the others see them. */
 export const listedMemberSchema = workspaceMemberSchema
-	.pick({ role: true })
+	.pick({ userId: true, role: true })
 	.extend({
 		_id: idField("workspaceMembers"),
 		username: publicUserSchema.shape.username,

@@ -35,6 +35,18 @@ export async function createWorkspace(page: Page, name: string) {
 	await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
 }
 
+/** An owner creates an invite in the drawer. Returns its link. */
+export async function createInvite(page: Page, workspace: { path: string }) {
+	await page.goto(`${workspace.path}/settings/members`);
+	const create = page.getByRole("button", { name: "Create link" });
+	await clickToOpen(page.getByRole("link", { name: "Invite someone" }), create);
+	await create.click();
+	const link = await page.getByLabel("Invite link").inputValue();
+	await page.keyboard.press("Escape");
+	await expect(page).toHaveURL(`${workspace.path}/settings/members`);
+	return link;
+}
+
 type Fixtures = {
 	/** A new user of this test's own, already signed in on `page`. */
 	user: ReturnType<typeof newAccount>;

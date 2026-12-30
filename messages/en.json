@@ -157,5 +157,17 @@
 	"editor_link_save": "Save link",
 	"editor_link_remove": "Remove link",
 	"editor_undo": "Undo",
-	"editor_redo": "Redo"
+	"editor_redo": "Redo",
+	"error_member_not_found": "This person is no longer a member.",
+	"error_last_owner": "A workspace needs an owner. Make someone else an owner first.",
+	"member_you": "You",
+	"member_role": "Role of {username}",
+	"member_remove": "Remove",
+	"member_remove_title": "Remove {username}?",
+	"member_remove_description": "They lose access at once. What they added stays. To come back, they need a new invite.",
+	"member_removed": "{username} removed",
+	"member_leave": "Leave",
+	"member_leave_title": "Leave {workspace}?",
+	"member_leave_description": "You lose access at once. What you added stays. To come back, you need a new invite.",
+	"member_left": "You left {workspace}"
 }

@@ -26,7 +26,7 @@ export function InviteList() {
 		return <p className="text-muted-foreground">{m.invites_none()}</p>;
 	}
 	return (
-		<ItemGroup>
+		<ItemGroup aria-label={m.invites_title()}>
 			{invites.map(({ _id: inviteId, token, invitedBy, expiresAt }) => (
 				<Item key={inviteId} role="listitem" variant="outline">
 					<ItemContent>
