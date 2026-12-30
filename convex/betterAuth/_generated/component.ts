@@ -1524,4 +1524,61 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         Name
       >;
     };
+    users: {
+      hasOtherAdmin: FunctionReference<
+        "query",
+        "internal",
+        { userId: string },
+        boolean,
+        Name
+      >;
+      list: FunctionReference<
+        "query",
+        "internal",
+        {
+          filters: Array<{
+            id: "username" | "email" | "role" | "isSuspended";
+            operator:
+              | "iLike"
+              | "notILike"
+              | "eq"
+              | "ne"
+              | "inArray"
+              | "notInArray"
+              | "isEmpty"
+              | "isNotEmpty"
+              | "lt"
+              | "lte"
+              | "gt"
+              | "gte"
+              | "isBetween";
+            value: string | Array<string>;
+          }>;
+          joinOperator: "and" | "or";
+          paginationOpts: {
+            cursor: string | null;
+            endCursor?: string | null;
+            id?: number;
+            numItems: number;
+          };
+          search: string;
+          sort: { desc: boolean; id: "joinedAt" | "username" | "email" };
+        },
+        {
+          continueCursor: string;
+          isDone: boolean;
+          page: Array<{
+            _id: string;
+            email: string;
+            isSuspended: boolean;
+            joinedAt: number;
+            role: "admin" | "user";
+            suspendedReason?: string;
+            username: string;
+          }>;
+          splitCursor?: string;
+        },
+        Name
+      >;
+    };
   };

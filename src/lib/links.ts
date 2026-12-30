@@ -28,4 +28,6 @@ export const inviteLink = ({ token }: Pick<ListedInvite, "token">) =>
 
 export const adminLink = linkOptions({ to: "/admin" });
 
+export const usersLink = linkOptions({ to: "/admin/users" });
+
 export const newWorkspaceLink = linkOptions({ to: "/workspaces/new" });

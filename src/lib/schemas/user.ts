@@ -18,6 +18,21 @@ export const currentUserSchema = publicUserSchema.extend({
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 
+/** Someone as the admins see them. */
+export const listedUserSchema = currentUserSchema.omit({ id: true }).extend({
+	_id: z.string(),
+	email: z.string(),
+	joinedAt: z.number(),
+	isSuspended: z.boolean(),
+	/** Why, in the words of an admin. */
+	suspendedReason: z.string().optional(),
+});
+export type ListedUser = z.infer<typeof listedUserSchema>;
+
+export const suspendSchema = z.object({
+	reason: z.string().trim().max(200, validationKey("reason_length")),
+});
+
 export const signUpSchema = z.object({
 	username: z
 		.string()

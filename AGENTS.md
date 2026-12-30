@@ -43,7 +43,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 ## Schemas, saving and forms
 
-- The tables of Better Auth are in `convex/betterAuth/schema.ts`. Never edit that file: change the options in `convex/lib/auth.ts`, such as the plugins, then run `npm run auth:schema`.
+- The tables of Better Auth are in `convex/betterAuth/generatedSchema.ts`. Never edit that file: change the options in `convex/lib/auth.ts`, such as the plugins, then run `npm run auth:schema`. Our own indexes go in `schema.ts` next to it.
+- Changes to users go through `convex/lib/instance.ts`, and lists of them through an `authTablesQuery` in `convex/betterAuth/`. The addresses of Better Auth's admin plugin are closed, because they don't know our rules.
 - Every record schema extends `auditSchema`. The mutation builders fill in `createdBy`, `updatedAt` and `updatedBy`.
 - An id of ours is `idField("table")`. The schema for changes comes from `updateSchemaOf(…)`: a missing field stays, `null` clears it.
 - A message in a schema is a `validationKey`, and a Convex function fails with a code from `src/lib/errors.ts`. Both become text in one place in `src/components/`.
