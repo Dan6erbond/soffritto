@@ -1,6 +1,6 @@
 import type { LinkProps } from "@tanstack/react-router";
-import { House, type LucideIcon, ShieldCheck } from "lucide-react";
-import { adminLink, workspaceLink } from "#/lib/links";
+import { Carrot, House, type LucideIcon, ShieldCheck } from "lucide-react";
+import { adminFoodsLink, adminLink, workspaceLink } from "#/lib/links";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
 import { m } from "#/paraglide/messages";
 
@@ -30,6 +30,12 @@ export const adminItems: NavigationItem[] = [
 		label: m.admin_overview,
 		icon: ShieldCheck,
 		link: adminLink,
+		inBottomBar: true,
+	},
+	{
+		label: m.foods_title,
+		icon: Carrot,
+		link: { to: adminFoodsLink.to },
 		inBottomBar: true,
 	},
 ];

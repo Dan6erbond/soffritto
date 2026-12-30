@@ -211,6 +211,7 @@
 				"**/src/components/data-table/**",
 				"**/src/lib/data-table-*.ts",
 				"**/src/lib/column-label.ts",
+				"**/src/lib/hide-column.ts",
 				"**/src/lib/format.ts",
 				"**/src/lib/id.ts",
 				"**/src/hooks/use-data-table*.ts"

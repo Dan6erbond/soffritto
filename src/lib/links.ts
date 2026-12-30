@@ -1,4 +1,5 @@
 import { linkOptions } from "@tanstack/react-router";
+import type { ListedFood } from "./schemas/food-data";
 import type { ListedInvite } from "./schemas/invite";
 import type { MemberWorkspace } from "./schemas/workspace";
 
@@ -27,5 +28,15 @@ export const inviteLink = ({ token }: Pick<ListedInvite, "token">) =>
 	linkOptions({ to: "/invite/$token", params: { token } });
 
 export const adminLink = linkOptions({ to: "/admin" });
+
+// The table keeps its filters while a food is open.
+export const adminFoodsLink = linkOptions({ to: "/admin/foods", search: true });
+
+export const adminFoodLink = ({ _id }: Pick<ListedFood, "_id">) =>
+	linkOptions({
+		to: "/admin/foods/$foodId",
+		params: { foodId: _id },
+		search: true,
+	});
 
 export const newWorkspaceLink = linkOptions({ to: "/workspaces/new" });

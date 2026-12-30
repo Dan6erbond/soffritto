@@ -11,7 +11,6 @@ import {
 	type SourceFood,
 	sourceFoodSchema,
 } from "#/lib/schemas/food-data";
-import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
 import type { Reader, Writer } from "./context";
 import { paginateList } from "./lists";
@@ -38,11 +37,13 @@ export function listFoods(
 	});
 }
 
+/** Null for an id that doesn't exist, as in an address that someone changed. */
 export async function getFood(
 	ctx: Reader,
-	id: Id<"foods">,
+	id: string,
 ): Promise<FoodDetails | null> {
-	const food = await ctx.db.get("foods", id);
+	const foodId = ctx.db.normalizeId("foods", id);
+	const food = foodId && (await ctx.db.get("foods", foodId));
 	return food && foodDetailsSchema.parse(food);
 }
 
