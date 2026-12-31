@@ -4,10 +4,13 @@ import { useFieldContext } from "#/components/form/form-context";
 import { FormField, type FormFieldProps } from "#/components/form/form-field";
 import {
 	Combobox,
+	ComboboxCollection,
 	ComboboxContent,
 	ComboboxEmpty,
+	ComboboxGroup,
 	ComboboxInput,
 	ComboboxItem,
+	ComboboxLabel,
 	ComboboxList,
 } from "#/components/ui/combobox";
 import { InputGroupAddon } from "#/components/ui/input-group";
@@ -34,7 +37,7 @@ interface EntityFieldProps extends FormFieldProps {
 export function EntityField({ kind, except, ...props }: EntityFieldProps) {
 	const field = useFieldContext<string | undefined>();
 	const localize = useLocalized();
-	const { icon: Icon, useEntity } = entityTypes[kind];
+	const { icon: Icon, useEntity, useTemplates } = entityTypes[kind];
 	const Create = useContext(CreateEntityContext)[kind];
 	const value = field.state.value ?? null;
 	const picked = useEntity(field.state.value);
@@ -46,32 +49,47 @@ export function EntityField({ kind, except, ...props }: EntityFieldProps) {
 		kind,
 		typed ?? "",
 	);
+	const templates = useTemplates(typed ?? "");
 	const offered = found.filter(({ _id }) => _id !== except);
 	const canCreate =
-		!!Create && !!typed?.trim() && !isSearching && !hasExactMatch;
+		!!Create &&
+		!!typed?.trim() &&
+		!isSearching &&
+		!templates.isSearching &&
+		!hasExactMatch;
+	const groups = [
+		{ id: "offered", items: offered.map(({ _id }) => _id) },
+		{
+			id: "templates",
+			title: templates.title,
+			items: templates.found.map(({ _id }) => _id),
+		},
+		{ id: CREATE, items: canCreate ? [CREATE] : [] },
+	].filter(({ items }) => items.length > 0);
 	const names = new Map(
-		[...offered, ...(picked ? [picked] : [])].map(({ _id, name }) => [
-			_id,
-			localize(name),
-		]),
+		[...offered, ...templates.found, ...(picked ? [picked] : [])].map(
+			({ _id, name }) => [_id, localize(name)],
+		),
 	);
 	const pickedName = (value && names.get(value)?.value) ?? "";
+
+	async function pick(id: string | null) {
+		if (id === CREATE) return setNewName(typed?.trim());
+		const isTemplate = templates.found.some(({ _id }) => _id === id);
+		field.handleChange(
+			id && isTemplate ? await templates.add(id) : (id ?? undefined),
+		);
+	}
 
 	return (
 		<>
 			<FormField {...props}>
 				{(control) => (
 					<Combobox
-						items={[
-							...offered.map(({ _id }) => _id),
-							...(canCreate ? [CREATE] : []),
-						]}
+						items={groups}
 						filter={null}
 						value={value}
-						onValueChange={(next) => {
-							if (next === CREATE) setNewName(typed?.trim());
-							else field.handleChange(next ?? undefined);
-						}}
+						onValueChange={pick}
 						inputValue={typed ?? pickedName}
 						onInputValueChange={(text, { reason }) => {
 							if (reason === "input-change") setTyped(text);
@@ -102,24 +120,35 @@ export function EntityField({ kind, except, ...props }: EntityFieldProps) {
 						</ComboboxInput>
 						<ComboboxContent>
 							<ComboboxEmpty>
-								{isSearching ? m.searching() : m.filter_option_none()}
+								{isSearching || templates.isSearching
+									? m.searching()
+									: m.filter_option_none()}
 							</ComboboxEmpty>
 							<ComboboxList>
-								{(id: string) =>
-									id === CREATE ? (
-										<ComboboxItem key={id} value={id}>
-											<Plus />
-											{m.entity_create({ name: typed?.trim() ?? "" })}
-										</ComboboxItem>
-									) : (
-										<ComboboxItem key={id} value={id}>
-											<Icon />
-											<span lang={names.get(id)?.language}>
-												{names.get(id)?.value}
-											</span>
-										</ComboboxItem>
-									)
-								}
+								{({ id: groupId, title, items }: (typeof groups)[number]) => (
+									<ComboboxGroup key={groupId} items={items}>
+										{title && <ComboboxLabel>{title}</ComboboxLabel>}
+										<ComboboxCollection>
+											{(id: string) => (
+												<ComboboxItem key={id} value={id}>
+													{id === CREATE ? (
+														<>
+															<Plus />
+															{m.entity_create({ name: typed?.trim() ?? "" })}
+														</>
+													) : (
+														<>
+															<Icon />
+															<span lang={names.get(id)?.language}>
+																{names.get(id)?.value}
+															</span>
+														</>
+													)}
+												</ComboboxItem>
+											)}
+										</ComboboxCollection>
+									</ComboboxGroup>
+								)}
 							</ComboboxList>
 						</ComboboxContent>
 					</Combobox>

@@ -53,6 +53,11 @@ export default defineSchema({
 			"archivedAt",
 			"sortName.de",
 		])
+		// One per source of `foodSourceSchema`.
+		.index("by_workspaceId_and_foodIds_tandoor", [
+			"workspaceId",
+			"foodIds.tandoor",
+		])
 		.searchIndex("search_text", {
 			searchField: "searchText",
 			filterFields: ["workspaceId", "archivedAt"],

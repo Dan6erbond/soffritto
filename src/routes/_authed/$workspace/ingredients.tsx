@@ -2,6 +2,10 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Carrot, Plus } from "lucide-react";
 import { useMemo } from "react";
 import { choiceItems } from "#/components/choices/choice-items";
+import {
+	AddAllFoods,
+	hasFoodsQuery,
+} from "#/components/ingredients/add-all-foods";
 import { IngredientCard } from "#/components/ingredients/ingredient-card";
 import { loadFirstPage } from "#/components/lists/first-page";
 import { ListToolbar } from "#/components/lists/list-toolbar";
@@ -50,13 +54,13 @@ const listOf = ({ _id: workspaceId }: Pick<MemberWorkspace, "_id">) => ({
 });
 
 export const Route = createFileRoute("/_authed/$workspace/ingredients")({
-	loader: async ({ context: { queryClient, workspace }, location }) => ({
-		crumb: m.ingredients_title(),
-		firstPage: await loadFirstPage(queryClient, {
-			...listOf(workspace),
-			location,
-		}),
-	}),
+	loader: async ({ context: { queryClient, workspace }, location }) => {
+		const [firstPage] = await Promise.all([
+			loadFirstPage(queryClient, { ...listOf(workspace), location }),
+			queryClient.ensureQueryData(hasFoodsQuery(workspace)),
+		]);
+		return { crumb: m.ingredients_title(), firstPage };
+	},
 	shouldReload: false,
 	pendingComponent: () => (
 		<Page title={m.ingredients_title()}>
@@ -76,13 +80,22 @@ function Ingredients() {
 	});
 
 	return (
-		<Page title={m.ingredients_title()} actions={<AddIngredient />}>
+		<Page title={m.ingredients_title()} actions={<AddButtons />}>
 			<ListToolbar table={table} />
 			<ListView list={list} empty={<NoIngredients />}>
 				{(ingredient) => <IngredientCard ingredient={ingredient} />}
 			</ListView>
 			<Outlet />
 		</Page>
+	);
+}
+
+function AddButtons() {
+	return (
+		<div className="flex flex-wrap gap-2">
+			<AddAllFoods />
+			<AddIngredient />
+		</div>
 	);
 }
 
@@ -110,7 +123,7 @@ function NoIngredients() {
 				<EmptyDescription>{m.ingredients_none_hint()}</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
-				<AddIngredient />
+				<AddButtons />
 			</EmptyContent>
 		</Empty>
 	);
