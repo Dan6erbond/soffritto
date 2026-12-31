@@ -1,5 +1,5 @@
 import { mapValues } from "es-toolkit";
-import type { Amount } from "#/lib/schemas/common/amount";
+import type { Amount, MeasureRegion } from "#/lib/schemas/common/amount";
 import {
 	type FoodFields,
 	type Nutrition,
@@ -32,11 +32,12 @@ function gapOf(
 /** Adds up what is known, and says which foods are missing in it, and why. */
 export function addUpNutrition<Food extends CountedFood>(
 	lines: { ingredient: Food; amount?: Amount }[],
+	region: MeasureRegion,
 ) {
 	const total: Nutrition = {};
 	const gaps: { ingredient: Food; reason: NutritionGapReason }[] = [];
 	for (const { ingredient, amount } of lines) {
-		const grams = amount && toGrams(amount, ingredient);
+		const grams = amount && toGrams(amount, ingredient, region);
 		const reason = gapOf(ingredient, amount, grams);
 		if (reason) gaps.push({ ingredient, reason });
 		for (const value of values) {

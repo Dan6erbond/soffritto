@@ -1,12 +1,14 @@
 import type { z } from "zod";
 import { can, type Permission } from "#/lib/permissions";
 import type {
-	createWorkspaceSchema,
 	MemberWorkspace,
+	newWorkspaceSchema,
 	updateCategoryOrderSchema,
+	updateMeasureRegionSchema,
 	updateWorkspaceSchema,
 } from "#/lib/schemas/workspace";
 import { workspaceSlugs } from "#/lib/slugs";
+import { measureRegionOf } from "#/lib/units";
 import type { Doc, Id } from "../_generated/dataModel";
 import type {
 	AuthedMutationCtx,
@@ -32,14 +34,16 @@ function getWorkspaceBySlug(ctx: Reader, slug: string) {
 
 function asSeenBy(
 	member: Doc<"workspaceMembers">,
-	{ _id, name, slug, categoryOrder, completedOnboardingAt }: Doc<"workspaces">,
+	workspace: Doc<"workspaces">,
 ): MemberWorkspace {
+	const { _id, name, slug, categoryOrder, completedOnboardingAt } = workspace;
 	return {
 		_id,
 		name,
 		slug,
 		categoryOrder,
 		completedOnboardingAt,
+		measureRegion: measureRegionOf(workspace),
 		role: member.role,
 	};
 }
@@ -86,12 +90,12 @@ async function findFreeSlug(ctx: Reader, name: string) {
 /** Makes the signed-in user its owner. Returns the slug. */
 export async function createWorkspace(
 	ctx: AuthedMutationCtx,
-	{ name }: z.output<typeof createWorkspaceSchema>,
+	values: z.output<typeof newWorkspaceSchema>,
 ) {
-	const slug = await findFreeSlug(ctx, name);
+	const slug = await findFreeSlug(ctx, values.name);
 	const steps = await listOnboardingSteps(ctx);
 	const workspaceId = await ctx.db.insert("workspaces", {
-		name,
+		...values,
 		slug,
 		// Without steps it's done. Otherwise it would start as soon as there is one.
 		completedOnboardingAt: steps.length === 0 ? Date.now() : undefined,
@@ -105,7 +109,8 @@ export async function updateWorkspace(
 	workspace: Doc<"workspaces">,
 	changes:
 		| z.output<typeof updateWorkspaceSchema>
-		| z.output<typeof updateCategoryOrderSchema>,
+		| z.output<typeof updateCategoryOrderSchema>
+		| z.output<typeof updateMeasureRegionSchema>,
 ) {
 	await ctx.db.patch("workspaces", workspace._id, changes);
 }

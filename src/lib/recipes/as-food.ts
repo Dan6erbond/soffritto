@@ -1,4 +1,4 @@
-import type { Amount } from "#/lib/schemas/common/amount";
+import type { Amount, MeasureRegion } from "#/lib/schemas/common/amount";
 import type { Localized } from "#/lib/schemas/common/localized";
 import type { Measure } from "#/lib/schemas/food";
 import type { RecipeSize } from "#/lib/schemas/recipe";
@@ -32,11 +32,16 @@ export const portionOf = (measures: Measure[] = []) =>
 	measures.find(({ id }) => id === PORTION);
 
 /** How many times someone has to cook a recipe for an amount. Undefined if nobody can know. */
-export function timesFor(amount: Amount, recipe: RecipeSize) {
+export function timesFor(
+	amount: Amount,
+	recipe: RecipeSize,
+	region: MeasureRegion,
+) {
 	const portions = convertLike(
 		amount,
 		{ value: 1, measureId: PORTION },
 		recipeAsFood({ ...recipe, name: {} }),
+		region,
 	);
 	return portions && portions.value / recipe.servings;
 }

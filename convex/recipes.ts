@@ -25,6 +25,7 @@ import { listRecipesWith } from "./lib/recipe_uses";
 import {
 	archiveRecipe,
 	createRecipe,
+	getRecipe,
 	listRecipes,
 	matchRecipes,
 	offerRecipes,
@@ -47,7 +48,10 @@ export const get = workspaceQuery({
 	// From the address, so it can be any text.
 	args: { id: z.string() },
 	returns: shownRecipeSchema.nullable(),
-	handler: (ctx, { id }) => showRecipe(ctx, ctx.workspace, id),
+	handler: async (ctx, { id }) => {
+		const recipe = await getRecipe(ctx, ctx.workspace, id);
+		return recipe && showRecipe(ctx, ctx.workspace, recipe);
+	},
 });
 
 export const preview = workspaceQuery({

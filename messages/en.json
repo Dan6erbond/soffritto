@@ -522,5 +522,13 @@
 	"nutrition_gap_nutrition": "Without nutrition:",
 	"nutrition_gap_weight": "Weight unknown:",
 	"nutrition_gap_amount": "Without an amount:",
-	"nutrition_gap_recipe": "Amount doesn't fit what the recipe makes:"
+	"nutrition_gap_recipe": "Amount doesn't fit what the recipe makes:",
+	"measure_region": "Cups and spoons",
+	"measure_region_sizes": "A cup is {cup} ml, a tablespoon {tbsp} ml and a teaspoon {tsp} ml.",
+	"measure_region_metric": "Metric",
+	"measure_region_us": "US",
+	"measure_region_uk": "UK",
+	"measure_region_australia": "Australia",
+	"record_created": "Created",
+	"record_updated": "Last changed"
 }

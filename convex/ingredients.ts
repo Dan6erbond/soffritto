@@ -32,6 +32,7 @@ import {
 	matchIngredients,
 	offerIngredients,
 	pickFood,
+	previewIngredient,
 	requireIngredient,
 	restoreIngredient,
 	runAddingFoods,
@@ -63,7 +64,7 @@ export const preview = workspaceQuery({
 	// From a mention in a text, so it can be any text.
 	args: { id: z.string() },
 	returns: previewedIngredientSchema.nullable(),
-	handler: (ctx, { id }) => showIngredient(ctx, ctx.workspace, id),
+	handler: (ctx, { id }) => previewIngredient(ctx, ctx.workspace, id),
 });
 
 export const search = workspaceQuery({

@@ -5,6 +5,7 @@ import {
 	commonAmountSchema,
 } from "./common/amount";
 import { archivableSchema } from "./common/archivable";
+import { authorsSchema } from "./common/authors";
 import { atLeastOne } from "./common/filled";
 import { idField } from "./common/id";
 import { itemSchema } from "./common/item";
@@ -243,6 +244,7 @@ const recipeNutritionSchema = z.object({
 /** A recipe on its own page, with the ingredients and recipes that its lines point to. */
 export const shownRecipeSchema = recipeSummarySchema
 	.extend(recipeFieldsSchema.shape)
+	.extend(authorsSchema.shape)
 	.extend({
 		ingredients: z.array(previewedIngredientSchema),
 		recipes: z.array(matchedRecipeSchema),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { archivableSchema } from "./common/archivable";
+import { authorsSchema } from "./common/authors";
 import { filledInput } from "./common/filled";
 import { idField } from "./common/id";
 import { languageSchema, localized, localizedInput } from "./common/localized";
@@ -56,6 +57,7 @@ export const ingredientSchema = searchableSchema
 /** An ingredient on its own page. */
 export const shownIngredientSchema = ingredientFieldsSchema
 	.extend(ingredientSchema.pick({ archivedAt: true, foodIds: true }).shape)
+	.extend(authorsSchema.shape)
 	.extend({ _id: idField("ingredients"), photoUrl: z.string().optional() });
 export type ShownIngredient = z.infer<typeof shownIngredientSchema>;
 

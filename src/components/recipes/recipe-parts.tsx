@@ -12,6 +12,7 @@ import {
 	LocalMentionsContext,
 } from "#/components/rich-text/local-mentions";
 import { Badge } from "#/components/ui/badge";
+import { useWorkspace } from "#/hooks/use-workspace";
 import { type Balance, shareLines } from "#/lib/recipes/uses";
 import type { EntityRef } from "#/lib/schemas/entity";
 import type { FoodFields } from "#/lib/schemas/food";
@@ -58,6 +59,7 @@ export function RecipePartsProvider({
 }: PropsWithChildren<
 	Pick<RecipeParts, "recipeId" | "parts"> & { steps: { uses?: StepUse[] }[] }
 >) {
+	const { measureRegion } = useWorkspace();
 	const value = useMemo((): RecipeParts => {
 		const byLine = keyBy(parts, ({ id }) => id);
 		const uses = keyBy(
@@ -68,6 +70,7 @@ export function RecipePartsProvider({
 			parts,
 			steps,
 			(id) => byLine[id]?.food,
+			measureRegion,
 		);
 		return {
 			recipeId,
@@ -79,7 +82,7 @@ export function RecipePartsProvider({
 			isUsed: (id) => usedLines.has(id),
 			balanceOf: (id) => balances.get(id),
 		};
-	}, [recipeId, parts, steps]);
+	}, [recipeId, parts, steps, measureRegion]);
 
 	const mentions = useMemo(
 		(): LocalMentions => ({

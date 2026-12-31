@@ -13,10 +13,12 @@ import {
 	sourceFoodSchema,
 } from "#/lib/schemas/food-data";
 import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import schema from "../schema";
 import type { Reader, Writer } from "./context";
 import { fail } from "./errors";
 import { paginateList, searchWords } from "./lists";
+import { withAuthors } from "./users";
 
 /** More than all sources have together, and few enough to read at once. */
 export const MAX_FOODS = 5000;
@@ -45,12 +47,12 @@ export function listFoods(
 
 /** Null for an id that doesn't exist, as in an address that someone changed. */
 export async function getFood(
-	ctx: Reader,
+	ctx: QueryCtx,
 	id: string,
 ): Promise<FoodDetails | null> {
 	const foodId = ctx.db.normalizeId("foods", id);
 	const food = foodId && (await ctx.db.get("foods", foodId));
-	return food && foodDetailsSchema.parse(food);
+	return food && foodDetailsSchema.parse(await withAuthors(ctx, food));
 }
 
 export async function requireFood(ctx: Reader, id: Id<"foods">) {

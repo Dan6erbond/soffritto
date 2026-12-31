@@ -1,5 +1,6 @@
 import { keyBy } from "es-toolkit";
 import { useMemo } from "react";
+import { AuthorSections } from "#/components/authors";
 import { ChoiceToggle } from "#/components/choices/choice-toggle";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
@@ -92,6 +93,7 @@ export function RecipeView({
 				<RecipeNutrition nutrition={recipe.nutrition} />
 				<Times recipe={recipe} />
 				<Source source={recipe.source} />
+				<AuthorSections record={recipe} />
 			</div>
 		</RecipePartsProvider>
 	);

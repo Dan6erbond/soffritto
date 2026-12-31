@@ -522,5 +522,13 @@
 	"nutrition_gap_nutrition": "Ohne Nährwerte:",
 	"nutrition_gap_weight": "Gewicht unbekannt:",
 	"nutrition_gap_amount": "Ohne Menge:",
-	"nutrition_gap_recipe": "Menge passt nicht zu dem, was das Rezept ergibt:"
+	"nutrition_gap_recipe": "Menge passt nicht zu dem, was das Rezept ergibt:",
+	"measure_region": "Tassen und Löffel",
+	"measure_region_sizes": "Eine Tasse hat {cup} ml, ein Esslöffel {tbsp} ml und ein Teelöffel {tsp} ml.",
+	"measure_region_metric": "Metrisch",
+	"measure_region_us": "USA",
+	"measure_region_uk": "Großbritannien",
+	"measure_region_australia": "Australien",
+	"record_created": "Erstellt",
+	"record_updated": "Zuletzt geändert"
 }

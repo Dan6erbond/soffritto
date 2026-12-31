@@ -1,5 +1,9 @@
 import { groupBy, sum } from "es-toolkit";
-import { type Amount, NEW_MEASURE } from "#/lib/schemas/common/amount";
+import {
+	type Amount,
+	type MeasureRegion,
+	NEW_MEASURE,
+} from "#/lib/schemas/common/amount";
 import type { FoodFields } from "#/lib/schemas/food";
 import type { RecipeLine, RecipeStep, StepUse } from "#/lib/schemas/recipe";
 import { convertLike } from "#/lib/units";
@@ -25,10 +29,15 @@ const isWhole = ({ value }: Amount) =>
 	Math.abs(value - Math.round(value)) < TOLERANCE && Math.round(value) > 0;
 
 /** Says "7 cloves" instead of "0.7 bulbs", if the steps count in cloves. */
-function inReadableUnit(amount: Amount, others: Amount[], food: Food) {
+function inReadableUnit(
+	amount: Amount,
+	others: Amount[],
+	food: Food,
+	region: MeasureRegion,
+) {
 	if (isWhole(amount)) return { ...amount, value: Math.round(amount.value) };
 	const readable = others
-		.map((other) => convertLike(amount, other, food))
+		.map((other) => convertLike(amount, other, food, region))
 		.find((converted) => converted && isWhole(converted));
 	return readable ? { ...readable, value: Math.round(readable.value) } : amount;
 }
@@ -42,6 +51,7 @@ function shareLine(
 	total: Amount | undefined,
 	uses: Use[],
 	food: Food = {},
+	region: MeasureRegion,
 ): { taken: [useId: string, amount: Amount | undefined][]; balance?: Balance } {
 	const asked = uses.flatMap(({ amount }) => amount ?? []);
 	const taker = uses.filter(({ amount }) => !amount).at(-1);
@@ -52,14 +62,14 @@ function shareLine(
 		]);
 
 	const converted = total
-		? asked.map((amount) => convertLike(amount, total, food)?.value)
+		? asked.map((amount) => convertLike(amount, total, food, region)?.value)
 		: [];
 	if (!total || converted.includes(undefined)) return { taken: share() };
 
 	const used = sum(converted as number[]);
 	const rest = total.value - used;
 	const inUnit = (value: number) =>
-		inReadableUnit({ ...total, value }, asked, food);
+		inReadableUnit({ ...total, value }, asked, food, region);
 	if (rest > total.value * TOLERANCE) {
 		const left = inUnit(rest);
 		return {
@@ -81,6 +91,7 @@ export function shareLines(
 	lines: Line[],
 	steps: { uses?: Use[] }[],
 	foodOf: (lineId: string) => Food | undefined,
+	region: MeasureRegion,
 ) {
 	const uses = groupBy(
 		steps.flatMap((step) => step.uses ?? []),
@@ -88,7 +99,7 @@ export function shareLines(
 	);
 	const shared = lines.map(({ id, amount }) => ({
 		id,
-		...shareLine(amount, uses[id] ?? [], foodOf(id)),
+		...shareLine(amount, uses[id] ?? [], foodOf(id), region),
 	}));
 	return {
 		amounts: new Map(shared.flatMap(({ taken }) => taken)),

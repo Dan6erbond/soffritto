@@ -25,6 +25,7 @@ function share(total: Amount | undefined, asked: (Amount | undefined)[]) {
 			uses: [{ id: String(index), lineId: "line", amount }],
 		})),
 		() => garlic,
+		"metric",
 	);
 	return {
 		taken: asked.map((_, index) => amounts.get(String(index))),

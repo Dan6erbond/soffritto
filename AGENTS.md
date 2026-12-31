@@ -44,6 +44,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
 - Names of people come from `getUser` when a record is read. Never copy them into a record.
+- The view of a record ends with `AuthorSections`, which show who created and last changed it. Its schema takes in `authorsSchema`, and the query for its page adds the people with `withAuthors`. Elsewhere, such as in a history, one person with a time is an `AuthorLine`.
 - What people sort by hand is a `SortableList`. It hands over all items in their new order, which is saved as a whole.
 - Food categories always come from `useFoodCategories`, in the order of the workspace, never straight from the schema.
 - What people can do with a record is one list of actions, such as `useIngredientActions`, with label, icon and handler. `ActionButtons` shows them, and asks first if an action has a `confirm`.
@@ -57,7 +58,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Amounts for another number of portions come only from `scaleRecipe` in `src/lib/recipes/scale.ts`, which rounds to what people can measure and keeps the steps adding up. They're never stored. The nutrition of a recipe comes from `addUpNutrition`, which returns what is missing next to the total, and never guesses.
 - What a recipe is made of is an `Item`. Convex can't index the inside of a list, so a trigger copies the items of all lines into `recipeUses`. Ask that table who uses what.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`.
-- Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`.
+- Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`. How long ago something happened is a `RelativeTime`.
 
 ## Schemas, saving and forms
 
@@ -70,7 +71,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Content that people translate is `localized(schema)`, whatever the schema is. Components read it with `useLocalized` and pass the language on as `lang`, everything else uses `pickLanguage`. It's edited with `field.LocalizedField`, which takes a function for the input of one language.
 - In a form's schema, a localized field is `localizedInput(typed, stored)`, and another group of optional fields is `filledInput(typed, stored)`. Both drop what was left empty. A number is typed into a `TextField` and read by `numberInput`, which also takes "1,5" and "1½". Fill the form with `z.encode`.
 - An amount is `amountSchema` in tables, `amountInput` in a form's schema, and an `AmountField` in the form, which offers the food's own `measures`. Show it as it was entered, with `AmountText`.
-- Convert amounts with `src/lib/units.ts` when they're shown, and never store the result. It returns undefined for what can't be known, such as the weight of a pinch: then show the amount as it is, without an error.
+- Convert amounts with `src/lib/units.ts` when they're shown, and never store the result. Cups and spoons differ by region: pass the `measureRegion` from `useWorkspace()`, or `measureRegionOf(workspace)` in Convex. It returns undefined for what can't be known, such as the weight of a pinch: then show the amount as it is, without an error.
 - A field group in a list gets its path as `key`, because it never follows a changed path. A list whose entries depend on each other leaves out `mode="array"`, which renders only when the length changes.
 - A list of field groups that people sort is a `field.SortedListField`, in an `AppField` with `mode="array"`.
 - A long form keeps what someone types on their device: spread the `options` of `useDraft` into `useAppForm`, and end the form with `form.UnsavedChangesBar`, which saves, discards and offers the draft.

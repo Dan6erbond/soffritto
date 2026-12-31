@@ -13,7 +13,9 @@ import type {
 	RecipeLine,
 	updateRecipeSchema,
 } from "#/lib/schemas/recipe";
+import { measureRegionOf } from "#/lib/units";
 import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
 import { fail } from "./errors";
 import { savePhoto, withPhotoUrl } from "./files";
@@ -21,6 +23,7 @@ import { resolveLines } from "./recipe_contents";
 import { saveLines } from "./recipe_lines";
 import { ingredientsOf, pathToRecipe, recipesIn } from "./recipe_uses";
 import { getTags, saveTags } from "./tags";
+import { withAuthors } from "./users";
 import { listOfWorkspace } from "./workspace_lists";
 
 const MAX_OFFERED = 20;
@@ -63,9 +66,14 @@ async function enrichRecipes<
 }
 
 /** What one portion has, also from the recipes in it. */
-async function nutritionOf(ctx: Reader, recipe: Doc<"recipes">) {
-	const { lines, unclear } = await resolveLines(ctx, recipe);
-	const { total, gaps } = addUpNutrition(lines);
+async function nutritionOf(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	recipe: Doc<"recipes">,
+) {
+	const region = measureRegionOf(workspace);
+	const { lines, unclear } = await resolveLines(ctx, recipe, region);
+	const { total, gaps } = addUpNutrition(lines, region);
 	return {
 		perPortion: divideNutrition(total, recipe.servings),
 		gaps: uniqBy(
@@ -86,21 +94,24 @@ async function nutritionOf(ctx: Reader, recipe: Doc<"recipes">) {
 	};
 }
 
-/** A recipe with everything that its page shows. */
+/** A recipe, or an old version of it, with everything that its page shows. */
 export async function showRecipe(
-	ctx: FileReader,
+	ctx: QueryCtx,
 	workspace: Doc<"workspaces">,
-	address: string,
+	recipe: Doc<"recipes">,
 ) {
-	const recipe = await getRecipe(ctx, workspace, address);
-	if (!recipe) return null;
 	const [[shown], ingredients, recipes, nutrition] = await Promise.all([
 		enrichRecipes(ctx, [recipe]),
 		ingredientsOf(ctx, recipe),
 		recipesIn(ctx, recipe),
-		nutritionOf(ctx, recipe),
+		nutritionOf(ctx, workspace, recipe),
 	]);
-	return { ...shown, ingredients, recipes: recipes.map(withName), nutrition };
+	return withAuthors(ctx, {
+		...shown,
+		ingredients,
+		recipes: recipes.map(withName),
+		nutrition,
+	});
 }
 
 export async function previewRecipe(

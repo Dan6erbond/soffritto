@@ -23,7 +23,7 @@ import type {
 } from "#/lib/schemas/ingredient";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { ActionCtx } from "../_generated/server";
+import type { ActionCtx, QueryCtx } from "../_generated/server";
 import type {
 	ArchiveCtx,
 	AuthedMutationCtx,
@@ -35,6 +35,7 @@ import { fail } from "./errors";
 import { savePhoto, withPhotoUrl } from "./files";
 import { countFoods, MAX_FOODS, readFoods, searchFoods } from "./foods";
 import { searchWords } from "./lists";
+import { withAuthors } from "./users";
 import { listOfWorkspace, searchWorkspace } from "./workspace_lists";
 
 /** How many search results to compare with a name. */
@@ -57,14 +58,24 @@ export async function getIngredient(
 	return ingredient?.workspaceId === workspace._id ? ingredient : null;
 }
 
-/** An ingredient with the address of its photo, for everything that shows one. */
-export async function showIngredient(
+/** An ingredient with the address of its photo. */
+export async function previewIngredient(
 	ctx: FileReader,
 	workspace: Doc<"workspaces">,
 	address: string,
 ) {
 	const ingredient = await getIngredient(ctx, workspace, address);
 	return ingredient && withPhotoUrl(ctx, ingredient);
+}
+
+/** All about an ingredient, with the people who created and last changed it. */
+export async function showIngredient(
+	ctx: QueryCtx,
+	workspace: Doc<"workspaces">,
+	address: string,
+) {
+	const ingredient = await previewIngredient(ctx, workspace, address);
+	return ingredient && withAuthors(ctx, ingredient);
 }
 
 export async function requireIngredient(
