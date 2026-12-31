@@ -9,6 +9,7 @@ import { Triggers } from "convex-helpers/server/triggers";
 import { isEqual, pick } from "es-toolkit";
 import { foldText } from "#/lib/fold-text";
 import { foodSearchText, foodSortName } from "#/lib/food";
+import { typedKeys } from "#/lib/typed-keys";
 import type { DataModel } from "../_generated/dataModel";
 
 const ROWS_PER_REBUILD = 100;
@@ -29,7 +30,7 @@ export function createSearch<Model extends GenericDataModel>(
 	derivedTexts: DerivedTexts<Model>,
 ) {
 	type Table = TableNamesInDataModel<Model>;
-	const tables = Object.keys(derivedTexts) as Table[];
+	const tables = typedKeys(derivedTexts);
 
 	async function fillTexts(
 		db: GenericDatabaseWriter<Model>,

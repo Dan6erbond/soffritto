@@ -1,5 +1,5 @@
-import { ConfirmDialog } from "#/components/confirm-dialog";
-import { Button } from "#/components/ui/button";
+import { Link2Off } from "lucide-react";
+import { ActionButtons } from "#/components/action-buttons";
 import {
 	Item,
 	ItemActions,
@@ -37,12 +37,19 @@ export function InviteList() {
 					</ItemContent>
 					<ItemActions>
 						<CopyInviteButton token={token} />
-						<ConfirmDialog
-							trigger={<Button variant="ghost">{m.invite_revoke()}</Button>}
-							title={m.invite_revoke_title()}
-							description={m.invite_revoke_description()}
-							confirm={m.invite_revoke()}
-							onConfirm={() => revoke.mutate({ workspaceId, inviteId })}
+						<ActionButtons
+							variant="ghost"
+							actions={[
+								{
+									label: m.invite_revoke(),
+									icon: Link2Off,
+									confirm: {
+										title: m.invite_revoke_title(),
+										description: m.invite_revoke_description(),
+									},
+									run: () => revoke.mutate({ workspaceId, inviteId }),
+								},
+							]}
 						/>
 					</ItemActions>
 				</Item>

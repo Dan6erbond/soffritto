@@ -6,7 +6,6 @@ import {
 import type {
 	DataTableQuery,
 	FilterableColumnId,
-	FilterOperator,
 	SortableColumnId,
 } from "#/lib/data-table-types";
 import {
@@ -15,6 +14,7 @@ import {
 	getIsValidFilterValue,
 	JOIN_OPERATORS,
 } from "#/lib/data-table-utils";
+import { typedKeys } from "#/lib/typed-keys";
 
 export const PAGE_SIZE = 25;
 
@@ -60,7 +60,7 @@ export function listArgsOf<TData, TColumns>(
 				z
 					.object({
 						id: z.enum(filterableIds as FilterableColumnId<TColumns>[]),
-						operator: z.enum(Object.keys(FILTER_OPERATORS) as FilterOperator[]),
+						operator: z.enum(typedKeys(FILTER_OPERATORS)),
 						value: z.union([z.string(), z.array(z.string())]),
 					})
 					.refine(({ id, operator, value }) => {

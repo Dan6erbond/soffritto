@@ -1,25 +1,18 @@
 import { useNavigate } from "@tanstack/react-router";
-import { type LucideIcon, ShieldCheck, ShieldOff, Undo2 } from "lucide-react";
+import { compact } from "es-toolkit";
+import { ShieldCheck, ShieldOff, Undo2 } from "lucide-react";
+import type { RecordAction } from "#/components/action-buttons";
 import { useMe } from "#/hooks/use-me";
 import { useSave } from "#/hooks/use-save";
 import type { ListedUser } from "#/lib/schemas/user";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
 
-export type UserAction = {
-	label: string;
-	icon: LucideIcon;
-	isOffered: boolean;
-	/** Left out, it happens without asking, because it can be undone. */
-	question?: { title: string; description: string };
-	run: () => void;
-};
-
 /**
- * What an admin can do with someone on the instance. Every menu and button shows this
- * list. Suspending asks for a reason, so it has a dialog of its own.
+ * What an admin can do with someone on the instance. Suspending asks for a reason, so it
+ * has a dialog of its own.
  */
-export function useUserActions(user: ListedUser) {
+export function useUserActions(user: ListedUser): RecordAction[] {
 	const { _id: userId, username, role, isSuspended } = user;
 	const isMe = useMe().id === userId;
 	const navigate = useNavigate();
@@ -28,18 +21,19 @@ export function useUserActions(user: ListedUser) {
 		saved: () => m.user_restored({ username }),
 	});
 
-	const actions: UserAction[] = [
-		{
-			label: m.user_make_admin(),
-			icon: ShieldCheck,
-			isOffered: role !== "admin" && !isSuspended,
-			run: () => setRole.mutate({ userId, role: "admin" }),
-		},
-		{
+	return compact([
+		role !== "admin" &&
+			!isSuspended && {
+				label: m.user_make_admin(),
+				icon: ShieldCheck,
+				isPending: setRole.isPending,
+				run: () => setRole.mutate({ userId, role: "admin" }),
+			},
+		role === "admin" && {
 			label: m.user_remove_admin(),
 			icon: ShieldOff,
-			isOffered: role === "admin",
-			question: isMe
+			isPending: setRole.isPending,
+			confirm: isMe
 				? {
 						title: m.user_leave_admin_title(),
 						description: m.user_leave_admin_description(),
@@ -52,12 +46,11 @@ export function useUserActions(user: ListedUser) {
 					{ onSuccess: () => isMe && navigate({ to: "/" }) },
 				),
 		},
-		{
+		isSuspended && {
 			label: m.user_restore(),
 			icon: Undo2,
-			isOffered: isSuspended,
+			isPending: restore.isPending,
 			run: () => restore.mutate({ userId }),
 		},
-	];
-	return actions.filter(({ isOffered }) => isOffered);
+	]);
 }

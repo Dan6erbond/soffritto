@@ -6,6 +6,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import { useMembers } from "#/hooks/use-members";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import {
@@ -21,7 +22,18 @@ type RoleSelectProps = { member: ListedMember; disabled: boolean };
 /** Changes the role at once. */
 export function RoleSelect({ member, disabled }: RoleSelectProps) {
 	const { _id: workspaceId } = useWorkspace();
-	const setRole = useSave(api.members.setRole, { saved: m.saved });
+	const members = useMembers();
+	const setRole = useSave(api.members.setRole, {
+		saved: m.saved,
+		optimistic: (queries, { memberId, role }) =>
+			queries.setQuery(
+				api.members.list,
+				{ workspaceId },
+				members.map((other) =>
+					other._id === memberId ? { ...other, role } : other,
+				),
+			),
+	});
 	const items = choiceItems(workspaceRoleSchema.options, roleLabels);
 
 	return (

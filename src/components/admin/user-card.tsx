@@ -1,9 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { ActionButtons } from "#/components/action-buttons";
 import { MappedBadge } from "#/components/choices/mapped-badge";
-import { ConfirmDialog } from "#/components/confirm-dialog";
 import { errorTexts } from "#/components/error-text";
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
 import {
 	Card,
 	CardContent,
@@ -20,7 +19,7 @@ import type { ListedUser } from "#/lib/schemas/user";
 import { instanceRoleIcons, instanceRoleLabels } from "#/lib/user";
 import { m } from "#/paraglide/messages";
 import { SuspendDialog } from "./suspend-dialog";
-import { type UserAction, useUserActions } from "./use-user-actions";
+import { useUserActions } from "./use-user-actions";
 
 export function UserCard({ user }: { user: ListedUser }) {
 	const { _id, username, email, role, joinedAt, isSuspended } = user;
@@ -63,42 +62,9 @@ export function UserCard({ user }: { user: ListedUser }) {
 				)}
 			</CardContent>
 			<CardFooter className="flex-wrap gap-2">
-				{actions.map((action) => (
-					<ActionButton
-						key={action.label}
-						action={action}
-						disabled={mustStayAdmin}
-					/>
-				))}
+				<ActionButtons actions={actions} size="sm" disabled={mustStayAdmin} />
 				{!isMe && !isSuspended && <SuspendDialog user={user} />}
 			</CardFooter>
 		</Card>
-	);
-}
-
-type ActionButtonProps = { action: UserAction; disabled: boolean };
-
-function ActionButton({ action, disabled }: ActionButtonProps) {
-	const { label, icon: Icon, question, run } = action;
-	const button = {
-		variant: "outline",
-		size: "sm",
-		disabled,
-		children: (
-			<>
-				<Icon />
-				{label}
-			</>
-		),
-	} as const;
-
-	if (!question) return <Button {...button} onClick={run} />;
-	return (
-		<ConfirmDialog
-			trigger={<Button {...button} />}
-			{...question}
-			confirm={label}
-			onConfirm={run}
-		/>
 	);
 }
