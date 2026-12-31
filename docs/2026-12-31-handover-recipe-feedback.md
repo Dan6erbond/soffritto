@@ -2,18 +2,19 @@
 
 **Goal**: work through the feedback on the recipe import: make the base mergeable, make ingredient names in the steps more prominent, choose what happens to imported tags, and view attached files inside the app.
 
-**State**: everything is built and pushed. All checks pass on the existing recipe pull requests and on [Choose which tags an imported recipe brings](https://github.com/Dan6erbond/soffritto/pull/109). For [Open attached files in the app](https://github.com/Dan6erbond/soffritto/pull/111), the end-to-end tests have to pass once more after a fix.
+**State**: the tag setting and the file viewer work, and all checks pass on every pull request. Two changes that the user asked for afterwards are not started.
 
-**Next**: look at the checks of [Open attached files in the app](https://github.com/Dan6erbond/soffritto/pull/111).
+**Next**: make the size of cups a setting for owners only, then add pinch to zoom to the file viewer. Push each branch once, when its work is complete.
 
-**Needs you**: review and merge the pull requests, from the bottom of the stack to the top. The two choices under "Decisions to look at" are yours to change.
+**Needs you**: say whether the order of food categories is for owners only, too. Then review and merge the pull requests, from the bottom of the stack to the top.
 
-Legend: 🟡 open or in progress, ✅ done.
+Legend: 🔴 needs the user, 🟡 open or in progress, ✅ done.
 
-## Decisions to look at
+## Decisions
 
-- **Imports take over only tags that exist already.** Many pages list words for search engines as their keywords, which would fill the workspace with tags that nobody uses. The other tags are suggested below the link.
-- **Only owners can change this setting.** It affects the tags of everyone in the workspace. The region for cups, in contrast, can be changed by every member.
+- **Imports take over only tags that exist already.** The user confirmed it.
+- **Workspace settings are for owners only.** The user said so about the tags and the size of cups.
+- **Photos and PDFs share one drawer**, with `?fileId=…` in the address. The user confirmed it.
 
 ## Tasks
 
@@ -49,14 +50,40 @@ Built in [Choose which tags an imported recipe brings](https://github.com/Dan6er
 
 </details>
 
-### 🟡 View attached files inside the app
+### 🟡 Only owners change the size of cups
 
-**Status**: in progress
+**Status**: open
 
-**What is left**: the end-to-end tests of [Open attached files in the app](https://github.com/Dan6erbond/soffritto/pull/111) have to pass for the last commit.
+**What to do**: every member can change it today. Give `updateMeasureRegion` in `convex/workspaces.ts` a permission through `allow`, and hide `MeasureRegionSetting` from everyone else. The test "every member sets the region of cups and spoons" has to change with it. It fits [Choose which tags an imported recipe brings](https://github.com/Dan6erbond/soffritto/pull/109), whose permission `workspace.importTags` could cover both under a more general name.
 
-**Why they failed before**: scrolling to a page of the PDF that wasn't loaded yet jumped back to the top. Each page now loads on its own, in `src/components/files/pdf-pages.tsx`. In the local app, scrolling to the third page at 300% then kept its place.
+### 🔴 Is the order of food categories for owners only, too?
 
-**What was checked in the local app**: the first page is fully visible at 100%, on a desktop and on a phone. At 300%, its top left corner isn't cut off. The file stays open after a reload.
+**Status**: needs decision
 
-**Not checked**: a long, real PDF such as a scanned cookbook, and pinching to zoom on a phone, which the viewer doesn't support. Zooming works with the two buttons.
+**Question**: every member can change the order today. The user wants workspace settings restricted in general, but named only the tags and the size of cups.
+
+**Recommendation**: restrict it as well, so that all workspace settings follow one rule.
+
+### 🟡 Pinch to zoom in the file viewer
+
+**Status**: open
+
+**What to do**: let two fingers zoom in `src/components/files/pdf-pages.tsx` and for photos. Look for a library first. Two more features could be worth asking the user about: a button that fits a page to the width, and one that rotates the pages.
+
+### 🟡 Check the type of a file before it opens in a new tab
+
+**Status**: open
+
+**What to do**: the viewer shows PDFs only through `react-pdf`, but its button "Open in a new tab" opens the address of the file directly. Check whether the type in storage is verified or only what the browser claimed at the upload.
+
+### ✅ ~~View attached files inside the app~~
+
+**Status**: done
+
+<details><summary>Details</summary>
+
+Built in [Open attached files in the app](https://github.com/Dan6erbond/soffritto/pull/111), and all checks pass, including the end-to-end tests. `react-pdf` loads only when someone opens a PDF, and its worker is bundled with the app.
+
+A long, real PDF such as a scanned cookbook was not tried.
+
+</details>
