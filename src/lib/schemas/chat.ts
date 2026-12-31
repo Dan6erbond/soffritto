@@ -8,6 +8,17 @@ import { publicUserSchema } from "./user";
 
 export const CHAT_TITLE_LENGTH = 80;
 
+const timeZoneSchema = z
+	.string()
+	.max(100)
+	.refine((timeZone) => {
+		try {
+			return Boolean(new Intl.DateTimeFormat("en", { timeZone }));
+		} catch {
+			return false;
+		}
+	});
+
 /** A conversation with the AI, which everyone in the workspace can read and continue. */
 export const chatSchema = auditableSchema.extend({
 	workspaceId: idField("workspaces"),
@@ -23,6 +34,8 @@ export const chatMessageSchema = auditableSchema.extend({
 	position: z.number().int(),
 	/** The answer that it belongs to. A message of a person has none. */
 	runId: idField("chatRuns").optional(),
+	/** Where its author was, because the AI reads the time of each message. */
+	timeZone: timeZoneSchema.optional(),
 	/** A `ModelMessage` as JSON, because it can be nested deeper than Convex allows. */
 	message: z.string(),
 });
@@ -74,14 +87,16 @@ export const sendMessageSchema = z.object({
 	/** Missing to have the last question answered again, after that has failed. */
 	text: chatTextSchema.optional(),
 	model: modelChoiceSchema,
+	timeZone: timeZoneSchema,
 });
 
-/** What the AI should know about whoever asks. */
-export const readerSchema = z.object({
-	language: z.string().max(35),
-	timeZone: z.string().max(100),
+/** Who sent a message, and when it was there. */
+export const sentSchema = z.object({
+	by: z.string(),
+	at: z.number(),
+	timeZone: z.string().optional(),
 });
-export type Reader = z.infer<typeof readerSchema>;
+export type Sent = z.infer<typeof sentSchema>;
 
 export const listedChatSchema = chatSchema.pick({ title: true }).extend({
 	_id: idField("chats"),

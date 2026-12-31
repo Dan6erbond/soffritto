@@ -9,6 +9,7 @@ import {
 	listedMessageSchema,
 	openChatSchema,
 	sendMessageSchema,
+	sentSchema,
 } from "#/lib/schemas/chat";
 import {
 	getChat,
@@ -68,7 +69,7 @@ export const readTranscript = internalWorkspaceQuery({
 	args: chatIdSchema.extend({ from: z.number() }),
 	returns: z.object({
 		messages: z
-			.object({ message: z.string(), author: z.string().optional() })
+			.object({ message: z.string(), sent: sentSchema.optional() })
 			.array(),
 		isDone: z.boolean(),
 	}),

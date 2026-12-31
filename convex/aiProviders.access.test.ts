@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from "vitest";
 import {
 	type AiConnection,
+	type AiFeature,
+	type AiModelKind,
 	aiProviderTypeSchema,
 } from "#/lib/schemas/ai-provider";
 import { api, internal } from "./_generated/api";
@@ -14,14 +16,14 @@ const {
 	listModels,
 	reconnect,
 	remove,
-	setDefault,
+	setModels,
 	update,
 } = api.aiProviders;
 
 const KEY = "sk-only-for-tests-7890";
 const model = {
 	id: "small",
-	tasks: ["chat" as const],
+	kind: "text" as const,
 	contextWindow: 1000,
 	abilities: [],
 };
@@ -234,15 +236,15 @@ test("each provider's list turns into the same shape", async () => {
 			data: [{ id: "whisper-1" }, { id: "gpt" }],
 		})),
 	).toEqual([
-		{ id: "gpt", isTranscription: false },
-		{ id: "whisper-1", isTranscription: true },
+		{ id: "gpt", kind: "text" },
+		{ id: "whisper-1", kind: "transcription" },
 	]);
 	expect(
 		await modelsOf("groq", () => ({ data: [{ id: "a", context_window: 5 }] })),
-	).toEqual([{ id: "a", contextWindow: 5, isTranscription: false }]);
+	).toEqual([{ id: "a", contextWindow: 5, kind: "text" }]);
 	expect(
 		await modelsOf("grok", () => ({ data: [{ id: "a", context_length: 5 }] })),
-	).toEqual([{ id: "a", contextWindow: 5, isTranscription: false }]);
+	).toEqual([{ id: "a", contextWindow: 5, kind: "text" }]);
 	expect(
 		await modelsOf("anthropic", () => ({
 			data: [
@@ -262,9 +264,9 @@ test("each provider's list turns into the same shape", async () => {
 			id: "a",
 			contextWindow: 5,
 			abilities: ["photos", "tools"],
-			isTranscription: false,
+			kind: "text",
 		},
-		{ id: "b", isTranscription: false },
+		{ id: "b", kind: "text" },
 	]);
 	expect(
 		await modelsOf("gemini", () => ({
@@ -277,7 +279,7 @@ test("each provider's list turns into the same shape", async () => {
 				{ name: "models/b", supportedGenerationMethods: ["embedContent"] },
 			],
 		})),
-	).toEqual([{ id: "a", contextWindow: 5, isTranscription: false }]);
+	).toEqual([{ id: "a", contextWindow: 5, kind: "text" }]);
 	expect(
 		await modelsOf("mistral", () => ({
 			data: [
@@ -290,7 +292,7 @@ test("each provider's list turns into the same shape", async () => {
 			],
 		})),
 	).toEqual([
-		{ id: "a", contextWindow: 5, abilities: ["tools"], isTranscription: false },
+		{ id: "a", contextWindow: 5, abilities: ["tools"], kind: "text" },
 	]);
 
 	const listed = (id: string, input: string[], output: string) => ({
@@ -314,44 +316,46 @@ test("each provider's list turns into the same shape", async () => {
 			id: "x/a",
 			contextWindow: 5,
 			abilities: ["photos", "pdfs", "tools"],
-			isTranscription: false,
+			kind: "text",
 		},
-		{ id: "x/listen", abilities: [], isTranscription: true },
+		{ id: "x/listen", abilities: [], kind: "transcription" },
 	]);
 });
 
-test("a default goes away with its model, with the use of it and with the provider", async () => {
+test("a feature is off until it has a model, and again without its last one", async () => {
 	const { owner, member, workspaceId, providerId } = await seedProvider(
 		undefined,
 		[model, { ...model, id: "large" }],
 	);
-	const choice = { providerId, model: "small" };
-	const defaults = async () =>
-		(await member.query(api.workspaces.list))[0].aiDefaults;
-	const choose = () =>
-		owner.mutation(setDefault, { workspaceId, task: "chat", choice });
+	const small = { providerId, model: "small" };
+	const large = { providerId, model: "large" };
+	const features = async () =>
+		(await member.query(api.workspaces.list))[0].aiFeatures;
+	const pick = (models: (typeof small)[], feature: AiFeature = "chat") =>
+		owner.mutation(setModels, { workspaceId, feature, models });
 
-	await choose();
-	expect(await defaults()).toEqual({ chat: choice });
-	await owner.mutation(update, { workspaceId, providerId, name: "Renamed" });
-	expect(await defaults()).toEqual({ chat: choice });
-
-	await owner.mutation(update, {
-		workspaceId,
-		providerId,
-		models: [{ ...model, tasks: ["suggestions"] }],
+	expect(await features()).toBeUndefined();
+	await pick([large, small]);
+	await pick([large], "suggestions");
+	expect(await features()).toEqual({
+		chat: { models: [large, small] },
+		suggestions: { models: [large] },
 	});
-	expect(await defaults()).toEqual({});
-	await expect(choose()).rejects.toThrow("ai_model_not_found");
+	await owner.mutation(update, { workspaceId, providerId, name: "Renamed" });
+	expect((await features())?.chat?.models).toEqual([large, small]);
 
 	await owner.mutation(update, { workspaceId, providerId, models: [model] });
-	await choose();
-	await owner.mutation(setDefault, { workspaceId, task: "chat", choice: null });
-	expect(await defaults()).toEqual({});
+	expect(await features()).toEqual({ chat: { models: [small] } });
+	await expect(pick([small, large])).rejects.toThrow("ai_model_not_found");
+	await expect(pick([small], "transcription")).rejects.toThrow(
+		"ai_model_not_found",
+	);
 
-	await choose();
+	await pick([]);
+	expect(await features()).toEqual({});
+	await pick([small]);
 	await owner.mutation(remove, { workspaceId, providerId });
-	expect(await defaults()).toEqual({});
+	expect(await features()).toEqual({});
 	expect(await owner.query(list, { workspaceId })).toEqual([]);
 });
 
@@ -382,19 +386,17 @@ test("a new address drops the old key", async () => {
 	).rejects.toThrow("ai_provider_not_found");
 });
 
-test("a model for the chat needs its context window, one for dictation doesn't", async () => {
+test("a model for text needs its context window, one for dictation doesn't", async () => {
 	const { owner, workspaceId, providerId } = await seedProvider();
-	const save = (tasks: ("chat" | "transcription")[]) =>
+	const save = (kind: AiModelKind) =>
 		owner.mutation(update, {
 			workspaceId,
 			providerId,
-			models: [{ id: "a", tasks, abilities: [] }],
+			models: [{ id: "a", kind, abilities: [] }],
 		});
 
-	await expect(save(["chat", "transcription"])).rejects.toThrow(
-		"ai_context_window_missing",
-	);
-	await save(["transcription"]);
+	await expect(save("text")).rejects.toThrow("ai_context_window_missing");
+	await save("transcription");
 });
 
 test("only owners manage providers", async () => {
@@ -423,7 +425,7 @@ test("only owners manage providers", async () => {
 			() => user.mutation(update, { workspaceId, providerId, name: "Theirs" }),
 			() => user.mutation(remove, { workspaceId, providerId }),
 			() =>
-				user.mutation(setDefault, { workspaceId, task: "chat", choice: null }),
+				user.mutation(setModels, { workspaceId, feature: "chat", models: [] }),
 		]) {
 			await expect(call()).rejects.toThrow(code);
 		}

@@ -1,15 +1,15 @@
 import type { IconName } from "lucide-react/dynamic";
 import { m } from "#/paraglide/messages";
-import type { AiAbility, AiTask } from "../schemas/ai-provider";
+import type { AiAbility, AiFeature, AiModelKind } from "../schemas/ai-provider";
 
-export const aiTaskLabels: Record<AiTask, () => string> = {
-	chat: m.ai_task_chat,
-	recipeImport: m.ai_task_recipe_import,
-	suggestions: m.ai_task_suggestions,
-	transcription: m.ai_task_transcription,
+export const aiFeatureLabels: Record<AiFeature, () => string> = {
+	chat: m.ai_feature_chat,
+	recipeImport: m.ai_feature_recipe_import,
+	suggestions: m.ai_feature_suggestions,
+	transcription: m.ai_feature_transcription,
 };
 
-export const aiTaskIcons: Record<AiTask, IconName> = {
+export const aiFeatureIcons: Record<AiFeature, IconName> = {
 	chat: "message-circle",
 	recipeImport: "scan-text",
 	suggestions: "wand-sparkles",
@@ -26,4 +26,14 @@ export const aiAbilityIcons: Record<AiAbility, IconName> = {
 	photos: "image",
 	pdfs: "file-text",
 	tools: "wrench",
+};
+
+export const aiModelKindLabels: Record<AiModelKind, () => string> = {
+	text: m.ai_model_kind_text,
+	transcription: m.ai_model_kind_transcription,
+};
+
+export const aiModelKindIcons: Record<AiModelKind, IconName> = {
+	text: "message-circle",
+	transcription: "mic",
 };

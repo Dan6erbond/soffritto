@@ -144,7 +144,7 @@ function eventsOf(words: string[], signal: AbortSignal) {
 	});
 }
 
-/** A workspace that may use the model "small" of a provider. */
+/** A workspace that has picked the model "small" for its chats, but not "other". */
 export async function seedAi(t: TestConvex, contextWindow = 100_000) {
 	const seed = await seedWorkspace(t);
 	const workspaceId = seed.workspace._id;
@@ -158,13 +158,18 @@ export async function seedAi(t: TestConvex, contextWindow = 100_000) {
 			apiKey: "sk-only-for-tests-7890",
 		},
 		models: [
-			{ id: "small", tasks: ["chat"], contextWindow, abilities: [] },
-			{ id: "other", tasks: ["suggestions"], contextWindow, abilities: [] },
+			{ id: "small", kind: "text", contextWindow, abilities: [] },
+			{ id: "other", kind: "text", contextWindow, abilities: [] },
 		],
 	});
-	const [{ providerId }] = await seed.member.query(api.aiProviders.offered, {
+	const [{ _id: providerId }] = await seed.owner.query(api.aiProviders.list, {
 		workspaceId,
-		task: "chat",
 	});
-	return { ...seed, workspaceId, model: { providerId, model: "small" } };
+	const model = { providerId, model: "small" };
+	await seed.owner.mutation(api.aiProviders.setModels, {
+		workspaceId,
+		feature: "chat",
+		models: [model],
+	});
+	return { ...seed, workspaceId, model };
 }

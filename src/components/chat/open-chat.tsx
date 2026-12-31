@@ -20,7 +20,7 @@ import {
 } from "#/hooks/use-chat";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
-import { isSameModel } from "#/lib/ai/default-model";
+import { isSameModel } from "#/lib/ai/features";
 import { runState } from "#/lib/chats";
 import { chatLink } from "#/lib/links";
 import type { OfferedModel } from "#/lib/schemas/ai-provider";
@@ -53,7 +53,7 @@ export function OpenChat({ loaded }: OpenChatProps) {
 	const model =
 		picked ??
 		models.find((offered) => isSameModel(offered, chat.model)) ??
-		models.find(({ isDefault }) => isDefault);
+		models.at(0);
 
 	const run = chat.lastRun;
 	const isRunning = run !== undefined && runState(run) === "running";

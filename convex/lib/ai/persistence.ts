@@ -4,16 +4,18 @@ import {
 	defineMessageStore,
 	defineMetadataStore,
 } from "@tanstack/ai-persistence";
+import type { Sent } from "#/lib/schemas/chat";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { WorkspaceActionCtx } from "../context";
+import { sentLine } from "./context";
 
 type TranscriptPage = {
-	messages: { message: string; author?: string }[];
+	messages: { message: string; sent?: Sent }[];
 	isDone: boolean;
 };
 
-/** Names come from the account each time, so they are never saved with a message. */
+/** Who sent a message is worked out each time, so it's never saved with it. */
 const toSaved = ({ name: _name, ...message }: ModelMessage) =>
 	JSON.stringify(message);
 
@@ -36,11 +38,11 @@ export function convexPersistence(
 					internal.chats.readTranscript,
 					{ ...chat, from: saved.length },
 				);
-				for (const { message, author } of page.messages) {
+				for (const { message, sent } of page.messages) {
 					saved.push(message);
 					loaded.push({
 						...JSON.parse(message),
-						...(author && { name: author }),
+						...(sent && { name: sentLine(sent) }),
 					});
 				}
 				isDone = page.isDone;

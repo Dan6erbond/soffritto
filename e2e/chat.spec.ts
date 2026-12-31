@@ -137,11 +137,11 @@ test("whoever reads further up isn't pulled down by the answer", async ({
 	await expectSoon(page.getByText("Step 40", { exact: true })).toBeInViewport();
 });
 
-test("without a provider, the chat says how to get one", async ({
+test("without a model, the chat says how to turn it on", async ({
 	page,
 	workspace,
 }) => {
 	await page.goto(`${workspace.path}/chat`);
-	await page.getByRole("link", { name: "Connect a provider" }).click();
+	await page.getByRole("link", { name: "Open the AI settings" }).click();
 	await expect(page).toHaveURL(`${workspace.path}/settings/ai`);
 });

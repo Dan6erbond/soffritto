@@ -4,14 +4,18 @@ import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
 
-/** What the app uses AI for. Each has its own default model. */
-export const aiTaskSchema = z.enum([
+/** What the app uses AI for. Each is off until the workspace picks a model for it. */
+export const aiFeatureSchema = z.enum([
 	"chat",
 	"recipeImport",
 	"suggestions",
 	"transcription",
 ]);
-export type AiTask = z.infer<typeof aiTaskSchema>;
+export type AiFeature = z.infer<typeof aiFeatureSchema>;
+
+/** What goes in and out of a model. */
+export const aiModelKindSchema = z.enum(["text", "transcription"]);
+export type AiModelKind = z.infer<typeof aiModelKindSchema>;
 
 /** What a model can do next to reading and writing text. */
 export const aiAbilitySchema = z.enum(["photos", "pdfs", "tools"]);
@@ -20,8 +24,7 @@ export type AiAbility = z.infer<typeof aiAbilitySchema>;
 const modelFieldsSchema = z.object({
 	/** The provider's own name for it. */
 	id: z.string().trim().min(1, validationKey("required")).max(200),
-	/** What the workspace may use it for. */
-	tasks: z.array(aiTaskSchema).min(1, validationKey("ai_tasks_missing")),
+	kind: aiModelKindSchema,
 	/** How many tokens it can take in. A long chat is shortened to fit. */
 	contextWindow: z
 		.number()
@@ -31,15 +34,12 @@ const modelFieldsSchema = z.object({
 	abilities: z.array(aiAbilitySchema),
 });
 
-/** Only recordings have no length in tokens. */
-export const needsContextWindow = (tasks: readonly AiTask[]) =>
-	tasks.some((task) => task !== "transcription");
-
 const hasContextWindow = ({
-	tasks,
+	kind,
 	contextWindow,
-}: Pick<z.output<typeof modelFieldsSchema>, "tasks" | "contextWindow">) =>
-	contextWindow !== undefined || !needsContextWindow(tasks);
+}: Pick<z.output<typeof modelFieldsSchema>, "kind" | "contextWindow">) =>
+	// Only recordings have no length in tokens.
+	contextWindow !== undefined || kind === "transcription";
 
 const contextWindowMissing = {
 	path: ["contextWindow"],
@@ -54,12 +54,10 @@ export type AiModel = z.infer<typeof aiModelSchema>;
 
 /** A model as its provider lists it. What the provider doesn't report is missing. */
 export const availableModelSchema = modelFieldsSchema
-	.pick({ id: true })
+	.pick({ id: true, kind: true })
 	.extend({
 		contextWindow: modelFieldsSchema.shape.contextWindow,
 		abilities: modelFieldsSchema.shape.abilities.optional(),
-		/** Turns speech into text, and does nothing else. */
-		isTranscription: z.boolean(),
 	});
 export type AvailableModel = z.infer<typeof availableModelSchema>;
 
@@ -178,16 +176,18 @@ export type ModelChoice = z.infer<typeof modelChoiceSchema>;
 export const offeredModelSchema = modelChoiceSchema.extend({
 	/** The provider's name in this workspace. */
 	provider: z.string(),
-	isDefault: z.boolean(),
 });
 export type OfferedModel = z.infer<typeof offeredModelSchema>;
 
-/** The models that an owner chose. For the other tasks, `defaultModel` finds one. */
-export const aiDefaultsSchema = z.partialRecord(
-	aiTaskSchema,
-	modelChoiceSchema,
+/** The features that are on. An object each, so that they can get more settings. */
+export const aiFeaturesSchema = z.partialRecord(
+	aiFeatureSchema,
+	z.object({
+		/** The first one is used unless someone picks another. */
+		models: z.array(modelChoiceSchema).min(1).max(20),
+	}),
 );
-export type AiDefaults = z.infer<typeof aiDefaultsSchema>;
+export type AiFeatures = z.infer<typeof aiFeaturesSchema>;
 
 /** For the form only: an empty field counts as missing. */
 export const aiConnectionInput = z

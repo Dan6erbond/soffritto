@@ -15,7 +15,6 @@ import type {
 } from "#/lib/schemas/chat";
 import type { PublicUser } from "#/lib/schemas/user";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
-import { getLocale } from "#/paraglide/runtime";
 import { api } from "#convex/api";
 import type { Id } from "#convex/dataModel";
 import { usePaginatedList } from "./use-paginated-list";
@@ -25,7 +24,7 @@ import { useWorkspace } from "./use-workspace";
 type Workspace = Pick<MemberWorkspace, "_id">;
 
 export const chatModelsQuery = ({ _id }: Workspace) =>
-	convexQuery(api.aiProviders.offered, { workspaceId: _id, task: "chat" });
+	convexQuery(api.aiProviders.offered, { workspaceId: _id, feature: "chat" });
 
 /** The models that everyone here may chat with. */
 export const useChatModels = () =>
@@ -127,15 +126,15 @@ export function useSendMessage() {
 
 	return {
 		isSending: send.isPending,
-		send: async (message: z.input<typeof sendMessageSchema>) => {
-			const sent = await send.mutateAsync({ workspaceId, ...message });
-			const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-			answer({
+		send: async (
+			message: Omit<z.input<typeof sendMessageSchema>, "timeZone">,
+		) => {
+			const sent = await send.mutateAsync({
 				workspaceId,
-				runId: sent.runId,
-				language: getLocale(),
-				timeZone,
-			}).catch(() => {
+				timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+				...message,
+			});
+			answer({ workspaceId, runId: sent.runId }).catch(() => {
 				// The chat itself says what went wrong, to everyone who reads it.
 			});
 			return sent;

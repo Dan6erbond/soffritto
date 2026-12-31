@@ -8,8 +8,8 @@ import { Button } from "#/components/ui/button";
 import {
 	aiAbilityIcons,
 	aiAbilityLabels,
-	aiTaskIcons,
-	aiTaskLabels,
+	aiModelKindIcons,
+	aiModelKindLabels,
 } from "#/lib/ai/labels";
 import { modelInput } from "#/lib/ai/model-input";
 import { aiProviders } from "#/lib/ai/providers";
@@ -17,9 +17,8 @@ import {
 	type AiProviderType,
 	type AvailableModel,
 	aiAbilitySchema,
+	aiModelKindSchema,
 	type aiModelsFormSchema,
-	aiTaskSchema,
-	needsContextWindow,
 } from "#/lib/schemas/ai-provider";
 import { m } from "#/paraglide/messages";
 import { ModelPicker } from "./model-picker";
@@ -29,7 +28,7 @@ const emptyModels: z.input<typeof aiModelsFormSchema> = {
 	models: [],
 };
 
-/** The name of a provider, and which of its models people may use for what. */
+/** The name of a provider, and which of its models the workspace can use. */
 export const ModelsForm = withForm({
 	defaultValues: emptyModels,
 	props: {
@@ -40,9 +39,10 @@ export const ModelsForm = withForm({
 		status: undefined as ReactNode,
 	},
 	render: ({ form, type, available, status }) => {
-		const tasks = aiTaskSchema.options.filter(
-			(task) => task !== "transcription" || aiProviders[type].canTranscribe,
-		);
+		// What the provider lists is known, but not what someone typed in.
+		const isKindUnknown = (id: string) =>
+			aiProviders[type].canTranscribe &&
+			!available?.some((model) => model.id === id);
 		return (
 			<FormRoot form={form}>
 				<form.AppField name="name">
@@ -56,24 +56,26 @@ export const ModelsForm = withForm({
 						const models = field.state.value;
 						return (
 							<>
-								{models.map(({ id, tasks: used }, index) => (
+								{models.map(({ id, kind }, index) => (
 									<fieldset
 										key={id}
 										aria-label={id}
 										className="relative flex flex-col gap-4 rounded-lg border p-3"
 									>
 										<p className="pr-8 font-medium wrap-anywhere">{id}</p>
-										<form.AppField name={`models[${index}].tasks`}>
-											{(tasksField) => (
-												<tasksField.ChoicesField
-													label={m.ai_model_tasks()}
-													choices={tasks}
-													labels={aiTaskLabels}
-													icons={aiTaskIcons}
-												/>
-											)}
-										</form.AppField>
-										{needsContextWindow(used) && (
+										{isKindUnknown(id) && (
+											<form.AppField name={`models[${index}].kind`}>
+												{(kindField) => (
+													<kindField.ChoiceField
+														label={m.ai_model_kind()}
+														choices={aiModelKindSchema.options}
+														labels={aiModelKindLabels}
+														icons={aiModelKindIcons}
+													/>
+												)}
+											</form.AppField>
+										)}
+										{kind !== "transcription" && (
 											<>
 												<form.AppField name={`models[${index}].abilities`}>
 													{(abilities) => (

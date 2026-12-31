@@ -1,16 +1,18 @@
-import { isEqual, omit, pickBy } from "es-toolkit";
+import { isEqual, omit } from "es-toolkit";
 import type { z } from "zod";
-import { defaultModel, isSameModel, modelsFor } from "#/lib/ai/default-model";
-import type {
-	AiConnection,
-	AiTask,
-	AvailableModel,
-	createAiProviderSchema,
-	ListedAiProvider,
-	ModelChoice,
-	OfferedModel,
-	SavedConnection,
-	updateAiProviderSchema,
+import { hasModel, modelsFor } from "#/lib/ai/features";
+import {
+	type AiConnection,
+	type AiFeature,
+	type AiFeatures,
+	type AvailableModel,
+	aiFeatureSchema,
+	type createAiProviderSchema,
+	type ListedAiProvider,
+	type ModelChoice,
+	type OfferedModel,
+	type SavedConnection,
+	type updateAiProviderSchema,
 } from "#/lib/schemas/ai-provider";
 import { internal } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
@@ -45,17 +47,15 @@ export async function listProviders(
 export async function offeredModels(
 	ctx: Reader,
 	workspace: Doc<"workspaces">,
-	task: AiTask,
+	feature: AiFeature,
 ): Promise<OfferedModel[]> {
 	const providers = await providersOf(ctx, workspace);
-	const automatic = defaultModel(providers, workspace.aiDefaults ?? {}, task);
-	return providers.flatMap((provider) =>
-		modelsFor([provider], task).map((choice) => ({
-			...choice,
-			provider: provider.name,
-			isDefault: automatic !== undefined && isSameModel(choice, automatic),
-		})),
-	);
+	const names = new Map(providers.map(({ _id, name }) => [_id, name]));
+	const models = workspace.aiFeatures?.[feature]?.models ?? [];
+	return models.map((choice) => ({
+		...choice,
+		provider: names.get(choice.providerId) ?? "",
+	}));
 }
 
 /** Fails the same way for an unknown provider and for one of another workspace. */
@@ -97,20 +97,19 @@ export function insertProvider(
 	});
 }
 
-/** Clears the defaults that point to a model which is gone or no longer allowed. */
-async function dropLostDefaults(ctx: Writer, workspace: Doc<"workspaces">) {
-	const { aiDefaults = {} } = workspace;
+/** Turns off what has lost its last model. */
+async function dropLostModels(ctx: Writer, workspace: Doc<"workspaces">) {
+	const { aiFeatures = {} } = workspace;
 	const providers = await providersOf(ctx, workspace);
-	const kept = pickBy(
-		aiDefaults,
-		(choice, task) =>
-			choice !== undefined &&
-			modelsFor(providers, task as AiTask).some((model) =>
-				isSameModel(model, choice),
-			),
-	);
-	if (isEqual(kept, aiDefaults)) return;
-	await updateWorkspace(ctx, workspace, { aiDefaults: kept });
+	const kept: AiFeatures = {};
+	for (const feature of aiFeatureSchema.options) {
+		const settings = aiFeatures[feature];
+		const allowed = modelsFor(providers, feature);
+		const models = settings?.models.filter((model) => hasModel(allowed, model));
+		if (models?.length) kept[feature] = { ...settings, models };
+	}
+	if (isEqual(kept, aiFeatures)) return;
+	await updateWorkspace(ctx, workspace, { aiFeatures: kept });
 }
 
 export async function updateProvider(
@@ -120,7 +119,7 @@ export async function updateProvider(
 	changes: z.output<typeof updateAiProviderSchema>,
 ) {
 	await ctx.db.patch("aiProviders", provider._id, changes);
-	await dropLostDefaults(ctx, workspace);
+	await dropLostModels(ctx, workspace);
 }
 
 /** A key can't be archived, because people remove it to be rid of it. */
@@ -130,7 +129,7 @@ export async function removeProvider(
 	provider: Doc<"aiProviders">,
 ) {
 	await ctx.db.delete("aiProviders", provider._id);
-	await dropLostDefaults(ctx, workspace);
+	await dropLostModels(ctx, workspace);
 }
 
 export function saveConnection(
@@ -160,27 +159,28 @@ export function saveVerification(
 	return ctx.db.patch("aiProviders", provider._id, { verifiedAt });
 }
 
-/** Without a choice, the task goes back to the automatic one. */
-export async function setDefaultModel(
+/** Without a model, the feature is off. */
+export async function setFeatureModels(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
-	task: AiTask,
-	choice: ModelChoice | null,
+	feature: AiFeature,
+	models: ModelChoice[],
 ) {
-	const { aiDefaults = {} } = workspace;
-	if (!choice) {
+	const { aiFeatures = {} } = workspace;
+	if (models.length === 0) {
 		return updateWorkspace(ctx, workspace, {
-			aiDefaults: omit(aiDefaults, [task]),
+			aiFeatures: omit(aiFeatures, [feature]),
 		});
 	}
-	const provider = await requireProvider(ctx, workspace, choice.providerId);
-	if (
-		!modelsFor([provider], task).some((model) => isSameModel(model, choice))
-	) {
+	const allowed = modelsFor(await providersOf(ctx, workspace), feature);
+	if (!models.every((model) => hasModel(allowed, model))) {
 		fail("ai_model_not_found");
 	}
 	await updateWorkspace(ctx, workspace, {
-		aiDefaults: { ...aiDefaults, [task]: choice },
+		aiFeatures: {
+			...aiFeatures,
+			[feature]: { ...aiFeatures[feature], models },
+		},
 	});
 }
 

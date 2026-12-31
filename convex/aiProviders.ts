@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
 	aiConnectionSchema,
-	aiTaskSchema,
+	aiFeatureSchema,
 	availableModelSchema,
 	createAiProviderSchema,
 	listedAiProviderSchema,
@@ -24,7 +24,7 @@ import {
 	requireProvider,
 	saveConnection,
 	saveVerification,
-	setDefaultModel,
+	setFeatureModels,
 	updateProvider,
 } from "./lib/ai/providers";
 import {
@@ -49,11 +49,11 @@ export const list = workspaceQuery({
 	handler: (ctx) => listProviders(ctx, ctx.workspace),
 });
 
-/** The models for a task, for everyone who may use the AI. */
+/** The models of a feature, for everyone. None if it's off. */
 export const offered = workspaceQuery({
-	args: { task: aiTaskSchema },
+	args: { feature: aiFeatureSchema },
 	returns: offeredModelSchema.array(),
-	handler: (ctx, { task }) => offeredModels(ctx, ctx.workspace, task),
+	handler: (ctx, { feature }) => offeredModels(ctx, ctx.workspace, feature),
 });
 
 /** What a connection offers, before it's saved. */
@@ -113,12 +113,12 @@ export const remove = workspaceMutation({
 	},
 });
 
-export const setDefault = workspaceMutation({
+export const setModels = workspaceMutation({
 	allow: "ai.manage",
-	args: { task: aiTaskSchema, choice: modelChoiceSchema.nullable() },
+	args: { feature: aiFeatureSchema, models: modelChoiceSchema.array().max(20) },
 	returns: z.null(),
-	handler: async (ctx, { task, choice }) => {
-		await setDefaultModel(ctx, ctx.workspace, task, choice);
+	handler: async (ctx, { feature, models }) => {
+		await setFeatureModels(ctx, ctx.workspace, feature, models);
 		return null;
 	},
 });

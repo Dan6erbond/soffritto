@@ -1,29 +1,25 @@
-import type { Reader } from "#/lib/schemas/chat";
+import type { Sent } from "#/lib/schemas/chat";
 
-/** What the AI always knows. Short, because it's sent with every call. */
-export function contextBlock({
+/**
+ * What the AI always knows. Only what stays the same between two messages, because a
+ * provider charges less for a beginning that it has read before.
+ */
+export const contextBlock = ({
 	workspace,
 	members,
-	asker,
-	reader: { language, timeZone },
 }: {
 	workspace: string;
 	members: string[];
-	asker: string;
-	reader: Reader;
-}) {
-	const today = new Intl.DateTimeFormat("en", {
+}) => `Workspace: ${workspace}
+Members: ${members.join(", ")}`;
+
+/** Goes before each message of a person. Always the same for the same message. */
+export function sentLine({ by, at, timeZone }: Sent) {
+	const time = new Intl.DateTimeFormat("en", {
 		dateStyle: "full",
+		timeStyle: "short",
+		hourCycle: "h23",
 		timeZone,
-	}).format(new Date());
-	const facts = {
-		Today: today,
-		Workspace: workspace,
-		Members: members.join(", "),
-		"Asking now": asker,
-		"Language of their app": language,
-	};
-	return Object.entries(facts)
-		.map(([name, value]) => `${name}: ${value}`)
-		.join("\n");
+	}).format(at);
+	return `[${by}, ${time}]`;
 }

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { isSameModel, modelsFor } from "#/lib/ai/default-model";
+import { hasModel } from "#/lib/ai/features";
 import { titleFrom } from "#/lib/chats";
 import type { PaginationOpts } from "#/lib/lists/query";
 import type { ModelChoice } from "#/lib/schemas/ai-provider";
@@ -11,7 +11,6 @@ import type {
 } from "#/lib/schemas/chat";
 import type { PublicUser } from "#/lib/schemas/user";
 import type { Doc, Id } from "../_generated/dataModel";
-import { requireProvider } from "./ai/providers";
 import { lastRunOf, startRun } from "./chat_runs";
 import type {
 	AuthedMutationCtx,
@@ -138,25 +137,23 @@ const lastMessageOf = (ctx: Reader, chatId: Id<"chats">) =>
 		.order("desc")
 		.first();
 
-async function requireChatModel(
-	ctx: Reader,
-	workspace: Doc<"workspaces">,
-	choice: ModelChoice,
-) {
-	const provider = await requireProvider(ctx, workspace, choice.providerId);
-	const allowed = modelsFor([provider], "chat");
-	if (!allowed.some((model) => isSameModel(model, choice))) {
-		fail("ai_model_not_found");
-	}
+function requireChatModel(workspace: Doc<"workspaces">, choice: ModelChoice) {
+	const models = workspace.aiFeatures?.chat?.models ?? [];
+	if (!hasModel(models, choice)) fail("ai_model_not_found");
 }
 
 /** Saves a message and the answer that it waits for, which the page then has written. */
 export async function sendMessage(
 	ctx: AuthedMutationCtx,
 	workspace: Doc<"workspaces">,
-	{ chatId: openChatId, text, model }: z.output<typeof sendMessageSchema>,
+	{
+		chatId: openChatId,
+		text,
+		model,
+		timeZone,
+	}: z.output<typeof sendMessageSchema>,
 ) {
-	await requireChatModel(ctx, workspace, model);
+	requireChatModel(workspace, model);
 	const chat = openChatId && (await requireChat(ctx, workspace, openChatId));
 	if (chat) {
 		const run = await lastRunOf(ctx, chat);
@@ -178,6 +175,7 @@ export async function sendMessage(
 		await ctx.db.insert("chatMessages", {
 			chatId,
 			position: last ? last.position + 1 : 0,
+			timeZone,
 			message: JSON.stringify({
 				id: crypto.randomUUID(),
 				role: "user",
@@ -190,7 +188,7 @@ export async function sendMessage(
 
 const READ_AT_ONCE = 200;
 
-/** A part of the transcript for the AI, with the name of whoever wrote a message. */
+/** A part of the transcript for the AI, with who wrote a message, and when. */
 export async function readTranscript(
 	ctx: AuthedQueryCtx,
 	chat: Doc<"chats">,
@@ -204,10 +202,18 @@ export async function readTranscript(
 		.take(READ_AT_ONCE);
 	return {
 		messages: await Promise.all(
-			messages.map(async ({ message, runId, createdBy }) => ({
-				message,
-				author: runId ? undefined : (await getUser(ctx, createdBy)).username,
-			})),
+			messages.map(
+				async ({ message, runId, createdBy, _creationTime, timeZone }) => ({
+					message,
+					sent: runId
+						? undefined
+						: {
+								by: (await getUser(ctx, createdBy)).username,
+								at: _creationTime,
+								timeZone,
+							},
+				}),
+			),
 		),
 		isDone: messages.length < READ_AT_ONCE,
 	};

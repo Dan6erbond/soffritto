@@ -42,7 +42,7 @@ export function asSeenBy(
 		slug,
 		categoryOrder,
 		completedOnboardingAt,
-		aiDefaults: workspace.aiDefaults,
+		aiFeatures: workspace.aiFeatures,
 		role: member.role,
 	};
 }
@@ -109,7 +109,7 @@ export async function updateWorkspace(
 	changes:
 		| z.output<typeof updateWorkspaceSchema>
 		| z.output<typeof updateCategoryOrderSchema>
-		| Pick<Doc<"workspaces">, "aiDefaults">,
+		| Pick<Doc<"workspaces">, "aiFeatures">,
 ) {
 	await ctx.db.patch("workspaces", workspace._id, changes);
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { chatRunIdSchema, readerSchema } from "#/lib/schemas/chat";
+import { chatRunIdSchema } from "#/lib/schemas/chat";
 import { answerChat } from "./lib/ai/agent";
 import { workspaceAction } from "./lib/functions";
 
@@ -8,7 +8,7 @@ import { workspaceAction } from "./lib/functions";
  * its file, because each function loads its whole file, and the SDKs of the AI are large.
  */
 export const write = workspaceAction({
-	args: chatRunIdSchema.extend(readerSchema.shape),
+	args: chatRunIdSchema,
 	returns: z.null(),
 	handler: async (ctx, args) => {
 		await answerChat(ctx, args);

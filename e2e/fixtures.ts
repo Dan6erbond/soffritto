@@ -141,11 +141,19 @@ export const test = base.extend<Fixtures>({
 			models: [
 				{
 					id: "basil-small",
-					tasks: ["chat"],
+					kind: "text",
 					contextWindow: 32000,
 					abilities: [],
 				},
 			],
+		});
+		const [{ _id: providerId }] = await convex.query(api.aiProviders.list, {
+			workspaceId,
+		});
+		await convex.mutation(api.aiProviders.setModels, {
+			workspaceId,
+			feature: "chat",
+			models: [{ providerId, model: "basil-small" }],
 		});
 		await use(`${workspace.path}/chat`);
 	},

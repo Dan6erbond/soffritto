@@ -31,8 +31,7 @@ export function NewChat() {
 	const { send, isSending } = useSendMessage();
 	const models = useChatModels();
 	const [picked, setPicked] = useState<OfferedModel>();
-	const model =
-		picked ?? models.find(({ isDefault }) => isDefault) ?? models[0];
+	const model = picked ?? models[0];
 
 	async function start(text: string) {
 		const { providerId, model: name } = model;

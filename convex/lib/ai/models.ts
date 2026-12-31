@@ -3,11 +3,12 @@ import { GROQ_TRANSCRIPTION_MODELS } from "@tanstack/ai-groq";
 import { OPENAI_TRANSCRIPTION_MODELS } from "@tanstack/ai-openai";
 import { sortBy, uniqBy } from "es-toolkit";
 import { z } from "zod";
-import type {
-	AiAbility,
-	AiConnection,
-	AiProviderType,
-	AvailableModel,
+import {
+	type AiAbility,
+	type AiConnection,
+	type AiProviderType,
+	type AvailableModel,
+	aiModelKindSchema,
 } from "#/lib/schemas/ai-provider";
 import { fail } from "../errors";
 
@@ -42,13 +43,14 @@ const plainList = (transcriptionModels: readonly string[]) => {
 	});
 	return (list: unknown): AvailableModel[] =>
 		answer.parse(list).data.map(({ id, context_length, context_window }) => {
-			const isTranscription = transcriptionModels.includes(id);
+			const kind = transcriptionModels.includes(id) ? "transcription" : "text";
 			return {
 				id,
-				contextWindow: isTranscription
-					? undefined
-					: (context_length ?? context_window),
-				isTranscription,
+				contextWindow:
+					kind === "transcription"
+						? undefined
+						: (context_length ?? context_window),
+				kind,
 			};
 		});
 };
@@ -114,20 +116,23 @@ const readOpenRouter = (answer: unknown): AvailableModel[] =>
 		.data.filter(({ id }) => !id.endsWith(":batch"))
 		.flatMap(({ id, context_length, architecture, supported_parameters }) => {
 			const { input_modalities, output_modalities } = architecture;
-			const isTranscription = output_modalities.includes("transcription");
-			if (!isTranscription && !output_modalities.includes("text")) return [];
+			const kind = aiModelKindSchema.options.find((kind) =>
+				output_modalities.includes(kind),
+			);
+			if (!kind) return [];
 			return {
 				id,
 				contextWindow: context_length,
-				abilities: isTranscription
-					? []
-					: abilitiesOf({
-							photos: input_modalities.includes("image"),
-							// OpenRouter turns them into text for models that can't read them.
-							pdfs: true,
-							tools: !!supported_parameters?.includes("tools"),
-						}),
-				isTranscription,
+				abilities:
+					kind === "transcription"
+						? []
+						: abilitiesOf({
+								photos: input_modalities.includes("image"),
+								// OpenRouter turns them into text for models that can't read them.
+								pdfs: true,
+								tools: !!supported_parameters?.includes("tools"),
+							}),
+				kind,
 			};
 		});
 
@@ -163,7 +168,7 @@ const modelLists: {
 								pdfs: capabilities.pdf_input.supported,
 								tools: true,
 							}),
-						isTranscription: false,
+						kind: "text" as const,
 					}))
 					.map(({ abilities, ...model }) => ({
 						...model,
@@ -184,7 +189,7 @@ const modelLists: {
 					.map(({ name, inputTokenLimit }) => ({
 						id: name.replace(/^models\//, ""),
 						contextWindow: inputTokenLimit,
-						isTranscription: false,
+						kind: "text" as const,
 					})),
 		},
 	],
@@ -205,7 +210,7 @@ const modelLists: {
 							pdfs: capabilities.vision,
 							tools: capabilities.function_calling,
 						}),
-						isTranscription: false,
+						kind: "text" as const,
 					})),
 		},
 	],

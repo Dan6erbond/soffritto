@@ -16,7 +16,6 @@ import { omit } from "es-toolkit";
 import { titleFrom } from "#/lib/chats";
 import type { ErrorCode } from "#/lib/errors";
 import type { ModelChoice } from "#/lib/schemas/ai-provider";
-import type { Reader } from "#/lib/schemas/chat";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { WorkspaceActionCtx } from "../context";
@@ -34,9 +33,9 @@ export const agentOptions = { agentLoopStrategy: maxIterations(20) };
 /** Leaves room for the answer. */
 const SHARE_OF_CONTEXT = 0.75;
 
-/** Tells the AI who wrote what. Only for the call: nothing of it is saved. */
-const withAuthors = defineChatMiddleware({
-	name: "soffritto/authors",
+/** Tells the AI who wrote what, and when. Only for the call: nothing of it is saved. */
+const withSenders = defineChatMiddleware({
+	name: "soffritto/senders",
 	onConfig: (_ctx, { messages, providerMessages = messages }) => ({
 		providerMessages: providerMessages.map((message) =>
 			message.role === "user" &&
@@ -45,7 +44,7 @@ const withAuthors = defineChatMiddleware({
 				? {
 						// Without the name, a second pass leaves the message alone.
 						...omit(message, ["name"]),
-						content: `${message.name}: ${message.content}`,
+						content: `${message.name}\n${message.content}`,
 					}
 				: message,
 		),
@@ -91,9 +90,9 @@ type ClaimedRun = {
 /** Writes the answer that `sendMessage` has left open. Goes on after the page is closed. */
 export async function answerChat(
 	ctx: WorkspaceActionCtx,
-	{ runId, ...reader }: Reader & { runId: Id<"chatRuns"> },
+	{ runId }: { runId: Id<"chatRuns"> },
 ) {
-	const { user, workspace } = ctx;
+	const { workspace } = ctx;
 	const ids = { workspaceId: workspace._id, runId };
 	const run: ClaimedRun | null = await ctx.runMutation(
 		internal.chatRuns.claim,
@@ -120,8 +119,6 @@ export async function answerChat(
 					contextBlock({
 						workspace: workspace.name,
 						members: run.members,
-						asker: user.username,
-						reader,
 					}),
 				],
 				middleware: [
@@ -138,7 +135,7 @@ export async function answerChat(
 								),
 							]
 						: []),
-					withAuthors,
+					withSenders,
 				],
 			}),
 			abortController,

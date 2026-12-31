@@ -15,7 +15,7 @@ const answer = api.chatAnswers.write;
 const { get, messages, send } = api.chats;
 const { pieces, stop } = api.chatRuns;
 
-const reader = { language: "en", timeZone: "Europe/Zurich" };
+const timeZone = "Europe/Zurich";
 const firstPage = { paginationOpts: { numItems: 50, cursor: null } };
 
 afterEach(() => {
@@ -30,8 +30,14 @@ async function seedChat(contextWindow?: number) {
 
 	/** Sends a message as someone, and waits for its answer. */
 	async function ask(text: string, chatId?: Id<"chats">, who = member) {
-		const sent = await who.mutation(send, { workspaceId, chatId, text, model });
-		await who.action(answer, { workspaceId, runId: sent.runId, ...reader });
+		const sent = await who.mutation(send, {
+			workspaceId,
+			chatId,
+			text,
+			model,
+			timeZone,
+		});
+		await who.action(answer, { workspaceId, runId: sent.runId });
 		return sent.chatId;
 	}
 	const open = (chatId: Id<"chats">) =>
@@ -74,21 +80,25 @@ test("a message gets an answer, and the chat a title", async () => {
 	expect(reply.author).toBeUndefined();
 
 	const [{ messages: sent }] = calls;
-	expect(sent.at(-1)?.content).toBe("milo: What can I do with rice?");
+	expect(sent.at(-1)?.content).toMatch(
+		/^\[milo, \w+, .+ at \d\d:\d\d\]\nWhat can I do with rice\?$/,
+	);
 	const known = sent.map(({ content }) => content).join("\n");
 	expect(known).toContain("Workspace: Our Kitchen");
 	expect(known).toContain("Members: olga, milo");
 });
 
-test("several people write in one chat, and the AI knows who", async () => {
+test("the AI knows who wrote each message, and when it was there", async () => {
+	vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T16:05:40Z") });
 	const { ask, owner, read } = await seedChat();
 	const calls = serveAi(["Hello."], ["A title"], ["Noted."]);
 	const chatId = await ask("I like dill");
+	vi.setSystemTime(new Date("2026-12-31T23:30:00Z"));
 	await ask("I don't", chatId, owner);
 	expect(calls[2].messages.slice(-3).map(({ content }) => content)).toEqual([
-		"milo: I like dill",
+		"[milo, Thursday, December 31, 2026 at 17:05]\nI like dill",
 		"Hello.",
-		"olga: I don't",
+		"[olga, Friday, January 1, 2027 at 00:30]\nI don't",
 	]);
 	const names = (await read(chatId)).map(({ author }) => author?.username);
 	expect(names).toEqual(["milo", undefined, "olga", undefined]);
@@ -102,8 +112,9 @@ test("a running answer can be watched and stopped by others, and keeps its text"
 		workspaceId,
 		text: "Tell me a lot",
 		model,
+		timeZone,
 	});
-	const writing = member.action(answer, { workspaceId, runId, ...reader });
+	const writing = member.action(answer, { workspaceId, runId });
 
 	const watched = () => owner.query(pieces, { workspaceId, runId, after: 0 });
 	await vi.waitFor(async () => {
@@ -115,7 +126,13 @@ test("a running answer can be watched and stopped by others, and keeps its text"
 		]);
 	});
 	await expect(
-		owner.mutation(send, { workspaceId, chatId, text: "Me too", model }),
+		owner.mutation(send, {
+			workspaceId,
+			chatId,
+			text: "Me too",
+			model,
+			timeZone,
+		}),
 	).rejects.toThrow("chat_answer_running");
 
 	await owner.mutation(stop, { workspaceId, runId });
@@ -143,11 +160,16 @@ test.each([
 
 	// The same question again, without asking it twice.
 	serveAi(["Hi!"]);
-	const { runId } = await member.mutation(send, { workspaceId, chatId, model });
-	await member.action(answer, { workspaceId, runId, ...reader });
+	const { runId } = await member.mutation(send, {
+		workspaceId,
+		chatId,
+		model,
+		timeZone,
+	});
+	await member.action(answer, { workspaceId, runId });
 	expect(await textsOf(chatId)).toEqual(["Hello?", "Hi!"]);
 	await expect(
-		member.mutation(send, { workspaceId, chatId, model }),
+		member.mutation(send, { workspaceId, chatId, model, timeZone }),
 	).rejects.toThrow("chat_not_found");
 });
 
@@ -158,6 +180,7 @@ test("an answer that nobody writes is marked as interrupted", async () => {
 		workspaceId,
 		text: "Hello?",
 		model,
+		timeZone,
 	});
 	vi.advanceTimersByTime(31_000);
 	await finishJob(t);
@@ -165,7 +188,7 @@ test("an answer that nobody writes is marked as interrupted", async () => {
 	expect(await textsOf(chatId)).toEqual(["Hello?"]);
 	// Its action comes too late.
 	const calls = serveAi();
-	await member.action(answer, { workspaceId, runId, ...reader });
+	await member.action(answer, { workspaceId, runId });
 	expect(calls).toEqual([]);
 });
 
@@ -179,7 +202,7 @@ test("a long chat is shortened for the AI, but not for people", async () => {
 	const sent = calls[calls.length - 1].messages.map(({ content }) => content);
 	expect(sent.join("\n")).toContain("They like garlic.");
 	expect(sent.join("\n")).not.toContain(long);
-	expect(sent.at(-1)).toBe("milo: And now?");
+	expect(sent.at(-1)).toMatch(/^\[milo, .+\]\nAnd now\?$/);
 	expect(await textsOf(chatId)).toEqual([
 		long.trim(),
 		"One.",
@@ -208,6 +231,7 @@ runPersistenceConformance(
 				workspaceId,
 				text: "-",
 				model,
+				timeZone,
 			});
 			const persistence = convexPersistence(
 				{

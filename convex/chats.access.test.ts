@@ -7,13 +7,18 @@ const { get, list, messages, send } = api.chats;
 const { pieces, stop } = api.chatRuns;
 
 const firstPage = { paginationOpts: { numItems: 10, cursor: null } };
-const reader = { language: "en", timeZone: "UTC" };
+const timeZone = "UTC";
 
 async function seedOpenChat() {
 	const t = setupConvex();
 	const seed = await seedAi(t);
 	const { member, workspaceId, model } = seed;
-	const ids = await member.mutation(send, { workspaceId, text: "Hi", model });
+	const ids = await member.mutation(send, {
+		workspaceId,
+		text: "Hi",
+		model,
+		timeZone,
+	});
 	return { t, ...seed, ...ids };
 }
 
@@ -30,10 +35,16 @@ test("outsiders can't read, write, watch or stop", async () => {
 		outsider.query(get, { workspaceId, chatId }),
 		outsider.query(messages, { workspaceId, chatId, ...firstPage }),
 		outsider.query(pieces, { workspaceId, runId, after: 0 }),
-		outsider.query(api.aiProviders.offered, { workspaceId, task: "chat" }),
-		outsider.mutation(send, { workspaceId, chatId, text: "Hi", model }),
+		outsider.query(api.aiProviders.offered, { workspaceId, feature: "chat" }),
+		outsider.mutation(send, {
+			workspaceId,
+			chatId,
+			text: "Hi",
+			model,
+			timeZone,
+		}),
 		outsider.mutation(stop, { workspaceId, runId }),
-		outsider.action(answer, { workspaceId, runId, ...reader }),
+		outsider.action(answer, { workspaceId, runId }),
 	];
 	await Promise.all(
 		refused.map((call) => expect(call).rejects.toThrow("workspace_not_found")),
@@ -50,23 +61,23 @@ test("a chat of another workspace doesn't exist, even for its members", async ()
 		nora.query(messages, { workspaceId, chatId, ...firstPage }),
 		nora.query(pieces, { workspaceId, runId, after: 0 }),
 		nora.mutation(stop, { workspaceId, runId }),
-		nora.action(answer, { workspaceId, runId, ...reader }),
+		nora.action(answer, { workspaceId, runId }),
 	];
 	await Promise.all(
 		refused.map((call) => expect(call).rejects.toThrow("chat_not_found")),
 	);
 	// Nor can it use the key of another workspace.
 	await expect(
-		nora.mutation(send, { workspaceId, text: "Hi", model }),
-	).rejects.toThrow("ai_provider_not_found");
+		nora.mutation(send, { workspaceId, text: "Hi", model, timeZone }),
+	).rejects.toThrow("ai_model_not_found");
 });
 
 test("only whoever asked can have the answer written", async () => {
 	const { owner, workspaceId, runId } = await seedOpenChat();
 	const calls = serveAi();
-	await expect(
-		owner.action(answer, { workspaceId, runId, ...reader }),
-	).rejects.toThrow("not_allowed");
+	await expect(owner.action(answer, { workspaceId, runId })).rejects.toThrow(
+		"not_allowed",
+	);
 	expect(calls).toEqual([]);
 });
 
@@ -74,14 +85,15 @@ test("only the models for chats can be picked", async () => {
 	const { member, workspaceId, model } = await seedOpenChat();
 	const offered = await member.query(api.aiProviders.offered, {
 		workspaceId,
-		task: "chat",
+		feature: "chat",
 	});
-	expect(offered).toEqual([{ ...model, provider: "Mine", isDefault: true }]);
+	expect(offered).toEqual([{ ...model, provider: "Mine" }]);
 	await expect(
 		member.mutation(send, {
 			workspaceId,
 			text: "Hi",
 			model: { ...model, model: "other" },
+			timeZone,
 		}),
 	).rejects.toThrow("ai_model_not_found");
 });
