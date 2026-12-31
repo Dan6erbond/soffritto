@@ -1,9 +1,9 @@
+import { AuthorSections } from "#/components/authors";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { FoodNutrition } from "#/components/foods/food-nutrition";
 import { FoodWeights } from "#/components/foods/food-weights";
 import { Section } from "#/components/section";
 import { ValueList } from "#/components/value-list";
-import { useFormatDate } from "#/hooks/use-format-date";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import { foodSourceIcons, foodSourceLabels } from "#/lib/food-sources";
 import { languageName } from "#/lib/language-name";
@@ -13,8 +13,6 @@ import { m } from "#/paraglide/messages";
 
 /** Every value of a food, with its names in all languages. */
 export function FoodDetails({ food }: { food: Food }) {
-	const formatDate = useFormatDate();
-
 	return (
 		<div className="flex flex-col gap-5">
 			<Section title={m.field_name()}>
@@ -47,9 +45,7 @@ export function FoodDetails({ food }: { food: Food }) {
 					value={food.source}
 				/>
 			</Section>
-			<Section title={m.food_updated()}>
-				<p>{formatDate(food.updatedAt)}</p>
-			</Section>
+			<AuthorSections record={food} />
 		</div>
 	);
 }

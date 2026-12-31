@@ -1,3 +1,4 @@
+import { AuthorSections } from "#/components/authors";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
 import { ExternalLink } from "#/components/external-link";
@@ -82,6 +83,7 @@ export function IngredientView({
 					<RichText text={notes.value} lang={notes.language} />
 				</Section>
 			)}
+			<AuthorSections record={ingredient} />
 		</div>
 	);
 }

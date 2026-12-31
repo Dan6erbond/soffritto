@@ -405,5 +405,7 @@
 	"measure_region_metric": "Metric",
 	"measure_region_us": "US",
 	"measure_region_uk": "UK",
-	"measure_region_australia": "Australia"
+	"measure_region_australia": "Australia",
+	"record_created": "Created",
+	"record_updated": "Last changed"
 }

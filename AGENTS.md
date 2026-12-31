@@ -43,6 +43,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
 - Names of people come from `getUser` when a record is read. Never copy them into a record.
+- The view of a record ends with `AuthorSections`, which show who created and last changed it. Its schema takes in `authorsSchema`, and the query for its page adds the people with `withAuthors`. Elsewhere, such as in a history, one person with a time is an `AuthorLine`.
 - What people sort by hand is a `SortableList`. It hands over all items in their new order, which is saved as a whole.
 - Food categories always come from `useFoodCategories`, in the order of the workspace, never straight from the schema.
 - What people can do with a record is one list of actions, such as `useIngredientActions`, with label, icon and handler. `ActionButtons` shows them, and asks first if an action has a `confirm`.
@@ -50,7 +51,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Name a record with an `EntityBadge`, which links to it and shows a preview. A kind of record is one entry in `src/components/entities/entity-types.ts`, with two queries: `search` for pickers and mentions, and `preview` for the badge. Its drawer for a new record goes into the `CreateEntityContext` of the `$workspace` route.
 - A field that points to a record is an `EntityField` for its kind, such as `field.IngredientField`. Store only the id: names and previews are read when they're shown.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`.
-- Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`.
+- Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`. How long ago something happened is a `RelativeTime`.
 
 ## Schemas, saving and forms
 

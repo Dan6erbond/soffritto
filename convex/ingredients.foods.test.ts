@@ -105,7 +105,7 @@ test("picking a food copies it once, with everything it has", async () => {
 	const { _id, source, ...fields } = lemon;
 	const ids = await Promise.all([pick(_id), pick(_id)]);
 	expect(ids[0]).toBe(ids[1]);
-	expect(await open(ids[0])).toEqual({
+	expect(await open(ids[0])).toMatchObject({
 		...fields,
 		_id: ids[0],
 		foodIds: { [source]: _id },

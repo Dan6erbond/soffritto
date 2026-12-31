@@ -34,6 +34,7 @@ async function addIngredient(
 
 test("adds an ingredient in two languages, and changes only what was edited", async ({
 	page,
+	user,
 	workspace,
 }) => {
 	const name = await openForm(page, workspace);
@@ -60,6 +61,11 @@ test("adds an ingredient in two languages, and changes only what was edited", as
 	await page.reload();
 	await expect(drawer.getByRole("strong")).toHaveText("dry");
 	await expect(page).toHaveTitle(/^Garlic · Ingredients · /);
+	await expect(drawer.getByText(user.username)).toHaveCount(2);
+	await drawer.getByRole("button", { name: "now" }).first().hover();
+	const { format } = new Intl.DateTimeFormat("en", { dateStyle: "full" });
+	await expect(page.getByText(format())).toBeVisible();
+	await page.mouse.move(0, 0);
 
 	await drawer.getByRole("link", { name: "Edit" }).click();
 	const notes = page.getByRole("textbox", { name: "Notes" });

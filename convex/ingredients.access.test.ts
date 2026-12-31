@@ -51,6 +51,14 @@ test("every member adds and changes ingredients", async () => {
 		name: { de: "Lauch" },
 		aliases: leek.aliases,
 		category: "produce",
+		created: {
+			by: { id: expect.any(String), username: "milo" },
+			at: expect.any(Number),
+		},
+		updated: {
+			by: { id: expect.any(String), username: "olga" },
+			at: expect.any(Number),
+		},
 	});
 });
 
