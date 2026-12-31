@@ -30,6 +30,8 @@ export const errorCodeSchema = z.enum([
 	"ai_answer_interrupted",
 	"chat_not_found",
 	"chat_answer_running",
+	"changed_since",
+	"still_used",
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 

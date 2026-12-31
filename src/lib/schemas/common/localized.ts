@@ -18,11 +18,13 @@ export function everyLanguage<Value extends z.ZodType>(value: Value) {
 	);
 }
 
+/** For the AI, as a part of the description of each localized field. */
+export const perLanguage =
+	"One value per language. Send every language, a missing one is removed.";
+
 /** What we store: any content once per language, with at least one language. */
 export function localized<Value extends z.ZodType>(value: Value) {
-	return atLeastOne(everyLanguage(value.optional())).describe(
-		"One value per language. Send every language, a missing one is removed.",
-	);
+	return atLeastOne(everyLanguage(value.optional())).describe(perLanguage);
 }
 
 /**

@@ -2,6 +2,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { zodOutputToConvex } from "convex-helpers/server/zod4";
 import { aiProviderSchema } from "#/lib/schemas/ai-provider";
 import {
+	chatActionSchema,
 	chatMessageSchema,
 	chatMetadataSchema,
 	chatPieceSchema,
@@ -35,6 +36,10 @@ export default defineSchema({
 	chatPieces: defineTable(zodOutputToConvex(chatPieceSchema)).index(
 		"by_runId_and_number",
 		["runId", "number"],
+	),
+	chatActions: defineTable(zodOutputToConvex(chatActionSchema)).index(
+		"by_runId_and_toolCallId",
+		["runId", "toolCallId"],
 	),
 	chatMetadata: defineTable(zodOutputToConvex(chatMetadataSchema)).index(
 		"by_chatId_and_namespace_and_key",
@@ -83,6 +88,7 @@ export default defineSchema({
 			"archivedAt",
 			"sortName.de",
 		])
+		.index("by_partOf", ["partOf.ingredientId"])
 		// One per source of `foodSourceSchema`.
 		.index("by_workspaceId_and_foodIds_tandoor", [
 			"workspaceId",

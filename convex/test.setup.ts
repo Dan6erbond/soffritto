@@ -74,15 +74,19 @@ export async function finishJob(t: TestConvex) {
 	await t.finishInProgressScheduledFunctions();
 }
 
-/** One answer of the AI: its words, or the status of a provider that refuses. */
-type Scripted = string[] | number;
+/** One answer of the AI: its words, its tool calls, or the status of a refusal. */
+type ScriptedCall = { tool: string; args: object };
+type Scripted = string[] | ScriptedCall[] | number;
 
 /**
  * Stands in for an AI provider that writes these answers, one per call. A word that is
  * "…" stops there until the call is cancelled. Returns what the AI was sent.
  */
 export function serveAi(...answers: Scripted[]) {
-	const calls: { messages: { role: string; content: string }[] }[] = [];
+	const calls: {
+		messages: { role: string; content: string }[];
+		tools?: { function: { name: string; parameters: unknown } }[];
+	}[] = [];
 	vi.stubGlobal(
 		"fetch",
 		async (url: string | URL | Request, init?: RequestInit) => {
@@ -103,7 +107,7 @@ export function serveAi(...answers: Scripted[]) {
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-function eventsOf(words: string[], signal: AbortSignal) {
+function eventsOf(answer: string[] | ScriptedCall[], signal: AbortSignal) {
 	const encoder = new TextEncoder();
 	const event = (data: unknown) =>
 		encoder.encode(`data: ${JSON.stringify(data)}\n\n`);
@@ -116,7 +120,15 @@ function eventsOf(words: string[], signal: AbortSignal) {
 		});
 	return new ReadableStream({
 		async start(stream) {
-			for (const content of words) {
+			for (const [index, content] of answer.entries()) {
+				if (typeof content !== "string") {
+					const { tool, args } = content;
+					const call = { name: tool, arguments: JSON.stringify(args) };
+					const id = `call_${crypto.randomUUID()}`;
+					const tool_calls = [{ index, id, type: "function", function: call }];
+					stream.enqueue(choice({ role: "assistant", tool_calls }));
+					continue;
+				}
 				if (content === "…") {
 					while (!signal.aborted) await sleep(10);
 					stream.error(signal.reason);
@@ -124,7 +136,8 @@ function eventsOf(words: string[], signal: AbortSignal) {
 				}
 				stream.enqueue(choice({ role: "assistant", content }));
 			}
-			stream.enqueue(choice({}, "stop"));
+			const isCalling = answer.some((part) => typeof part !== "string");
+			stream.enqueue(choice({}, isCalling ? "tool_calls" : "stop"));
 			stream.enqueue(
 				event({
 					id: "1",
@@ -158,7 +171,7 @@ export async function seedAi(t: TestConvex, contextWindow = 100_000) {
 			apiKey: "sk-only-for-tests-7890",
 		},
 		models: [
-			{ id: "small", kind: "text", contextWindow, abilities: [] },
+			{ id: "small", kind: "text", contextWindow, abilities: ["tools"] },
 			{ id: "other", kind: "text", contextWindow, abilities: [] },
 		],
 	});

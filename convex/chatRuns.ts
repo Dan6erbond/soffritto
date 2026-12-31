@@ -52,6 +52,7 @@ export const claim = internalWorkspaceMutation({
 		.extend({
 			model: modelChoiceSchema,
 			contextWindow: z.number().optional(),
+			canUseTools: z.boolean(),
 			needsTitle: z.boolean(),
 			members: z.string().array(),
 		})

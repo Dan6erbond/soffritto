@@ -21,11 +21,14 @@ import type { Id } from "../../_generated/dataModel";
 import type { WorkspaceActionCtx } from "../context";
 import { adapterFor } from "./adapters";
 import { contextBlock } from "./context";
+import { serverTool } from "./convex_tool";
 import { codeOfFailure } from "./failures";
 import { convexPersistence } from "./persistence";
 import { chatPrompt } from "./prompts/chat";
 import { titlePrompt } from "./prompts/title";
+import { toolsPrompt, withoutToolsPrompt } from "./prompts/tools";
 import { saveStream } from "./stream";
+import { chatTools } from "./tools";
 
 /** What every call that may use tools has in common. */
 export const agentOptions = { agentLoopStrategy: maxIterations(20) };
@@ -83,6 +86,7 @@ type ClaimedRun = {
 	chatId: Id<"chats">;
 	model: ModelChoice;
 	contextWindow?: number;
+	canUseTools: boolean;
 	needsTitle: boolean;
 	members: string[];
 };
@@ -114,8 +118,12 @@ export async function answerChat(
 				threadId: run.chatId,
 				runId,
 				abortController,
+				tools: run.canUseTools
+					? chatTools.map((tool) => serverTool(ctx, runId, tool))
+					: [],
 				systemPrompts: [
 					chatPrompt,
+					run.canUseTools ? toolsPrompt : withoutToolsPrompt,
 					contextBlock({
 						workspace: workspace.name,
 						members: run.members,

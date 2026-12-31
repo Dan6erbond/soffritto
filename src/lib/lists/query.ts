@@ -54,14 +54,25 @@ export function listArgsOf<TData, TColumns>(
 	);
 
 	return z.object({
-		search: z.string().max(enableGlobalFilter ? MAX_SEARCH_LENGTH : 0),
+		search: z
+			.string()
+			.max(enableGlobalFilter ? MAX_SEARCH_LENGTH : 0)
+			.describe(
+				"Words that a record has to contain. The best match comes first.",
+			),
 		filters: z
 			.array(
 				z
 					.object({
-						id: z.enum(filterableIds as FilterableColumnId<TColumns>[]),
-						operator: z.enum(typedKeys(FILTER_OPERATORS)),
-						value: z.union([z.string(), z.array(z.string())]),
+						id: z
+							.enum(filterableIds as FilterableColumnId<TColumns>[])
+							.describe("What to compare"),
+						operator: z
+							.enum(typedKeys(FILTER_OPERATORS))
+							.describe("How to compare"),
+						value: z
+							.union([z.string(), z.array(z.string())])
+							.describe("A list for inArray and notInArray, else a text"),
 					})
 					.refine(({ id, operator, value }) => {
 						const variant = filterVariants[id];
@@ -80,11 +91,17 @@ export function listArgsOf<TData, TColumns>(
 					}),
 			)
 			.max(20),
-		joinOperator: z.enum(JOIN_OPERATORS),
-		sort: z.object({
-			id: z.enum(sortableIds as SortableColumnId<TColumns>[]),
-			desc: z.boolean(),
-		}),
+		joinOperator: z
+			.enum(JOIN_OPERATORS)
+			.describe("Whether all conditions have to be true, or any"),
+		sort: z
+			.object({
+				id: z
+					.enum(sortableIds as SortableColumnId<TColumns>[])
+					.describe("What to sort by"),
+				desc: z.boolean().describe("Whether the last or highest comes first"),
+			})
+			.describe("Not used with a search"),
 		paginationOpts: paginationOptsSchema,
 	});
 }

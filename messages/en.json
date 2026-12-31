@@ -461,6 +461,8 @@
 	"error_ai_answer_interrupted": "The answer broke off.",
 	"error_chat_not_found": "This chat doesn't exist.",
 	"error_chat_answer_running": "The last answer isn't finished yet.",
+	"error_changed_since": "Someone has changed this since, so it stays as it is.",
+	"error_still_used": "Something else uses this now, so it can't be removed.",
 	"chat_title": "Chat",
 	"chat_new": "New chat",
 	"chat_recent": "Recent chats",

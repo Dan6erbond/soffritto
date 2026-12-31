@@ -15,16 +15,19 @@ import { richTextCodec, richTextSchema } from "./rich-text";
 
 /** The ingredient that this one comes from, as lemon juice comes from a lemon. */
 export const partOfSchema = z.strictObject({
-	ingredientId: idField("ingredients"),
+	ingredientId: idField("ingredients", "The _id of the whole"),
 	/** How much of it one whole gives. */
 	gramsPerWhole: z
 		.number()
 		.positive(validationKey("number_invalid"))
-		.optional(),
+		.optional()
+		.describe("How many grams of this one whole gives"),
 });
 
 const ingredientFieldsSchema = foodFieldsSchema.extend({
-	partOf: partOfSchema.optional(),
+	partOf: partOfSchema
+		.optional()
+		.describe("What it comes from, as lemon juice comes from a lemon"),
 	notes: localized(richTextSchema).optional(),
 });
 
@@ -92,6 +95,19 @@ export const findIngredientSchema = z.object({
 	names: z.array(z.string().max(100)).max(languageSchema.options.length),
 	/** The one that is being edited. */
 	except: idField("ingredients").optional(),
+});
+
+/** Many names at once, such as those of a whole recipe. */
+export const findIngredientsSchema = z.object({
+	names: z
+		.array(z.string().trim().min(1).max(100))
+		.min(1)
+		.max(50)
+		.describe("Every name to look for, in the language of the text"),
+});
+export const foundIngredientsSchema = z.object({
+	name: z.string(),
+	matches: ingredientNameSchema.array(),
 });
 
 export const ingredientFormSchema = foodFormSchema.extend({

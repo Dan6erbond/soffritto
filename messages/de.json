@@ -461,6 +461,8 @@
 	"error_ai_answer_interrupted": "Die Antwort ist abgebrochen.",
 	"error_chat_not_found": "Diesen Chat gibt es nicht.",
 	"error_chat_answer_running": "Die letzte Antwort ist noch nicht fertig.",
+	"error_changed_since": "Jemand hat das inzwischen geändert, darum bleibt es, wie es ist.",
+	"error_still_used": "Etwas anderes verwendet das inzwischen, darum kann es nicht entfernt werden.",
 	"chat_title": "Chat",
 	"chat_new": "Neuer Chat",
 	"chat_recent": "Letzte Chats",

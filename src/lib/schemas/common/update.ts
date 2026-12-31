@@ -24,10 +24,12 @@ function updateField(field: z.ZodType): z.ZodType {
 		return (field.unwrap() as z.ZodType).optional();
 	}
 	if (field instanceof z.ZodOptional) {
-		return (field.unwrap() as z.ZodType)
+		const clearable = (field.unwrap() as z.ZodType)
 			.nullable()
 			.transform((value) => value ?? undefined)
 			.optional();
+		const { description } = field;
+		return description ? clearable.describe(description) : clearable;
 	}
 	return field.optional();
 }

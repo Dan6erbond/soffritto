@@ -95,6 +95,7 @@ export async function claimRun(
 		chatId: chat._id,
 		model: run.model,
 		contextWindow: model?.contextWindow,
+		canUseTools: !!model?.abilities.includes("tools"),
 		needsTitle: await isFirstRun(ctx, chat),
 		members: (await listMembers(ctx, workspace)).map(
 			({ username }) => username,

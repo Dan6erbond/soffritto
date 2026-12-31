@@ -4,6 +4,7 @@ import { modelChoiceSchema } from "./ai-provider";
 import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { validationKey } from "./common/validation";
+import { entityKindSchema } from "./entity";
 import { publicUserSchema } from "./user";
 
 export const CHAT_TITLE_LENGTH = 80;
@@ -71,6 +72,46 @@ export const chatMetadataSchema = auditableSchema.extend({
 	key: z.string(),
 	value: z.string(),
 });
+
+/** What a tool did to a record. */
+export const chatActionTypeSchema = z.enum([
+	"created",
+	"changed",
+	"archived",
+	"restored",
+]);
+export type ChatActionType = z.infer<typeof chatActionTypeSchema>;
+
+/** A record that a tool changed, with what it takes to undo that. */
+export const chatActionSchema = auditableSchema.extend({
+	runId: idField("chatRuns"),
+	toolCallId: z.string(),
+	table: z.string(),
+	recordId: z.string(),
+	type: chatActionTypeSchema,
+	/** The names of the fields that changed. */
+	fields: z.string().array(),
+	/** The record as it was, as JSON. Missing if the tool created it. */
+	before: z.string().optional(),
+	/** The `updatedAt` that the change gave the record, to notice later ones. */
+	changedAt: z.number(),
+	undoneAt: z.number().optional(),
+});
+
+export const toolCallSchema = chatActionSchema.pick({
+	runId: true,
+	toolCallId: true,
+});
+
+/** What the chat shows of a change. */
+export const listedActionSchema = chatActionSchema
+	.pick({ type: true, fields: true, undoneAt: true })
+	.extend({
+		_id: idField("chatActions"),
+		kind: entityKindSchema,
+		recordId: z.string(),
+	});
+export type ListedAction = z.infer<typeof listedActionSchema>;
 
 export const chatIdSchema = z.object({ chatId: idField("chats") });
 export const chatRunIdSchema = z.object({ runId: idField("chatRuns") });
