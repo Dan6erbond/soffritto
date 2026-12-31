@@ -1,5 +1,6 @@
 import { MappedIcon } from "#/components/choices/mapped-icon";
 import { ExternalLink } from "#/components/external-link";
+import { JobProgress } from "#/components/jobs/job-progress";
 import { Button } from "#/components/ui/button";
 import {
 	Item,
@@ -15,11 +16,13 @@ import { Spinner } from "#/components/ui/spinner";
 import { useFoodSources } from "#/hooks/use-food-sources";
 import { useFormatDate } from "#/hooks/use-format-date";
 import { useSave } from "#/hooks/use-save";
-import { foodImportState } from "#/lib/food-imports";
 import { foodSourceIcons, foodSources } from "#/lib/food-sources";
-import type { FoodSourceStatus } from "#/lib/schemas/food-data";
+import { jobLabels } from "#/lib/job-labels";
+import { jobState } from "#/lib/jobs";
+import type { FoodSourceStatus } from "#/lib/schemas/food-source-status";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
+import { SourceLicences } from "./source-licences";
 
 /** The databases that foods come from, each with its import. */
 export function FoodSourceList() {
@@ -34,8 +37,8 @@ export function FoodSourceList() {
 
 function SourceItem({ status }: { status: FoodSourceStatus }) {
 	const { source, latest, latestFinished } = status;
-	const { name, link, licences } = foodSources[source];
-	const isRunning = latest !== null && foodImportState(latest) === "running";
+	const { name, link } = foodSources[source];
+	const isRunning = latest !== null && jobState(latest) === "running";
 	const start = useSave(api.foodImports.start, {
 		saved: m.food_import_started,
 	});
@@ -63,22 +66,12 @@ function SourceItem({ status }: { status: FoodSourceStatus }) {
 					{latestFinished ? m.food_import_update() : m.food_import()}
 				</Button>
 			</ItemActions>
-			<ItemFooter className="flex-wrap justify-start gap-x-3 text-xs text-muted-foreground">
-				{licences.map((licence) => (
-					<span key={licence.covers}>
-						{licenceLabels[licence.covers]()}{" "}
-						<ExternalLink href={licence.link}>{licence.name}</ExternalLink>
-					</span>
-				))}
+			<ItemFooter>
+				<SourceLicences source={source} />
 			</ItemFooter>
 		</Item>
 	);
 }
-
-const licenceLabels = {
-	database: m.licence_database,
-	contents: m.licence_contents,
-};
 
 /** Announced to screen readers when it changes. */
 function ImportStatus({ status }: { status: FoodSourceStatus }) {
@@ -86,16 +79,23 @@ function ImportStatus({ status }: { status: FoodSourceStatus }) {
 	const { latest, latestFinished } = status;
 	if (!latest) return <output>{m.food_import_none()}</output>;
 
-	const state = foodImportState(latest);
+	const state = jobState(latest);
 	return (
 		<output className="flex flex-col">
-			{state === "running" && m.food_import_running({ count: latest.total })}
+			{state === "running" && (
+				<JobProgress job={latest} label={jobLabels.importFoods.running()} />
+			)}
 			{state === "failed" && (
 				<span className="text-destructive">{m.food_import_failed()}</span>
 			)}
-			{state === "finished" && m.food_import_result(latest)}
+			{state === "finished" &&
+				m.food_import_result({
+					total: latest.done,
+					added: latest.changes?.added ?? 0,
+					updated: latest.changes?.updated ?? 0,
+				})}
 			{state !== "finished" && latestFinished && (
-				<span>{m.food_count({ count: latestFinished.total })}</span>
+				<span>{m.food_count({ count: latestFinished.done })}</span>
 			)}
 			{latestFinished?.finishedAt && (
 				<span>
