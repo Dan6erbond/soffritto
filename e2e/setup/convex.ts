@@ -9,6 +9,9 @@ import { run } from "./run";
 const image =
 	"ghcr.io/convex/convex-backend@sha256:3556a7d15dfd037b0c82c2dba3f4d7103eb800a1d11de4112a5460f336f8a06b";
 
+/** What this machine is called inside the container. */
+export const hostName = "host.docker.internal";
+
 /** Starts an empty Convex in a container, on free ports. */
 export async function startConvex() {
 	const container = await new GenericContainer(image)
@@ -22,6 +25,8 @@ export async function startConvex() {
 			DISABLE_BEACON: "true",
 		})
 		.withExposedPorts(3210, 3211)
+		// So that functions can call a server that runs next to the tests.
+		.withExtraHosts([{ host: hostName, ipAddress: "host-gateway" }])
 		.withWaitStrategy(Wait.forHttp("/version", 3210))
 		.start();
 

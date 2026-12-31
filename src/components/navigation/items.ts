@@ -7,6 +7,7 @@ import {
 	Users,
 } from "lucide-react";
 import {
+	adminFoodsLink,
 	adminLink,
 	ingredientsLink,
 	usersLink,
@@ -52,6 +53,12 @@ export const adminItems: NavigationItem[] = [
 		link: adminLink,
 		inBottomBar: true,
 		exact: true,
+	},
+	{
+		label: m.foods_title,
+		icon: Carrot,
+		link: adminFoodsLink,
+		inBottomBar: true,
 	},
 	{ label: m.users_title, icon: Users, link: usersLink, inBottomBar: true },
 ];

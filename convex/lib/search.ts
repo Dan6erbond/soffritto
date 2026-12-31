@@ -70,5 +70,6 @@ export function createSearch<Model extends GenericDataModel>(
 
 /** Every table that people can search, with its functions from `src/lib/`. */
 export const { tables, triggers, rebuildSearchText } = createSearch<DataModel>({
+	foods: { searchText: foodSearchText, sortName: foodSortName },
 	ingredients: { searchText: foodSearchText, sortName: foodSortName },
 });

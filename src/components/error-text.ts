@@ -16,6 +16,7 @@ export const errorTexts: Record<ErrorCode, () => string> = {
 	invite_used: m.error_invite_used,
 	invite_revoked: m.error_invite_revoked,
 	invite_expired: m.error_invite_expired,
+	food_import_running: m.error_food_import_running,
 };
 
 /** Turns an error from Convex into text. */

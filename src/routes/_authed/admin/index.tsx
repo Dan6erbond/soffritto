@@ -2,25 +2,36 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LinkCard, StretchedLink } from "#/components/lists/stretched-link";
 import { Page } from "#/components/page";
 import { CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
-import { usersLink } from "#/lib/links";
+import { adminFoodsLink, usersLink } from "#/lib/links";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/_authed/admin/")({
 	component: Admin,
 });
 
+const places = [
+	{
+		link: adminFoodsLink,
+		title: m.foods_title,
+		hint: m.foods_hint,
+	},
+	{ link: usersLink, title: m.users_title, hint: m.users_hint },
+];
+
 function Admin() {
 	return (
 		<Page title={m.admin_title()}>
 			<p>{m.admin_text()}</p>
-			<LinkCard>
-				<CardHeader>
-					<CardTitle>
-						<StretchedLink {...usersLink}>{m.users_title()}</StretchedLink>
-					</CardTitle>
-					<CardDescription>{m.users_hint()}</CardDescription>
-				</CardHeader>
-			</LinkCard>
+			{places.map(({ link, title, hint }) => (
+				<LinkCard key={link.to}>
+					<CardHeader>
+						<CardTitle>
+							<StretchedLink {...link}>{title()}</StretchedLink>
+						</CardTitle>
+						<CardDescription>{hint()}</CardDescription>
+					</CardHeader>
+				</LinkCard>
+			))}
 		</Page>
 	);
 }

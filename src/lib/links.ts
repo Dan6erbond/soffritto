@@ -1,4 +1,5 @@
 import { linkOptions } from "@tanstack/react-router";
+import type { ListedFood } from "./schemas/food-data";
 import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
 import type { MemberWorkspace } from "./schemas/workspace";
@@ -28,6 +29,14 @@ export const inviteLink = ({ token }: Pick<ListedInvite, "token">) =>
 	linkOptions({ to: "/invite/$token", params: { token } });
 
 export const adminLink = linkOptions({ to: "/admin" });
+
+export const adminFoodsLink = linkOptions({ to: "/admin/foods" });
+
+export const adminFoodLink = ({ _id }: Pick<ListedFood, "_id">) =>
+	linkOptions({
+		to: "/admin/foods/$foodId",
+		params: { foodId: _id },
+	});
 
 export const usersLink = linkOptions({ to: "/admin/users" });
 

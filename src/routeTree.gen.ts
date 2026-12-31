@@ -22,6 +22,7 @@ import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/$work
 import { Route as AuthedWorkspaceIngredientsRouteImport } from './routes/_authed/$workspace/ingredients'
 import { Route as AuthedWorkspaceSettingsRouteImport } from './routes/_authed/$workspace/settings'
 import { Route as AuthedAdminIndexRouteImport } from './routes/_authed/admin/index'
+import { Route as AuthedAdminFoodsRouteImport } from './routes/_authed/admin/foods'
 import { Route as AuthedAdminUsersRouteImport } from './routes/_authed/admin/users'
 import { Route as AuthedWorkspacesNewRouteImport } from './routes/_authed/workspaces/new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -29,6 +30,7 @@ import { Route as AuthedWorkspaceIngredientsIdRouteImport } from './routes/_auth
 import { Route as AuthedWorkspaceIngredientsCreateRouteImport } from './routes/_authed/$workspace/ingredients/create'
 import { Route as AuthedWorkspaceSettingsIndexRouteImport } from './routes/_authed/$workspace/settings/index'
 import { Route as AuthedWorkspaceSettingsMembersRouteImport } from './routes/_authed/$workspace/settings/members'
+import { Route as AuthedAdminFoodsFoodIdRouteImport } from './routes/_authed/admin/foods/$foodId'
 import { Route as AuthedWorkspaceIngredientsIdIndexRouteImport } from './routes/_authed/$workspace/ingredients/$id/index'
 import { Route as AuthedWorkspaceIngredientsIdEditRouteImport } from './routes/_authed/$workspace/ingredients/$id/edit'
 import { Route as AuthedWorkspaceSettingsMembersInviteRouteImport } from './routes/_authed/$workspace/settings/members/invite'
@@ -97,6 +99,11 @@ const AuthedAdminIndexRoute = AuthedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedAdminRoute,
 } as any)
+const AuthedAdminFoodsRoute = AuthedAdminFoodsRouteImport.update({
+  id: '/foods',
+  path: '/foods',
+  getParentRoute: () => AuthedAdminRoute,
+} as any)
 const AuthedAdminUsersRoute = AuthedAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -136,6 +143,11 @@ const AuthedWorkspaceSettingsMembersRoute =
     path: '/members',
     getParentRoute: () => AuthedWorkspaceSettingsRoute,
   } as any)
+const AuthedAdminFoodsFoodIdRoute = AuthedAdminFoodsFoodIdRouteImport.update({
+  id: '/$foodId',
+  path: '/$foodId',
+  getParentRoute: () => AuthedAdminFoodsRoute,
+} as any)
 const AuthedWorkspaceIngredientsIdIndexRoute =
   AuthedWorkspaceIngredientsIdIndexRouteImport.update({
     id: '/',
@@ -165,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/$workspace/ingredients': typeof AuthedWorkspaceIngredientsRouteWithChildren
   '/$workspace/settings': typeof AuthedWorkspaceSettingsRouteWithChildren
+  '/admin/foods': typeof AuthedAdminFoodsRouteWithChildren
   '/admin/users': typeof AuthedAdminUsersRoute
   '/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -173,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/$workspace/ingredients/$id': typeof AuthedWorkspaceIngredientsIdRouteWithChildren
   '/$workspace/ingredients/create': typeof AuthedWorkspaceIngredientsCreateRoute
   '/$workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRouteWithChildren
+  '/admin/foods/$foodId': typeof AuthedAdminFoodsFoodIdRoute
   '/$workspace/settings/': typeof AuthedWorkspaceSettingsIndexRoute
   '/$workspace/ingredients/$id/edit': typeof AuthedWorkspaceIngredientsIdEditRoute
   '/$workspace/settings/members/invite': typeof AuthedWorkspaceSettingsMembersInviteRoute
@@ -185,6 +199,7 @@ export interface FileRoutesByTo {
   '/signup': typeof GuestSignupRoute
   '/invite/$token': typeof InviteTokenRoute
   '/$workspace/ingredients': typeof AuthedWorkspaceIngredientsRouteWithChildren
+  '/admin/foods': typeof AuthedAdminFoodsRouteWithChildren
   '/admin/users': typeof AuthedAdminUsersRoute
   '/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -192,6 +207,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthedAdminIndexRoute
   '/$workspace/ingredients/create': typeof AuthedWorkspaceIngredientsCreateRoute
   '/$workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRouteWithChildren
+  '/admin/foods/$foodId': typeof AuthedAdminFoodsFoodIdRoute
   '/$workspace/settings': typeof AuthedWorkspaceSettingsIndexRoute
   '/$workspace/ingredients/$id/edit': typeof AuthedWorkspaceIngredientsIdEditRoute
   '/$workspace/settings/members/invite': typeof AuthedWorkspaceSettingsMembersInviteRoute
@@ -210,6 +226,7 @@ export interface FileRoutesById {
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/$workspace/ingredients': typeof AuthedWorkspaceIngredientsRouteWithChildren
   '/_authed/$workspace/settings': typeof AuthedWorkspaceSettingsRouteWithChildren
+  '/_authed/admin/foods': typeof AuthedAdminFoodsRouteWithChildren
   '/_authed/admin/users': typeof AuthedAdminUsersRoute
   '/_authed/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -218,6 +235,7 @@ export interface FileRoutesById {
   '/_authed/$workspace/ingredients/$id': typeof AuthedWorkspaceIngredientsIdRouteWithChildren
   '/_authed/$workspace/ingredients/create': typeof AuthedWorkspaceIngredientsCreateRoute
   '/_authed/$workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRouteWithChildren
+  '/_authed/admin/foods/$foodId': typeof AuthedAdminFoodsFoodIdRoute
   '/_authed/$workspace/settings/': typeof AuthedWorkspaceSettingsIndexRoute
   '/_authed/$workspace/ingredients/$id/edit': typeof AuthedWorkspaceIngredientsIdEditRoute
   '/_authed/$workspace/settings/members/invite': typeof AuthedWorkspaceSettingsMembersInviteRoute
@@ -235,6 +253,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/$workspace/ingredients'
     | '/$workspace/settings'
+    | '/admin/foods'
     | '/admin/users'
     | '/workspaces/new'
     | '/api/auth/$'
@@ -243,6 +262,7 @@ export interface FileRouteTypes {
     | '/$workspace/ingredients/$id'
     | '/$workspace/ingredients/create'
     | '/$workspace/settings/members'
+    | '/admin/foods/$foodId'
     | '/$workspace/settings/'
     | '/$workspace/ingredients/$id/edit'
     | '/$workspace/settings/members/invite'
@@ -255,6 +275,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/invite/$token'
     | '/$workspace/ingredients'
+    | '/admin/foods'
     | '/admin/users'
     | '/workspaces/new'
     | '/api/auth/$'
@@ -262,6 +283,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/$workspace/ingredients/create'
     | '/$workspace/settings/members'
+    | '/admin/foods/$foodId'
     | '/$workspace/settings'
     | '/$workspace/ingredients/$id/edit'
     | '/$workspace/settings/members/invite'
@@ -279,6 +301,7 @@ export interface FileRouteTypes {
     | '/_authed/'
     | '/_authed/$workspace/ingredients'
     | '/_authed/$workspace/settings'
+    | '/_authed/admin/foods'
     | '/_authed/admin/users'
     | '/_authed/workspaces/new'
     | '/api/auth/$'
@@ -287,6 +310,7 @@ export interface FileRouteTypes {
     | '/_authed/$workspace/ingredients/$id'
     | '/_authed/$workspace/ingredients/create'
     | '/_authed/$workspace/settings/members'
+    | '/_authed/admin/foods/$foodId'
     | '/_authed/$workspace/settings/'
     | '/_authed/$workspace/ingredients/$id/edit'
     | '/_authed/$workspace/settings/members/invite'
@@ -394,6 +418,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAdminIndexRouteImport
       parentRoute: typeof AuthedAdminRoute
     }
+    '/_authed/admin/foods': {
+      id: '/_authed/admin/foods'
+      path: '/foods'
+      fullPath: '/admin/foods'
+      preLoaderRoute: typeof AuthedAdminFoodsRouteImport
+      parentRoute: typeof AuthedAdminRoute
+    }
     '/_authed/admin/users': {
       id: '/_authed/admin/users'
       path: '/users'
@@ -442,6 +473,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$workspace/settings/members'
       preLoaderRoute: typeof AuthedWorkspaceSettingsMembersRouteImport
       parentRoute: typeof AuthedWorkspaceSettingsRoute
+    }
+    '/_authed/admin/foods/$foodId': {
+      id: '/_authed/admin/foods/$foodId'
+      path: '/$foodId'
+      fullPath: '/admin/foods/$foodId'
+      preLoaderRoute: typeof AuthedAdminFoodsFoodIdRouteImport
+      parentRoute: typeof AuthedAdminFoodsRoute
     }
     '/_authed/$workspace/ingredients/$id/': {
       id: '/_authed/$workspace/ingredients/$id/'
@@ -551,12 +589,25 @@ const AuthedWorkspaceRouteWithChildren = AuthedWorkspaceRoute._addFileChildren(
   AuthedWorkspaceRouteChildren,
 )
 
+interface AuthedAdminFoodsRouteChildren {
+  AuthedAdminFoodsFoodIdRoute: typeof AuthedAdminFoodsFoodIdRoute
+}
+
+const AuthedAdminFoodsRouteChildren: AuthedAdminFoodsRouteChildren = {
+  AuthedAdminFoodsFoodIdRoute: AuthedAdminFoodsFoodIdRoute,
+}
+
+const AuthedAdminFoodsRouteWithChildren =
+  AuthedAdminFoodsRoute._addFileChildren(AuthedAdminFoodsRouteChildren)
+
 interface AuthedAdminRouteChildren {
+  AuthedAdminFoodsRoute: typeof AuthedAdminFoodsRouteWithChildren
   AuthedAdminUsersRoute: typeof AuthedAdminUsersRoute
   AuthedAdminIndexRoute: typeof AuthedAdminIndexRoute
 }
 
 const AuthedAdminRouteChildren: AuthedAdminRouteChildren = {
+  AuthedAdminFoodsRoute: AuthedAdminFoodsRouteWithChildren,
   AuthedAdminUsersRoute: AuthedAdminUsersRoute,
   AuthedAdminIndexRoute: AuthedAdminIndexRoute,
 }
