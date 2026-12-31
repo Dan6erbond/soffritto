@@ -9,6 +9,7 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as aiProviders from "../aiProviders.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as files from "../files.js";
@@ -18,6 +19,11 @@ import type * as http from "../http.js";
 import type * as ingredients from "../ingredients.js";
 import type * as instance from "../instance.js";
 import type * as invites from "../invites.js";
+import type * as lib_ai_adapters from "../lib/ai/adapters.js";
+import type * as lib_ai_addresses from "../lib/ai/addresses.js";
+import type * as lib_ai_connections from "../lib/ai/connections.js";
+import type * as lib_ai_models from "../lib/ai/models.js";
+import type * as lib_ai_providers from "../lib/ai/providers.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
@@ -36,6 +42,7 @@ import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_search from "../lib/search.js";
+import type * as lib_secrets from "../lib/secrets.js";
 import type * as lib_users from "../lib/users.js";
 import type * as lib_workspaces from "../lib/workspaces.js";
 import type * as members from "../members.js";
@@ -51,6 +58,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  aiProviders: typeof aiProviders;
   auth: typeof auth;
   crons: typeof crons;
   files: typeof files;
@@ -60,6 +68,11 @@ declare const fullApi: ApiFromModules<{
   ingredients: typeof ingredients;
   instance: typeof instance;
   invites: typeof invites;
+  "lib/ai/adapters": typeof lib_ai_adapters;
+  "lib/ai/addresses": typeof lib_ai_addresses;
+  "lib/ai/connections": typeof lib_ai_connections;
+  "lib/ai/models": typeof lib_ai_models;
+  "lib/ai/providers": typeof lib_ai_providers;
   "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/auth_config": typeof lib_auth_config;
@@ -78,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   "lib/members": typeof lib_members;
   "lib/onboarding": typeof lib_onboarding;
   "lib/search": typeof lib_search;
+  "lib/secrets": typeof lib_secrets;
   "lib/users": typeof lib_users;
   "lib/workspaces": typeof lib_workspaces;
   members: typeof members;

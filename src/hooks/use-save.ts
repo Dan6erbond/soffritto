@@ -1,13 +1,16 @@
-import { useConvexMutation } from "@convex-dev/react-query";
+import { useConvexAction, useConvexMutation } from "@convex-dev/react-query";
 import { useMutation } from "@tanstack/react-query";
 import type { OptimisticUpdate } from "convex/browser";
 import type {
 	FunctionArgs,
 	FunctionReference,
+	FunctionReturnType,
 	OptionalRestArgs,
 } from "convex/server";
 import { toast } from "sonner";
 import { errorText } from "#/components/error-text";
+
+const showError = (error: unknown) => toast.error(errorText(error));
 
 /**
  * Every change to our data goes through this hook. It says when something is saved
@@ -30,6 +33,24 @@ export function useSave<Mutation extends FunctionReference<"mutation">>(
 		mutationFn: (args: FunctionArgs<Mutation>) =>
 			run(...([args] as OptionalRestArgs<Mutation>)),
 		onSuccess: () => toast.success(saved()),
-		onError: (error) => toast.error(errorText(error)),
+		onError: showError,
+	});
+}
+
+/** The same for an action, which talks to another server first. `saved` is for those that save. */
+export function useSaveAction<Action extends FunctionReference<"action">>(
+	action: Action,
+	{ saved }: { saved?: () => string } = {},
+) {
+	const run = useConvexAction(action);
+	return useMutation({
+		mutationFn: (
+			args: FunctionArgs<Action>,
+		): Promise<FunctionReturnType<Action>> =>
+			run(...([args] as OptionalRestArgs<Action>)),
+		onSuccess: () => {
+			if (saved) toast.success(saved());
+		},
+		onError: showError,
 	});
 }

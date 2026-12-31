@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { aiDefaultsSchema } from "./ai-provider";
 import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
 import { foodCategorySchema } from "./food";
-import { publicUserSchema } from "./user";
+import { currentUserSchema, publicUserSchema } from "./user";
 
 export const workspaceSchema = auditableSchema.extend({
 	name: z
@@ -16,6 +17,8 @@ export const workspaceSchema = auditableSchema.extend({
 	slug: z.string(),
 	/** Missing until someone changes it. Read it with `orderFoodCategories`. */
 	categoryOrder: z.array(foodCategorySchema).optional(),
+	/** Missing until someone changes it. Read it with `defaultModel`. */
+	aiDefaults: aiDefaultsSchema.optional(),
 	/** Missing until its owner has been through the onboarding. */
 	completedOnboardingAt: z.number().optional(),
 });
@@ -52,6 +55,7 @@ export const memberWorkspaceSchema = workspaceSchema
 		name: true,
 		slug: true,
 		categoryOrder: true,
+		aiDefaults: true,
 		completedOnboardingAt: true,
 	})
 	.extend({
@@ -60,3 +64,10 @@ export const memberWorkspaceSchema = workspaceSchema
 		role: workspaceRoleSchema,
 	});
 export type MemberWorkspace = z.infer<typeof memberWorkspaceSchema>;
+
+/** Who calls an action, and for which workspace. */
+export const workspaceAccessSchema = z.object({
+	user: currentUserSchema,
+	workspace: memberWorkspaceSchema,
+});
+export type WorkspaceAccess = z.infer<typeof workspaceAccessSchema>;

@@ -4,7 +4,12 @@ import type { AuditFields } from "#/lib/schemas/common/auditable";
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import type { DatabaseWriter } from "../_generated/server";
 
-type Insert<Table extends TableNames> = Omit<
+/** `Omit` for each part of a union on its own. Otherwise only the shared fields stay. */
+type OmitFromEach<Value, Key extends PropertyKey> = Value extends unknown
+	? Omit<Value, Key>
+	: never;
+
+type Insert<Table extends TableNames> = OmitFromEach<
 	WithoutSystemFields<Doc<Table>>,
 	keyof AuditFields | keyof ArchiveFields | "searchText" | "sortName"
 >;

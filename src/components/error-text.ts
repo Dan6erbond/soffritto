@@ -21,6 +21,10 @@ export const errorTexts: Record<ErrorCode, () => string> = {
 	food_not_found: m.error_food_not_found,
 	food_already_linked: m.error_food_already_linked,
 	photo_invalid: m.error_photo_invalid,
+	ai_provider_not_found: m.error_ai_provider_not_found,
+	ai_model_not_found: m.error_ai_model_not_found,
+	ai_key_rejected: m.error_ai_key_rejected,
+	ai_address_refused: m.error_ai_address_refused,
 };
 
 /** Turns an error from Convex into text. */

@@ -12,6 +12,10 @@ const app = defineApp({
 		BETTER_AUTH_SECRET: v.optional(v.string()),
 		/** Other addresses of the app, separated by commas. */
 		TRUSTED_ORIGINS: v.optional(v.string()),
+		/** Encrypts the keys of AI providers: 32 random bytes as base64url. */
+		AI_KEYS_SECRET: v.optional(v.string()),
+		/** Set to "true", AI providers may run at http and private addresses, such as at home. */
+		AI_ALLOW_PRIVATE_ADDRESSES: v.optional(v.string()),
 		/** The folder with the files of Open Tandoor Data, if not the one on GitHub. */
 		OPEN_TANDOOR_DATA_URL: v.optional(v.string()),
 	},

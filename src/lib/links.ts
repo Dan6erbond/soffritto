@@ -1,4 +1,5 @@
 import { linkOptions } from "@tanstack/react-router";
+import type { AiProviderType, ListedAiProvider } from "./schemas/ai-provider";
 import type { ListedFood } from "./schemas/food-data";
 import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
@@ -36,6 +37,29 @@ export const categoriesLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
 	linkOptions({
 		to: "/$workspace/settings/categories",
 		params: { workspace: slug },
+	});
+
+export const aiLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({ to: "/$workspace/settings/ai", params: { workspace: slug } });
+
+/** Without a type, it asks for one first. */
+export const newAiProviderLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	type?: AiProviderType,
+) =>
+	linkOptions({
+		to: "/$workspace/settings/ai/add",
+		params: { workspace: slug },
+		search: { type },
+	});
+
+export const aiProviderLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ListedAiProvider, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/settings/ai/$id",
+		params: { workspace: slug, id: _id },
 	});
 
 export const newInviteLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>

@@ -29,6 +29,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 - Only the service of an entity, such as `convex/lib/workspaces.ts`, reads or writes its tables. It takes a loaded record rather than an id.
 - A function about a workspace uses `workspaceQuery` or `workspaceMutation`. If not every member may call it, add a permission to `src/lib/permissions.ts` and pass it as `allow`. The interface asks `can` for the same permission.
+- Work that talks to another server is a `workspaceAction`. It reads and saves through `internalWorkspaceQuery` and `internalWorkspaceMutation`, which check the same person again. The page calls it with `useSaveAction`.
 - A function for the admins of the whole instance uses `adminQuery` or `adminMutation`, and its page goes below `/admin`, which refuses everyone else. An admin gets no access to workspaces: those only ask for the role in the workspace.
 - Every function that returns or changes private data has a test that refuses outsiders, with `seedWorkspace`.
 - Pages below `/$workspace` get the workspace from `context.workspace` in loaders and `useWorkspace()` in components. They never load it.
@@ -59,7 +60,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Every record schema extends `auditableSchema`. In our mutations, `ctx.db` is not Convex's own: its `insert` and `patch` fill in `createdBy`, `updatedAt` and `updatedBy`.
 - An id of ours is `idField("table")`. The schema for changes comes from `updateSchemaOf(…)`: a missing field stays, `null` clears it.
 - A message in a schema is a `validationKey`, and a Convex function fails with a code from `src/lib/errors.ts`. Both become text in one place in `src/components/`.
-- A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`, and picked with `field.ChoiceField` in a form, or in a `Select` with `choiceItems` elsewhere. Call a label only while rendering, so that it's in the right language.
+- A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`, and picked with `field.ChoiceField` in a form, or several at once with `field.ChoicesField`, or in a `Select` with `choiceItems` elsewhere. Call a label only while rendering, so that it's in the right language.
 - Content that people translate is `localized(schema)`, whatever the schema is. Components read it with `useLocalized` and pass the language on as `lang`, everything else uses `pickLanguage`. It's edited with `field.LocalizedField`, which takes a function for the input of one language.
 - In a form's schema, a localized field is `localizedInput(typed, stored)`, and another group of optional fields is `filledInput(typed, stored)`. Both drop what was left empty. A number is typed into a `TextField` and read by `numberInput`, which also takes "1,5" and "1½". Fill the form with `z.encode`.
 - An amount is `amountSchema` in tables, `amountInput` in a form's schema, and an `AmountField` in the form, which offers the food's own `measures`. Show it as it was entered, with `AmountText`.
@@ -94,6 +95,13 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A source of foods is an entry in `foodSourceSchema` and `src/lib/food-sources.ts`, and an adapter in `convex/lib/food_sources/` that turns its data into `sourceFoodSchema`. A value that can't be true counts as unknown.
 - A job that is too long for one function is an `internalAction` that saves in batches through a `jobMutation`, as in `convex/lib/food_imports.ts`. Its record holds the progress, and a scheduled function marks it as failed if it breaks off.
 - Convex refuses file names with hyphens in `convex/`, and packages that need `global`.
+
+## AI
+
+- A type of AI provider is an entry in `aiProviderTypeSchema` and `src/lib/ai/providers.ts`, an adapter in `convex/lib/ai/adapters.ts` and a model list in `convex/lib/ai/models.ts`. What its list doesn't report stays missing, and an owner fills it in.
+- `adapterFor` turns a picked model into an adapter for `chat()`. `defaultModel` finds the model of a task.
+- A key of someone else's service is stored with `encryptSecret`, for one use that `usedFor` names, and only an action opens it. No query returns it, not even encrypted.
+- Before calling an address that people typed in, use `requireAllowedAddress`, and never follow a redirect.
 
 ## Rich text
 

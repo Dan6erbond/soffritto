@@ -6,15 +6,15 @@
 //                               DELETE ALL DATA in that Convex and deploy again.
 //                               Without it, the deployment fails instead.
 //
-// It also sets what sign-in needs in Convex: SITE_URL and TRUSTED_ORIGINS, and a
-// BETTER_AUTH_SECRET if there is none yet.
+// It also sets what the functions need in Convex: SITE_URL and TRUSTED_ORIGINS, and
+// the secrets of new-secrets.mjs that aren't there yet.
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { env, execPath } from "node:process";
 import { parseArgs } from "node:util";
+import { newSecrets } from "./new-secrets.mjs";
 
 const { values: flags } = parseArgs({
 	options: { "reset-on-schema-mismatch": { type: "boolean", default: false } },
@@ -115,10 +115,10 @@ function addresses() {
 
 async function setVariables(variables) {
 	const { output } = await mustRun(["env", "list"], { showOutput: false });
-	const missing = /^BETTER_AUTH_SECRET\b/m.test(output)
-		? {}
-		: { BETTER_AUTH_SECRET: randomBytes(32).toString("hex") };
-	const lines = Object.entries({ ...variables, ...missing }).map(
+	const missing = Object.entries(newSecrets()).filter(
+		([name]) => !new RegExp(`^${name}\\b`, "m").test(output),
+	);
+	const lines = [...Object.entries(variables), ...missing].map(
 		([name, value]) => `${name}=${value}`,
 	);
 	await mustRun(["env", "set", "--force"], { input: lines.join("\n") });

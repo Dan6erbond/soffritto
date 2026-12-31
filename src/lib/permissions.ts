@@ -3,6 +3,7 @@ import type { WorkspaceRole } from "./schemas/workspace";
 
 /** What is not open to every member, with the roles that may do it. */
 const permissions = {
+	"ai.manage": ["owner"],
 	"invites.manage": ["owner"],
 	"members.manage": ["owner"],
 	"workspace.onboard": ["owner"],

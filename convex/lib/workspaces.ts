@@ -30,16 +30,19 @@ function getWorkspaceBySlug(ctx: Reader, slug: string) {
 		.unique();
 }
 
-function asSeenBy(
+/** The workspace as one of its members sees it. */
+export function asSeenBy(
 	member: Doc<"workspaceMembers">,
-	{ _id, name, slug, categoryOrder, completedOnboardingAt }: Doc<"workspaces">,
+	workspace: Doc<"workspaces">,
 ): MemberWorkspace {
+	const { _id, name, slug, categoryOrder, completedOnboardingAt } = workspace;
 	return {
 		_id,
 		name,
 		slug,
 		categoryOrder,
 		completedOnboardingAt,
+		aiDefaults: workspace.aiDefaults,
 		role: member.role,
 	};
 }
@@ -105,7 +108,8 @@ export async function updateWorkspace(
 	workspace: Doc<"workspaces">,
 	changes:
 		| z.output<typeof updateWorkspaceSchema>
-		| z.output<typeof updateCategoryOrderSchema>,
+		| z.output<typeof updateCategoryOrderSchema>
+		| Pick<Doc<"workspaces">, "aiDefaults">,
 ) {
 	await ctx.db.patch("workspaces", workspace._id, changes);
 }

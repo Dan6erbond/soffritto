@@ -11,7 +11,7 @@ import { WorkspaceFields } from "#/components/workspaces/workspace-fields";
 import { membersQuery } from "#/hooks/use-members";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
-import { categoriesLink, membersLink } from "#/lib/links";
+import { aiLink, categoriesLink, membersLink } from "#/lib/links";
 import { can } from "#/lib/permissions";
 import { createWorkspaceSchema } from "#/lib/schemas/workspace";
 import { roleIcons, roleLabels } from "#/lib/workspace";
@@ -58,6 +58,18 @@ function Settings() {
 					<CardDescription>{m.categories_hint()}</CardDescription>
 				</CardHeader>
 			</LinkCard>
+			{can(workspace.role, "ai.manage") && (
+				<LinkCard>
+					<CardHeader>
+						<CardTitle>
+							<StretchedLink {...aiLink(workspace)}>
+								{m.ai_title()}
+							</StretchedLink>
+						</CardTitle>
+						<CardDescription>{m.ai_hint()}</CardDescription>
+					</CardHeader>
+				</LinkCard>
+			)}
 			<LeaveWorkspace />
 			{can(workspace.role, "workspace.rename") ? (
 				<RenameForm />

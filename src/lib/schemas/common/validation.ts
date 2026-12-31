@@ -15,6 +15,12 @@ export type ValidationKey =
 	| "measure_unknown"
 	| "measure_circular"
 	| "photo_uploading"
-	| "reason_length";
+	| "reason_length"
+	| "text_too_long"
+	| "url_invalid"
+	| "ai_context_window_missing"
+	| "ai_tasks_missing"
+	| "ai_models_missing"
+	| "ai_models_too_many";
 
 export const validationKey = (key: ValidationKey) => key;

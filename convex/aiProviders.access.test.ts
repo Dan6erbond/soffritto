@@ -1,0 +1,432 @@
+import { afterEach, expect, test, vi } from "vitest";
+import {
+	type AiConnection,
+	aiProviderTypeSchema,
+} from "#/lib/schemas/ai-provider";
+import { api, internal } from "./_generated/api";
+import { adapterFor } from "./lib/ai/adapters";
+import { seedWorkspace, setupConvex } from "./test.setup";
+
+const {
+	check,
+	create,
+	list,
+	listModels,
+	reconnect,
+	remove,
+	setDefault,
+	update,
+} = api.aiProviders;
+
+const KEY = "sk-only-for-tests-7890";
+const model = {
+	id: "small",
+	tasks: ["chat" as const],
+	contextWindow: 1000,
+	abilities: [],
+};
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
+});
+
+/** Stands in for all providers. Returns the requests it got. */
+function serveModels(
+	answer: (url: string) => Response | Promise<Response> = () =>
+		Response.json({ data: [], models: [] }),
+) {
+	const requests: { url: string; headers: Headers }[] = [];
+	vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+		requests.push({ url, headers: new Headers(init?.headers) });
+		return answer(url);
+	});
+	return requests;
+}
+
+const connectionOf = (type: AiConnection["type"]) =>
+	(type === "ollama" || type === "openaiCompatible"
+		? { type, baseUrl: "https://ai.example.com/v1", apiKey: KEY }
+		: { type, apiKey: KEY }) as AiConnection;
+
+async function seedProvider(
+	connection: AiConnection = connectionOf("openai"),
+	models = [model],
+) {
+	const t = setupConvex();
+	const seed = await seedWorkspace(t);
+	const workspaceId = seed.workspace._id;
+	const requests = serveModels();
+	await seed.owner.action(create, {
+		workspaceId,
+		name: "Mine",
+		connection,
+		models,
+	});
+	const [provider] = await seed.owner.query(list, { workspaceId });
+	return {
+		t,
+		...seed,
+		workspaceId,
+		requests,
+		provider,
+		providerId: provider._id,
+	};
+}
+
+test.each(
+	aiProviderTypeSchema.options,
+)("a model of %s gets an adapter with the saved key", async (type) => {
+	const { member, workspace, workspaceId, provider } = await seedProvider(
+		connectionOf(type),
+	);
+	expect(provider).toMatchObject({
+		type,
+		keyHint: "7890",
+		verifiedAt: expect.any(Number),
+	});
+
+	// Members can use it, although they can't manage it.
+	const adapter = await member.action(async (ctx) => {
+		const { name, model } = await adapterFor(
+			{ ...ctx, workspace, user: { id: "", username: "", role: "user" } },
+			{ providerId: provider._id, model: "small" },
+		);
+		return { name, model };
+	});
+	expect(adapter.model).toBe("small");
+	await expect(
+		member.query(internal.aiProviders.getConnection, {
+			workspaceId,
+			providerId: provider._id,
+			model: "removed",
+		}),
+	).rejects.toThrow("ai_model_not_found");
+});
+
+test("no query returns a key, not even an encrypted one", async () => {
+	const { t, owner, workspaceId } = await seedProvider();
+
+	const stored = await t.run((ctx) => ctx.db.query("aiProviders").first());
+	expect(stored?.encryptedKey).toBeTruthy();
+	expect(JSON.stringify(stored)).not.toContain(KEY);
+	const listed = JSON.stringify(await owner.query(list, { workspaceId }));
+	expect(listed).not.toContain(KEY);
+	expect(listed).not.toContain(stored?.encryptedKey);
+});
+
+test("a key doesn't open in another workspace or for another address", async () => {
+	const { t, owner, outsider, workspaceId, providerId, requests } =
+		await seedProvider(connectionOf("openaiCompatible"));
+	await outsider.mutation(api.workspaces.create, { name: "Elsewhere" });
+	const [elsewhere] = await outsider.query(api.workspaces.list);
+	await expect(
+		outsider.action(check, { workspaceId: elsewhere._id, providerId }),
+	).rejects.toThrow("ai_provider_not_found");
+	const sent = requests.length;
+
+	// Only someone with access to the database could do this.
+	await t.run((ctx) =>
+		ctx.db.patch(providerId, { baseUrl: "https://evil.example.com/v1" }),
+	);
+	await expect(
+		owner.action(check, { workspaceId, providerId }),
+	).rejects.toThrow('unexpected "aud" claim value');
+	await t.run((ctx) =>
+		ctx.db.patch(providerId, {
+			baseUrl: "https://ai.example.com/v1",
+			workspaceId: elsewhere._id,
+		}),
+	);
+	await expect(
+		outsider.action(check, { workspaceId: elsewhere._id, providerId }),
+	).rejects.toThrow('unexpected "aud" claim value');
+	expect(requests).toHaveLength(sent);
+});
+
+test("a rejected key isn't saved, and one that stops working is no longer verified", async () => {
+	const { owner, workspaceId, providerId } = await seedProvider();
+	const connection = connectionOf("gemini");
+	const values = { workspaceId, connection, name: "Second", models: [model] };
+
+	for (const status of [400, 401]) {
+		serveModels(() => new Response("", { status }));
+		await expect(owner.action(create, values)).rejects.toThrow(
+			"ai_key_rejected",
+		);
+	}
+	await expect(
+		owner.action(check, { workspaceId, providerId }),
+	).rejects.toThrow("ai_key_rejected");
+	const providers = await owner.query(list, { workspaceId });
+	expect(providers.map(({ name }) => name)).toEqual(["Mine"]);
+	expect(providers[0].verifiedAt).toBeUndefined();
+});
+
+test("a provider that is down is saved as not verified, and keeps an earlier check", async () => {
+	const { owner, workspaceId, providerId, provider } = await seedProvider();
+	for (const answer of [
+		() => new Response("", { status: 503 }),
+		() => new Response("<html>"),
+		() => new Response("", { status: 302 }),
+		() => Promise.reject(new TypeError("offline")),
+	]) {
+		serveModels(answer);
+		expect(await owner.action(check, { workspaceId, providerId })).toBeNull();
+	}
+	await owner.action(create, {
+		workspaceId,
+		name: "Down",
+		connection: connectionOf("anthropic"),
+		models: [model],
+	});
+
+	const [first, second] = await owner.query(list, { workspaceId });
+	expect(first.verifiedAt).toBe(provider.verifiedAt);
+	expect(second.verifiedAt).toBeUndefined();
+});
+
+test.each([
+	"http://ai.example.com/v1",
+	"https://localhost/v1",
+	"https://ollama:11434/v1",
+	"https://nas.local/v1",
+	"https://192.168.1.5/v1",
+	"https://0x7f.1/v1",
+	"https://169.254.169.254/v1",
+	"https://[::1]/v1",
+	"https://[::ffff:10.0.0.1]/v1",
+])("%s is refused, unless the installation allows it", async (baseUrl) => {
+	const t = setupConvex();
+	const { owner, workspace } = await seedWorkspace(t);
+	const requests = serveModels();
+	const args = {
+		workspaceId: workspace._id,
+		connection: { type: "ollama" as const, baseUrl },
+	};
+
+	await expect(owner.action(listModels, args)).rejects.toThrow(
+		"ai_address_refused",
+	);
+	expect(requests).toEqual([]);
+
+	vi.stubEnv("AI_ALLOW_PRIVATE_ADDRESSES", "true");
+	expect(await owner.action(listModels, args)).toEqual([]);
+	expect(requests[0].headers.has("Authorization")).toBe(false);
+});
+
+test("each provider's list turns into the same shape", async () => {
+	const t = setupConvex();
+	const { owner, workspace } = await seedWorkspace(t);
+	const modelsOf = async (
+		type: AiConnection["type"],
+		answer: (url: string) => object,
+	) => {
+		serveModels((url) => Response.json(answer(url)));
+		return owner.action(listModels, {
+			workspaceId: workspace._id,
+			connection: connectionOf(type),
+		});
+	};
+
+	expect(
+		await modelsOf("openai", () => ({
+			data: [{ id: "whisper-1" }, { id: "gpt" }],
+		})),
+	).toEqual([
+		{ id: "gpt", isTranscription: false },
+		{ id: "whisper-1", isTranscription: true },
+	]);
+	expect(
+		await modelsOf("groq", () => ({ data: [{ id: "a", context_window: 5 }] })),
+	).toEqual([{ id: "a", contextWindow: 5, isTranscription: false }]);
+	expect(
+		await modelsOf("grok", () => ({ data: [{ id: "a", context_length: 5 }] })),
+	).toEqual([{ id: "a", contextWindow: 5, isTranscription: false }]);
+	expect(
+		await modelsOf("anthropic", () => ({
+			data: [
+				{
+					id: "a",
+					max_input_tokens: 5,
+					capabilities: {
+						image_input: { supported: true },
+						pdf_input: { supported: false },
+					},
+				},
+				{ id: "b", max_input_tokens: null, capabilities: null },
+			],
+		})),
+	).toEqual([
+		{
+			id: "a",
+			contextWindow: 5,
+			abilities: ["photos", "tools"],
+			isTranscription: false,
+		},
+		{ id: "b", isTranscription: false },
+	]);
+	expect(
+		await modelsOf("gemini", () => ({
+			models: [
+				{
+					name: "models/a",
+					inputTokenLimit: 5,
+					supportedGenerationMethods: ["generateContent"],
+				},
+				{ name: "models/b", supportedGenerationMethods: ["embedContent"] },
+			],
+		})),
+	).toEqual([{ id: "a", contextWindow: 5, isTranscription: false }]);
+	expect(
+		await modelsOf("mistral", () => ({
+			data: [
+				{
+					id: "a",
+					max_context_length: 5,
+					capabilities: { completion_chat: true, function_calling: true },
+				},
+				{ id: "embed", capabilities: { completion_chat: false } },
+			],
+		})),
+	).toEqual([
+		{ id: "a", contextWindow: 5, abilities: ["tools"], isTranscription: false },
+	]);
+
+	const listed = (id: string, input: string[], output: string) => ({
+		id,
+		context_length: output === "text" ? 5 : 0,
+		architecture: { input_modalities: input, output_modalities: [output] },
+		supported_parameters: ["tools"],
+	});
+	expect(
+		await modelsOf("openrouter", (url) => ({
+			data: url.endsWith("/user")
+				? [
+						listed("x/a", ["text", "image"], "text"),
+						listed("x/a:batch", ["text"], "text"),
+						listed("x/draw", ["text"], "image"),
+					]
+				: [listed("x/listen", ["audio"], "transcription")],
+		})),
+	).toEqual([
+		{
+			id: "x/a",
+			contextWindow: 5,
+			abilities: ["photos", "pdfs", "tools"],
+			isTranscription: false,
+		},
+		{ id: "x/listen", abilities: [], isTranscription: true },
+	]);
+});
+
+test("a default goes away with its model, with the use of it and with the provider", async () => {
+	const { owner, member, workspaceId, providerId } = await seedProvider(
+		undefined,
+		[model, { ...model, id: "large" }],
+	);
+	const choice = { providerId, model: "small" };
+	const defaults = async () =>
+		(await member.query(api.workspaces.list))[0].aiDefaults;
+	const choose = () =>
+		owner.mutation(setDefault, { workspaceId, task: "chat", choice });
+
+	await choose();
+	expect(await defaults()).toEqual({ chat: choice });
+	await owner.mutation(update, { workspaceId, providerId, name: "Renamed" });
+	expect(await defaults()).toEqual({ chat: choice });
+
+	await owner.mutation(update, {
+		workspaceId,
+		providerId,
+		models: [{ ...model, tasks: ["suggestions"] }],
+	});
+	expect(await defaults()).toEqual({});
+	await expect(choose()).rejects.toThrow("ai_model_not_found");
+
+	await owner.mutation(update, { workspaceId, providerId, models: [model] });
+	await choose();
+	await owner.mutation(setDefault, { workspaceId, task: "chat", choice: null });
+	expect(await defaults()).toEqual({});
+
+	await choose();
+	await owner.mutation(remove, { workspaceId, providerId });
+	expect(await defaults()).toEqual({});
+	expect(await owner.query(list, { workspaceId })).toEqual([]);
+});
+
+test("a new address drops the old key", async () => {
+	const { owner, workspaceId, providerId, requests } = await seedProvider(
+		connectionOf("openaiCompatible"),
+	);
+	await owner.action(reconnect, {
+		workspaceId,
+		providerId,
+		connection: {
+			type: "openaiCompatible",
+			baseUrl: "https://other.example.com/v1/",
+		},
+	});
+
+	const [provider] = await owner.query(list, { workspaceId });
+	expect(provider.baseUrl).toBe("https://other.example.com/v1");
+	expect(provider.keyHint).toBeUndefined();
+	expect(requests.at(-1)?.url).toBe("https://other.example.com/v1/models");
+	expect(requests.at(-1)?.headers.has("Authorization")).toBe(false);
+	await expect(
+		owner.action(reconnect, {
+			workspaceId,
+			providerId,
+			connection: connectionOf("openai"),
+		}),
+	).rejects.toThrow("ai_provider_not_found");
+});
+
+test("a model for the chat needs its context window, one for dictation doesn't", async () => {
+	const { owner, workspaceId, providerId } = await seedProvider();
+	const save = (tasks: ("chat" | "transcription")[]) =>
+		owner.mutation(update, {
+			workspaceId,
+			providerId,
+			models: [{ id: "a", tasks, abilities: [] }],
+		});
+
+	await expect(save(["chat", "transcription"])).rejects.toThrow(
+		"ai_context_window_missing",
+	);
+	await save(["transcription"]);
+});
+
+test("only owners manage providers", async () => {
+	const { t, member, outsider, workspaceId, providerId, requests } =
+		await seedProvider();
+	const connection = connectionOf("openai");
+	const sent = requests.length;
+
+	for (const [user, code] of [
+		[member, "not_allowed"],
+		[outsider, "workspace_not_found"],
+		[t, "not_signed_in"],
+	] as const) {
+		for (const call of [
+			() => user.query(list, { workspaceId }),
+			() => user.action(listModels, { workspaceId, connection }),
+			() =>
+				user.action(create, {
+					workspaceId,
+					connection,
+					name: "Theirs",
+					models: [model],
+				}),
+			() => user.action(check, { workspaceId, providerId }),
+			() => user.action(reconnect, { workspaceId, providerId, connection }),
+			() => user.mutation(update, { workspaceId, providerId, name: "Theirs" }),
+			() => user.mutation(remove, { workspaceId, providerId }),
+			() =>
+				user.mutation(setDefault, { workspaceId, task: "chat", choice: null }),
+		]) {
+			await expect(call()).rejects.toThrow(code);
+		}
+	}
+	expect(requests).toHaveLength(sent);
+});

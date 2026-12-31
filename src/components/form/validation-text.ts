@@ -15,6 +15,12 @@ const texts: Record<ValidationKey, () => string> = {
 	measure_circular: m.validation_measure_circular,
 	photo_uploading: m.validation_photo_uploading,
 	reason_length: m.validation_reason_length,
+	text_too_long: m.validation_text_too_long,
+	url_invalid: m.validation_url_invalid,
+	ai_context_window_missing: m.validation_ai_context_window_missing,
+	ai_tasks_missing: m.validation_ai_tasks_missing,
+	ai_models_missing: m.validation_ai_models_missing,
+	ai_models_too_many: m.validation_ai_models_too_many,
 };
 
 export function validationText(message: string) {

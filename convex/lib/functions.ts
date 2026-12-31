@@ -1,18 +1,23 @@
-import { v } from "convex/values";
+import { type ObjectType, v } from "convex/values";
 import { customCtx, NoOp } from "convex-helpers/server/customFunctions";
 import {
 	zCustomAction,
 	zCustomMutation,
 	zCustomQuery,
 } from "convex-helpers/server/zod4";
-import { isAdmin, type Permission } from "#/lib/permissions";
+import { can, isAdmin, type Permission } from "#/lib/permissions";
+import type { WorkspaceAccess } from "#/lib/schemas/workspace";
+import { internal } from "../_generated/api";
 import {
+	type ActionCtx,
+	action,
 	type MutationCtx,
 	mutation,
 	type QueryCtx,
 	query,
 	internalAction as rawInternalAction,
 	internalMutation as rawInternalMutation,
+	internalQuery as rawInternalQuery,
 } from "../_generated/server";
 import { archiver, withAudit } from "./audit";
 import type { AuthedMutationCtx, AuthedQueryCtx } from "./context";
@@ -106,25 +111,73 @@ type WorkspaceOptions = {
 	allow?: Permission;
 };
 
-/**
- * An `authedQuery` for members of the workspace `workspaceId`, which every call
- * names. Adds `ctx.workspace` and `ctx.member`.
- */
-export const workspaceQuery = zCustomQuery(query, {
+const forWorkspaceQuery = {
 	args: workspaceArgs,
-	input: async (ctx, { workspaceId }, { allow }: WorkspaceOptions) => {
+	input: async (
+		ctx: QueryCtx,
+		{ workspaceId }: ObjectType<typeof workspaceArgs>,
+		{ allow }: WorkspaceOptions,
+	) => {
 		const authed = await authedQueryCtx(ctx);
 		const access = await requireWorkspace(authed, workspaceId, allow);
 		return { ctx: { ...authed, ...access }, args: {} };
 	},
-});
+};
 
-/** An `authedMutation` with the same checks and additions as `workspaceQuery`. */
-export const workspaceMutation = zCustomMutation(mutation, {
+const forWorkspaceMutation = {
 	args: workspaceArgs,
-	input: async (ctx, { workspaceId }, { allow }: WorkspaceOptions) => {
+	input: async (
+		ctx: MutationCtx,
+		{ workspaceId }: ObjectType<typeof workspaceArgs>,
+		{ allow }: WorkspaceOptions,
+	) => {
 		const authed = await authedMutationCtx(ctx);
 		const access = await requireWorkspace(authed, workspaceId, allow);
 		return { ctx: { ...authed, ...access }, args: {} };
 	},
+};
+
+/**
+ * An `authedQuery` for members of the workspace `workspaceId`, which every call
+ * names. Adds `ctx.workspace` and `ctx.member`.
+ */
+export const workspaceQuery = zCustomQuery(query, forWorkspaceQuery);
+
+/** An `authedMutation` with the same checks and additions as `workspaceQuery`. */
+export const workspaceMutation = zCustomMutation(
+	mutation,
+	forWorkspaceMutation,
+);
+
+/**
+ * An action with the same checks as `workspaceQuery`, for work that talks to other
+ * servers. Adds `ctx.user` and `ctx.workspace`. It reads and saves through the two below,
+ * which run as the same person.
+ */
+export const workspaceAction = zCustomAction(action, {
+	args: workspaceArgs,
+	input: async (
+		ctx: ActionCtx,
+		{ workspaceId },
+		{ allow }: WorkspaceOptions,
+	) => {
+		const access: WorkspaceAccess = await ctx.runQuery(
+			internal.workspaces.access,
+			{ workspaceId },
+		);
+		if (allow && !can(access.workspace.role, allow)) fail("not_allowed");
+		return { ctx: { ...ctx, ...access }, args: {} };
+	},
 });
+
+/** A `workspaceQuery` that only actions can call, for what the browser must never get. */
+export const internalWorkspaceQuery = zCustomQuery(
+	rawInternalQuery,
+	forWorkspaceQuery,
+);
+
+/** A `workspaceMutation` that only actions can call, for what they have checked before. */
+export const internalWorkspaceMutation = zCustomMutation(
+	rawInternalMutation,
+	forWorkspaceMutation,
+);

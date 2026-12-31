@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { zodOutputToConvex } from "convex-helpers/server/zod4";
+import { aiProviderSchema } from "#/lib/schemas/ai-provider";
 import { fileSchema } from "#/lib/schemas/file";
 import { foodImportSchema, foodSchema } from "#/lib/schemas/food-data";
 import { ingredientSchema } from "#/lib/schemas/ingredient";
@@ -10,6 +11,10 @@ import {
 } from "#/lib/schemas/workspace";
 
 export default defineSchema({
+	aiProviders: defineTable(zodOutputToConvex(aiProviderSchema)).index(
+		"by_workspaceId",
+		["workspaceId"],
+	),
 	files: defineTable(zodOutputToConvex(fileSchema))
 		.index("by_storageId", ["storageId"])
 		.index("by_removedAt", ["removedAt"]),
