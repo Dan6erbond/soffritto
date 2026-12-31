@@ -460,5 +460,10 @@
 	"ai_defaults": "Default models",
 	"ai_defaults_hint": "What each feature uses if nobody picks another model.",
 	"ai_default_automatic": "Automatic ({model})",
-	"ai_default_none": "No model for this"
+	"ai_default_none": "No model for this",
+	"error_ai_quota_used_up": "The provider refused, because the quota is used up or too much was asked at once.",
+	"error_ai_answer_failed": "The provider gave no answer. Try again, or pick another model.",
+	"error_ai_answer_interrupted": "The answer broke off.",
+	"error_chat_not_found": "This chat doesn't exist.",
+	"error_chat_answer_running": "The last answer isn't finished yet."
 }

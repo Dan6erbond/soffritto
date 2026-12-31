@@ -1,0 +1,44 @@
+import {
+	type ModelMessage,
+	modelMessagesToUIMessages,
+	type StreamChunk,
+	StreamProcessor,
+	type UIMessage,
+} from "@tanstack/ai/client";
+import { CHAT_TITLE_LENGTH, type ListedRun } from "./schemas/chat";
+
+/** One line that fits into the list of chats. */
+export function titleFrom(text: string) {
+	const line = text.trim().replace(/\s+/g, " ");
+	if (line.length <= CHAT_TITLE_LENGTH) return line;
+	return `${line.slice(0, CHAT_TITLE_LENGTH - 1).trimEnd()}…`;
+}
+
+export type RunState = "running" | "done" | "stopped" | "failed";
+
+/** What became of an answer. */
+export function runState({
+	finishedAt,
+	error,
+	stopRequestedAt,
+}: Pick<ListedRun, "finishedAt" | "error" | "stopRequestedAt">): RunState {
+	if (finishedAt === undefined) return "running";
+	if (error) return "failed";
+	return stopRequestedAt === undefined ? "done" : "stopped";
+}
+
+/** The messages of an answer, from the pieces of it that are there so far. */
+export function messagesOfChunks(chunks: Iterable<StreamChunk>): UIMessage[] {
+	const processor = new StreamProcessor();
+	for (const chunk of chunks) processor.processChunk(chunk);
+	return processor.getMessages();
+}
+
+export const parseChunks = (chunks: string) =>
+	JSON.parse(chunks) as StreamChunk[];
+
+/** Saved messages as the interface shows them, where a tool call holds its result. */
+export const shownMessages = (messages: readonly string[]): UIMessage[] =>
+	modelMessagesToUIMessages(
+		messages.map((message) => JSON.parse(message) as ModelMessage),
+	);

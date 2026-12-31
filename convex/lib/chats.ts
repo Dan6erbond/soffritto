@@ -1,0 +1,298 @@
+import type { z } from "zod";
+import { isSameModel, modelsFor } from "#/lib/ai/default-model";
+import { titleFrom } from "#/lib/chats";
+import type { PaginationOpts } from "#/lib/lists/query";
+import type { ModelChoice } from "#/lib/schemas/ai-provider";
+import type {
+	ListedMessage,
+	ListedRun,
+	OpenChat,
+	sendMessageSchema,
+} from "#/lib/schemas/chat";
+import type { PublicUser } from "#/lib/schemas/user";
+import type { Doc, Id } from "../_generated/dataModel";
+import { requireProvider } from "./ai/providers";
+import { lastRunOf, startRun } from "./chat_runs";
+import type {
+	AuthedMutationCtx,
+	AuthedQueryCtx,
+	Reader,
+	Writer,
+} from "./context";
+import { fail } from "./errors";
+import { getUser } from "./users";
+
+/** Fails the same way for an unknown chat and for one of another workspace. */
+export async function requireChat(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	chatId: Id<"chats">,
+) {
+	const chat = await ctx.db.get("chats", chatId);
+	if (chat?.workspaceId !== workspace._id) fail("chat_not_found");
+	return chat;
+}
+
+/** The chat that was used last comes first. */
+export async function listChats(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	paginationOpts: PaginationOpts,
+) {
+	const { page, isDone, continueCursor, splitCursor } = await ctx.db
+		.query("chats")
+		.withIndex("by_workspaceId_and_updatedAt", (q) =>
+			q.eq("workspaceId", workspace._id),
+		)
+		.order("desc")
+		.paginate(paginationOpts);
+	return {
+		isDone,
+		continueCursor,
+		splitCursor: splitCursor ?? undefined,
+		page: page.map(({ _id, title }) => ({ _id, title })),
+	};
+}
+
+const listedRun = ({
+	_id,
+	startedAt,
+	stopRequestedAt,
+	finishedAt,
+	error,
+	summary,
+}: Doc<"chatRuns">): ListedRun => ({
+	_id,
+	startedAt,
+	stopRequestedAt,
+	finishedAt,
+	error,
+	summary,
+});
+
+export async function getChat(
+	ctx: AuthedQueryCtx,
+	workspace: Doc<"workspaces">,
+	chatId: Id<"chats">,
+): Promise<OpenChat | null> {
+	const chat = await ctx.db.get("chats", chatId);
+	if (chat?.workspaceId !== workspace._id) return null;
+	const lastRun = await lastRunOf(ctx, chat);
+	return {
+		_id: chat._id,
+		title: chat.title,
+		model: chat.model,
+		creator: await getUser(ctx, chat.createdBy),
+		lastRun: lastRun && listedRun(lastRun),
+	};
+}
+
+/** The newest first, because a chat opens at its end. */
+export async function listMessages(
+	ctx: AuthedQueryCtx,
+	chat: Doc<"chats">,
+	paginationOpts: PaginationOpts,
+) {
+	const { page, isDone, continueCursor, splitCursor } = await ctx.db
+		.query("chatMessages")
+		.withIndex("by_chatId_and_position", (q) => q.eq("chatId", chat._id))
+		.order("desc")
+		.paginate(paginationOpts);
+
+	const authors = new Map<string, Promise<PublicUser>>();
+	const authorOf = (id: string) => {
+		const author = authors.get(id) ?? getUser(ctx, id);
+		authors.set(id, author);
+		return author;
+	};
+	const rows = page.map(
+		async ({
+			_id,
+			position,
+			message,
+			runId,
+			createdBy,
+		}): Promise<ListedMessage> => {
+			const run = runId && (await ctx.db.get("chatRuns", runId));
+			return {
+				_id,
+				position,
+				message,
+				author: runId ? undefined : await authorOf(createdBy),
+				run: run ? listedRun(run) : undefined,
+			};
+		},
+	);
+	return {
+		isDone,
+		continueCursor,
+		splitCursor: splitCursor ?? undefined,
+		page: await Promise.all(rows),
+	};
+}
+
+const lastMessageOf = (ctx: Reader, chatId: Id<"chats">) =>
+	ctx.db
+		.query("chatMessages")
+		.withIndex("by_chatId_and_position", (q) => q.eq("chatId", chatId))
+		.order("desc")
+		.first();
+
+async function requireChatModel(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	choice: ModelChoice,
+) {
+	const provider = await requireProvider(ctx, workspace, choice.providerId);
+	const allowed = modelsFor([provider], "chat");
+	if (!allowed.some((model) => isSameModel(model, choice))) {
+		fail("ai_model_not_found");
+	}
+}
+
+/** Saves a message and the answer that it waits for, which the page then has written. */
+export async function sendMessage(
+	ctx: AuthedMutationCtx,
+	workspace: Doc<"workspaces">,
+	{ chatId: openChatId, text, model }: z.output<typeof sendMessageSchema>,
+) {
+	await requireChatModel(ctx, workspace, model);
+	const chat = openChatId && (await requireChat(ctx, workspace, openChatId));
+	if (chat) {
+		const run = await lastRunOf(ctx, chat);
+		if (run && run.finishedAt === undefined) fail("chat_answer_running");
+	}
+	const last = chat && (await lastMessageOf(ctx, chat._id));
+	// Without a text, there has to be a question that has no answer yet.
+	if (!text && (!last || last.runId)) fail("chat_not_found");
+
+	const chatId =
+		chat?._id ??
+		(await ctx.db.insert("chats", {
+			workspaceId: workspace._id,
+			title: titleFrom(text ?? ""),
+			model,
+		}));
+	if (chat) await ctx.db.patch("chats", chatId, { model });
+	if (text) {
+		await ctx.db.insert("chatMessages", {
+			chatId,
+			position: last ? last.position + 1 : 0,
+			message: JSON.stringify({
+				id: crypto.randomUUID(),
+				role: "user",
+				content: text,
+			}),
+		});
+	}
+	return { chatId, runId: await startRun(ctx, chatId, model) };
+}
+
+const READ_AT_ONCE = 200;
+
+/** A part of the transcript for the AI, with the name of whoever wrote a message. */
+export async function readTranscript(
+	ctx: AuthedQueryCtx,
+	chat: Doc<"chats">,
+	from: number,
+) {
+	const messages = await ctx.db
+		.query("chatMessages")
+		.withIndex("by_chatId_and_position", (q) =>
+			q.eq("chatId", chat._id).gte("position", from),
+		)
+		.take(READ_AT_ONCE);
+	return {
+		messages: await Promise.all(
+			messages.map(async ({ message, runId, createdBy }) => ({
+				message,
+				author: runId ? undefined : (await getUser(ctx, createdBy)).username,
+			})),
+		),
+		isDone: messages.length < READ_AT_ONCE,
+	};
+}
+
+/** Writes the messages that changed, and drops those after the last one. */
+export async function saveTranscript(
+	ctx: Writer,
+	chat: Doc<"chats">,
+	{
+		runId,
+		changed,
+		length,
+	}: {
+		runId: Id<"chatRuns">;
+		changed: { position: number; message: string }[];
+		length: number;
+	},
+) {
+	for (const { position, message } of changed) {
+		const saved = await ctx.db
+			.query("chatMessages")
+			.withIndex("by_chatId_and_position", (q) =>
+				q.eq("chatId", chat._id).eq("position", position),
+			)
+			.unique();
+		if (saved) await ctx.db.patch("chatMessages", saved._id, { message });
+		else {
+			await ctx.db.insert("chatMessages", {
+				chatId: chat._id,
+				position,
+				runId,
+				message,
+			});
+		}
+	}
+	const dropped = await ctx.db
+		.query("chatMessages")
+		.withIndex("by_chatId_and_position", (q) =>
+			q.eq("chatId", chat._id).gte("position", length),
+		)
+		.take(1000);
+	for (const { _id } of dropped) await ctx.db.delete("chatMessages", _id);
+}
+
+export const renameChat = (ctx: Writer, chat: Doc<"chats">, title: string) =>
+	ctx.db.patch("chats", chat._id, { title });
+
+const findMetadata = (
+	ctx: Reader,
+	chat: Doc<"chats">,
+	namespace: string,
+	key: string,
+) =>
+	ctx.db
+		.query("chatMetadata")
+		.withIndex("by_chatId_and_namespace_and_key", (q) =>
+			q.eq("chatId", chat._id).eq("namespace", namespace).eq("key", key),
+		)
+		.unique();
+
+export async function readMetadata(
+	ctx: Reader,
+	chat: Doc<"chats">,
+	{ namespace, key }: { namespace: string; key: string },
+) {
+	return (await findMetadata(ctx, chat, namespace, key))?.value ?? null;
+}
+
+/** Without a value, it deletes the entry. */
+export async function saveMetadata(
+	ctx: Writer,
+	chat: Doc<"chats">,
+	{ namespace, key, value }: { namespace: string; key: string; value?: string },
+) {
+	const saved = await findMetadata(ctx, chat, namespace, key);
+	if (value === undefined) {
+		if (saved) await ctx.db.delete("chatMetadata", saved._id);
+	} else if (saved) await ctx.db.patch("chatMetadata", saved._id, { value });
+	else {
+		await ctx.db.insert("chatMetadata", {
+			chatId: chat._id,
+			namespace,
+			key,
+			value,
+		});
+	}
+}

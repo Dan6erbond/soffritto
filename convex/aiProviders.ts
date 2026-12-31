@@ -6,6 +6,7 @@ import {
 	createAiProviderSchema,
 	listedAiProviderSchema,
 	modelChoiceSchema,
+	offeredModelSchema,
 	savedConnectionSchema,
 	updateAiProviderSchema,
 } from "#/lib/schemas/ai-provider";
@@ -17,6 +18,7 @@ import {
 	connectProvider,
 	insertProvider,
 	listProviders,
+	offeredModels,
 	reconnectProvider,
 	removeProvider,
 	requireProvider,
@@ -45,6 +47,13 @@ export const list = workspaceQuery({
 	args: {},
 	returns: listedAiProviderSchema.array(),
 	handler: (ctx) => listProviders(ctx, ctx.workspace),
+});
+
+/** The models for a task, for everyone who may use the AI. */
+export const offered = workspaceQuery({
+	args: { task: aiTaskSchema },
+	returns: offeredModelSchema.array(),
+	handler: (ctx, { task }) => offeredModels(ctx, ctx.workspace, task),
 });
 
 /** What a connection offers, before it's saved. */

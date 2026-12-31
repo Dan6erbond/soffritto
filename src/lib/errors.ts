@@ -25,6 +25,11 @@ export const errorCodeSchema = z.enum([
 	"ai_model_not_found",
 	"ai_key_rejected",
 	"ai_address_refused",
+	"ai_quota_used_up",
+	"ai_answer_failed",
+	"ai_answer_interrupted",
+	"chat_not_found",
+	"chat_answer_running",
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 

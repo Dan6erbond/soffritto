@@ -73,3 +73,98 @@ export async function finishJob(t: TestConvex) {
 	vi.advanceTimersByTime(1);
 	await t.finishInProgressScheduledFunctions();
 }
+
+/** One answer of the AI: its words, or the status of a provider that refuses. */
+type Scripted = string[] | number;
+
+/**
+ * Stands in for an AI provider that writes these answers, one per call. A word that is
+ * "…" stops there until the call is cancelled. Returns what the AI was sent.
+ */
+export function serveAi(...answers: Scripted[]) {
+	const calls: { messages: { role: string; content: string }[] }[] = [];
+	vi.stubGlobal(
+		"fetch",
+		async (url: string | URL | Request, init?: RequestInit) => {
+			const request = new Request(url, init);
+			if (request.url.endsWith("/models")) return Response.json({ data: [] });
+			calls.push(await request.json());
+			const answer = answers.shift() ?? ["ok"];
+			if (typeof answer === "number") {
+				return Response.json({ error: { message: "no" } }, { status: answer });
+			}
+			return new Response(eventsOf(answer, init?.signal ?? request.signal), {
+				headers: { "Content-Type": "text/event-stream" },
+			});
+		},
+	);
+	return calls;
+}
+
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+function eventsOf(words: string[], signal: AbortSignal) {
+	const encoder = new TextEncoder();
+	const event = (data: unknown) =>
+		encoder.encode(`data: ${JSON.stringify(data)}\n\n`);
+	const choice = (delta: object, finish_reason: string | null = null) =>
+		event({
+			id: "1",
+			object: "chat.completion.chunk",
+			model: "m",
+			choices: [{ index: 0, delta, finish_reason }],
+		});
+	return new ReadableStream({
+		async start(stream) {
+			for (const content of words) {
+				if (content === "…") {
+					while (!signal.aborted) await sleep(10);
+					stream.error(signal.reason);
+					return;
+				}
+				stream.enqueue(choice({ role: "assistant", content }));
+			}
+			stream.enqueue(choice({}, "stop"));
+			stream.enqueue(
+				event({
+					id: "1",
+					object: "chat.completion.chunk",
+					model: "m",
+					choices: [],
+					usage: {
+						prompt_tokens: 900,
+						completion_tokens: 5,
+						total_tokens: 905,
+					},
+				}),
+			);
+			stream.enqueue(encoder.encode("data: [DONE]\n\n"));
+			stream.close();
+		},
+	});
+}
+
+/** A workspace that may use the model "small" of a provider. */
+export async function seedAi(t: TestConvex, contextWindow = 100_000) {
+	const seed = await seedWorkspace(t);
+	const workspaceId = seed.workspace._id;
+	serveAi();
+	await seed.owner.action(api.aiProviders.create, {
+		workspaceId,
+		name: "Mine",
+		connection: {
+			type: "openaiCompatible",
+			baseUrl: "https://ai.example.com/v1",
+			apiKey: "sk-only-for-tests-7890",
+		},
+		models: [
+			{ id: "small", tasks: ["chat"], contextWindow, abilities: [] },
+			{ id: "other", tasks: ["suggestions"], contextWindow, abilities: [] },
+		],
+	});
+	const [{ providerId }] = await seed.member.query(api.aiProviders.offered, {
+		workspaceId,
+		task: "chat",
+	});
+	return { ...seed, workspaceId, model: { providerId, model: "small" } };
+}

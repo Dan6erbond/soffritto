@@ -174,6 +174,14 @@ export const modelChoiceSchema = z.object({
 });
 export type ModelChoice = z.infer<typeof modelChoiceSchema>;
 
+/** A model as everyone in the workspace may see it. */
+export const offeredModelSchema = modelChoiceSchema.extend({
+	/** The provider's name in this workspace. */
+	provider: z.string(),
+	isDefault: z.boolean(),
+});
+export type OfferedModel = z.infer<typeof offeredModelSchema>;
+
 /** The models that an owner chose. For the other tasks, `defaultModel` finds one. */
 export const aiDefaultsSchema = z.partialRecord(
 	aiTaskSchema,

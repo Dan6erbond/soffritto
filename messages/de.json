@@ -460,5 +460,10 @@
 	"ai_defaults": "Standardmodelle",
 	"ai_defaults_hint": "Was jede Funktion nutzt, wenn niemand ein anderes Modell wählt.",
 	"ai_default_automatic": "Automatisch ({model})",
-	"ai_default_none": "Kein Modell dafür"
+	"ai_default_none": "Kein Modell dafür",
+	"error_ai_quota_used_up": "Der Anbieter hat abgelehnt, weil das Kontingent aufgebraucht ist oder zu viel auf einmal gefragt wurde.",
+	"error_ai_answer_failed": "Der Anbieter hat nicht geantwortet. Versuche es noch einmal oder wähle ein anderes Modell.",
+	"error_ai_answer_interrupted": "Die Antwort ist abgebrochen.",
+	"error_chat_not_found": "Diesen Chat gibt es nicht.",
+	"error_chat_answer_running": "Die letzte Antwort ist noch nicht fertig."
 }

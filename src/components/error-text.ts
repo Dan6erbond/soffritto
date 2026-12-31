@@ -25,6 +25,11 @@ export const errorTexts: Record<ErrorCode, () => string> = {
 	ai_model_not_found: m.error_ai_model_not_found,
 	ai_key_rejected: m.error_ai_key_rejected,
 	ai_address_refused: m.error_ai_address_refused,
+	ai_quota_used_up: m.error_ai_quota_used_up,
+	ai_answer_failed: m.error_ai_answer_failed,
+	ai_answer_interrupted: m.error_ai_answer_interrupted,
+	chat_not_found: m.error_chat_not_found,
+	chat_answer_running: m.error_chat_answer_running,
 };
 
 /** Turns an error from Convex into text. */

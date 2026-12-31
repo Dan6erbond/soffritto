@@ -1,6 +1,6 @@
 import { isEqual, omit, pickBy } from "es-toolkit";
 import type { z } from "zod";
-import { isSameModel, modelsFor } from "#/lib/ai/default-model";
+import { defaultModel, isSameModel, modelsFor } from "#/lib/ai/default-model";
 import type {
 	AiConnection,
 	AiTask,
@@ -8,6 +8,7 @@ import type {
 	createAiProviderSchema,
 	ListedAiProvider,
 	ModelChoice,
+	OfferedModel,
 	SavedConnection,
 	updateAiProviderSchema,
 } from "#/lib/schemas/ai-provider";
@@ -38,6 +39,23 @@ export async function listProviders(
 		keyHint: provider.keyHint,
 		verifiedAt: provider.verifiedAt,
 	}));
+}
+
+/** What members can pick for a task. Leaves out everything about the connection. */
+export async function offeredModels(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	task: AiTask,
+): Promise<OfferedModel[]> {
+	const providers = await providersOf(ctx, workspace);
+	const automatic = defaultModel(providers, workspace.aiDefaults ?? {}, task);
+	return providers.flatMap((provider) =>
+		modelsFor([provider], task).map((choice) => ({
+			...choice,
+			provider: provider.name,
+			isDefault: automatic !== undefined && isSameModel(choice, automatic),
+		})),
+	);
 }
 
 /** Fails the same way for an unknown provider and for one of another workspace. */
