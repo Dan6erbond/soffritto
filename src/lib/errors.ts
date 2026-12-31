@@ -18,6 +18,7 @@ export const errorCodeSchema = z.enum([
 	"invite_revoked",
 	"invite_expired",
 	"food_import_running",
+	"photo_invalid",
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 

@@ -27,8 +27,11 @@ function EditIngredient() {
 	const update = useSave(api.ingredients.update, { saved: m.saved });
 	// What it was when the form opened, so that nobody else's change moves the text
 	// someone is writing.
-	const [defaultValues] = useState(() =>
-		z.encode(ingredientFormSchema, ingredient),
+	const [defaultValues] = useState(
+		(): z.input<typeof ingredientFormSchema> => ({
+			...z.encode(ingredientFormSchema, ingredient),
+			photo: ingredient.photoUrl ? { url: ingredient.photoUrl } : undefined,
+		}),
 	);
 	const form = useAppForm({
 		defaultValues,

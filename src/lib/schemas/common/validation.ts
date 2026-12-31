@@ -14,6 +14,7 @@ export type ValidationKey =
 	| "nutrition_too_high"
 	| "measure_unknown"
 	| "measure_circular"
+	| "photo_uploading"
 	| "reason_length";
 
 export const validationKey = (key: ValidationKey) => key;

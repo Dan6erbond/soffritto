@@ -244,8 +244,7 @@ test("weighs measures through each other, and shows the nutrition of one", async
 	const drawer = page.getByRole("dialog", { name: "Garlic" });
 	await expect(drawer).toContainText("1 Toe = 4.5 g");
 	await expect(drawer).toContainText("1 Bulb = 10 Toe");
-	await drawer.getByRole("combobox", { name: "Nutrition for" }).click();
-	await page.getByRole("option", { name: "1 Bulb (45 g)" }).click();
+	await drawer.getByRole("button", { name: "1 Bulb (45 g)" }).click();
 	await expect(drawer).toContainText("67.5");
 
 	await drawer.getByRole("link", { name: "Edit" }).click();
@@ -258,4 +257,72 @@ test("weighs measures through each other, and shows the nutrition of one", async
 	await page.getByRole("button", { name: "Save" }).click();
 	await expect(drawer).toContainText("150");
 	await expect(drawer).not.toContainText("Toe");
+});
+
+/** A small picture that the browser draws, so the upload has something real to shrink. */
+const drawPhoto = async (page: Page, name: string) => {
+	const base64 = await page.evaluate(() => {
+		const canvas = document.createElement("canvas");
+		canvas.width = 2400;
+		canvas.height = 1200;
+		canvas.getContext("2d")?.fillRect(0, 0, 1200, 1200);
+		return canvas.toDataURL("image/png").split(",")[1] ?? "";
+	});
+	return { name, mimeType: "image/png", buffer: Buffer.from(base64, "base64") };
+};
+
+test("uploads a photo, shows it in the list, and removes it", async ({
+	page,
+	workspace,
+}) => {
+	await (await openForm(page, workspace)).fill("Garlic");
+	await pickCategory(page, "Herbs and spices");
+	const input = page.locator("input[type=file]");
+	await input.setInputFiles({
+		name: "drawing.svg",
+		mimeType: "image/svg+xml",
+		buffer: Buffer.from("<svg/>"),
+	});
+	await expect(
+		page.getByText("Choose a JPEG, PNG or WebP photo."),
+	).toBeVisible();
+
+	await input.setInputFiles(await drawPhoto(page, "garlic.png"));
+	await expect(page.getByRole("img", { name: "garlic.png" })).toBeVisible();
+	await expect(page.getByText("Uploaded", { exact: true })).toBeAttached();
+	await page.getByRole("button", { name: "Save" }).click();
+
+	const drawer = page.getByRole("dialog", { name: "Garlic" });
+	const photo = drawer.locator("img");
+	await expect
+		.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+		.toBe(1600);
+	await page.keyboard.press("Escape");
+	await expect(cards(page).locator("img")).toBeVisible();
+
+	await cards(page).getByRole("link", { name: "Garlic" }).click();
+	await drawer.getByRole("link", { name: "Edit" }).click();
+	await expect(page.getByRole("img", { name: "Current photo" })).toBeVisible();
+	await page.getByRole("button", { name: "Remove photo" }).click();
+	await page.getByRole("button", { name: "Save" }).click();
+	await expect(drawer.getByRole("link", { name: "Edit" })).toBeVisible();
+	await expect(photo).toHaveCount(0);
+});
+
+test.describe("on a phone", () => {
+	test.use({ hasTouch: true, isMobile: true });
+
+	test("takes a photo with the camera", async ({ page, workspace }) => {
+		await (await openForm(page, workspace)).fill("Garlic");
+		await pickCategory(page, "Herbs and spices");
+		const picture = await drawPhoto(page, "camera.png");
+		const chooser = page.waitForEvent("filechooser");
+		await page.getByRole("button", { name: "Take a photo" }).click();
+		await (await chooser).setFiles(picture);
+		await expect(page.getByText("Uploaded", { exact: true })).toBeAttached();
+		await page.getByRole("button", { name: "Save" }).click();
+		await expect(
+			page.getByRole("dialog", { name: "Garlic" }).locator("img"),
+		).toBeVisible();
+	});
 });

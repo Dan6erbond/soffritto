@@ -371,5 +371,20 @@
 	"food_measure_amount": "Wie viel eins ist",
 	"food_measure_add": "Maß hinzufügen",
 	"food_measure_add_piece": "Gewicht eines Stücks hinzufügen",
-	"food_measure_remove": "Maß entfernen"
+	"food_measure_remove": "Maß entfernen",
+	"photo": "Foto",
+	"photo_choose": "Foto auswählen",
+	"photo_replace": "Foto ersetzen",
+	"photo_take": "Foto aufnehmen",
+	"photo_remove": "Foto entfernen",
+	"photo_drop": "Foto hier ablegen",
+	"photo_current": "Aktuelles Foto",
+	"photo_progress": "Hochladen",
+	"photo_failed": "Das Foto konnte nicht hochgeladen werden. Versuche es noch einmal.",
+	"photo_wrong_type": "Wähle ein Foto als JPEG, PNG oder WebP.",
+	"photo_too_large": "Dieses Foto ist größer als 30 MB. Wähle ein kleineres.",
+	"validation_photo_uploading": "Das Foto wird noch hochgeladen. Speichere danach noch einmal.",
+	"error_photo_invalid": "Dieses Foto kann nicht verwendet werden. Lade es noch einmal hoch.",
+	"photo_progress_percent": "Wird hochgeladen: {percent} %",
+	"photo_uploaded": "Hochgeladen"
 }

@@ -12,6 +12,8 @@ export type AuthedMutationCtx = Omit<MutationCtx, "db"> &
 
 /** For functions that only need the database, whoever asks. */
 export type Reader = Pick<QueryCtx, "db">;
+/** Also for the addresses of files. */
+export type FileReader = Pick<QueryCtx, "db" | "storage">;
 export type Writer = Pick<AuthedMutationCtx, "db">;
 /** For the functions that archive a record and bring it back. */
 export type ArchiveCtx = Pick<AuthedMutationCtx, "archive" | "restore">;
