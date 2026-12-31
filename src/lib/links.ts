@@ -5,6 +5,7 @@ import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
 import type { OnboardingStep } from "./schemas/onboarding";
 import type { ShownRecipe } from "./schemas/recipe";
+import type { ShownStock } from "./schemas/stock";
 import type { MemberWorkspace } from "./schemas/workspace";
 
 /** Where our records live, for `<Link>`, `navigate` and `redirect`. */
@@ -68,6 +69,21 @@ export const newWorkspaceLink = linkOptions({ to: "/workspaces/new" });
  * in the address, and its place.
  */
 export const behindDrawer = { search: true, resetScroll: false } as const;
+
+export const stockLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({ to: "/$workspace/stock", params: { workspace: slug } });
+
+export const newStockLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({ to: "/$workspace/stock/create", params: { workspace: slug } });
+
+export const stockItemLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownStock, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/stock/$id",
+		params: { workspace: slug, id: _id },
+	});
 
 export const ingredientsLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
 	linkOptions({ to: "/$workspace/ingredients", params: { workspace: slug } });

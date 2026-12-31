@@ -5,6 +5,7 @@ import {
 	House,
 	type LucideIcon,
 	ShieldCheck,
+	Snowflake,
 	Users,
 } from "lucide-react";
 import {
@@ -12,6 +13,7 @@ import {
 	adminLink,
 	ingredientsLink,
 	recipesLink,
+	stockLink,
 	usersLink,
 	workspaceLink,
 } from "#/lib/links";
@@ -49,6 +51,12 @@ export const workspaceItems = (
 		label: m.ingredients_title,
 		icon: Carrot,
 		link: ingredientsLink(workspace),
+		inBottomBar: true,
+	},
+	{
+		label: m.stock_title,
+		icon: Snowflake,
+		link: stockLink(workspace),
 		inBottomBar: true,
 	},
 ];
