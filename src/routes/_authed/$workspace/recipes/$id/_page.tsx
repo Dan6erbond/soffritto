@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Pencil } from "lucide-react";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { History, Pencil } from "lucide-react";
 import { z } from "zod";
 import { ActionButtons } from "#/components/action-buttons";
 import { Page } from "#/components/page";
@@ -10,11 +10,11 @@ import { buttonVariants } from "#/components/ui/button";
 import { useLocalized } from "#/hooks/use-localized";
 import { useRecipe } from "#/hooks/use-recipe";
 import { useWorkspace } from "#/hooks/use-workspace";
-import { editRecipeLink } from "#/lib/links";
+import { behindDrawer, editRecipeLink, recipeHistoryLink } from "#/lib/links";
 import { recipeFieldsSchema } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
 
-export const Route = createFileRoute("/_authed/$workspace/recipes/$id/")({
+export const Route = createFileRoute("/_authed/$workspace/recipes/$id/_page")({
 	validateSearch: z.object({
 		/** To cook for more or fewer than the recipe is written for. */
 		servings: recipeFieldsSchema.shape.servings.optional().catch(undefined),
@@ -44,6 +44,14 @@ function ShowRecipe() {
 						<Pencil />
 						{m.edit()}
 					</Link>
+					<Link
+						{...recipeHistoryLink(workspace, recipe)}
+						{...behindDrawer}
+						className={buttonVariants({ variant: "outline" })}
+					>
+						<History />
+						{m.history()}
+					</Link>
 					<ActionButtons actions={actions} />
 				</div>
 			}
@@ -60,6 +68,7 @@ function ShowRecipe() {
 				}
 			/>
 			<UsedInRecipes item={{ recipeId: recipe._id }} />
+			<Outlet />
 		</Page>
 	);
 }

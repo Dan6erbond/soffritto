@@ -1,9 +1,14 @@
 import { z } from "zod";
-import { listArgsOf, pageOf } from "#/lib/lists/query";
+import { listArgsOf, pageOf, paginationOptsSchema } from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
 import { idField } from "#/lib/schemas/common/id";
 import { itemSchema } from "#/lib/schemas/common/item";
 import { languageSchema } from "#/lib/schemas/common/localized";
+import {
+	comparedVersionSchema,
+	versionIdSchema,
+	versionSchema,
+} from "#/lib/schemas/history";
 import { matchedNamesSchema } from "#/lib/schemas/ingredient";
 import {
 	createRecipeSchema,
@@ -17,9 +22,11 @@ import {
 import {
 	internalMutation,
 	recipeMutation,
+	recipeQuery,
 	workspaceMutation,
 	workspaceQuery,
 } from "./lib/functions";
+import { recipeHistory } from "./lib/recipe_history";
 import { refreshRecipeSearch } from "./lib/recipe_search";
 import { listRecipesWith } from "./lib/recipe_uses";
 import {
@@ -113,6 +120,29 @@ export const restore = recipeMutation({
 	returns: z.null(),
 	handler: async (ctx) => {
 		await restoreRecipe(ctx, ctx.recipe);
+		return null;
+	},
+});
+
+export const listVersions = recipeQuery({
+	args: { paginationOpts: paginationOptsSchema },
+	returns: pageOf(versionSchema),
+	handler: (ctx, { paginationOpts }) =>
+		recipeHistory.list(ctx, ctx.recipe, paginationOpts),
+});
+
+export const compareVersion = recipeQuery({
+	args: { version: versionIdSchema },
+	returns: comparedVersionSchema(shownRecipeSchema).nullable(),
+	handler: (ctx, { version }) =>
+		recipeHistory.compare(ctx, ctx.workspace, ctx.recipe, version),
+});
+
+export const restoreVersion = recipeMutation({
+	args: { version: versionIdSchema },
+	returns: z.null(),
+	handler: async (ctx, { version }) => {
+		await recipeHistory.restore(ctx, ctx.workspace, ctx.recipe, version);
 		return null;
 	},
 });

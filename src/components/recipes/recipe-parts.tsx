@@ -13,11 +13,12 @@ import {
 } from "#/components/rich-text/local-mentions";
 import { Badge } from "#/components/ui/badge";
 import { useWorkspace } from "#/hooks/use-workspace";
+import { recipeAsFood } from "#/lib/recipes/as-food";
 import { type Balance, shareLines } from "#/lib/recipes/uses";
 import type { EntityRef } from "#/lib/schemas/entity";
 import type { FoodFields } from "#/lib/schemas/food";
 import type { PreviewedIngredient } from "#/lib/schemas/ingredient";
-import type { RecipeLine, StepUse } from "#/lib/schemas/recipe";
+import type { RecipeLine, ShownRecipe, StepUse } from "#/lib/schemas/recipe";
 import { LineText } from "./line-text";
 
 /** The kind of a mention that points to what a step uses. */
@@ -29,6 +30,26 @@ export interface RecipePart extends Pick<RecipeLine, "id" | "amount"> {
 	entity?: EntityRef;
 	food: Pick<FoodFields, "name" | "pluralName" | "gramsPerMl" | "measures"> &
 		Partial<Pick<PreviewedIngredient, "category" | "scaling" | "isWholeOnly">>;
+}
+
+/** The lines of a recipe that's shown. Leaves out what doesn't exist anymore. */
+export function partsOf({
+	lines,
+	ingredients,
+	recipes,
+}: Pick<ShownRecipe, "lines" | "ingredients" | "recipes">) {
+	const foods = keyBy(ingredients, ({ _id }) => _id);
+	const found = keyBy(recipes, ({ _id }) => _id);
+	return lines.flatMap(({ id, amount, item }): RecipePart[] => {
+		if ("recipeId" in item) {
+			const recipe = found[item.recipeId];
+			const entity = { kind: "recipe", id: item.recipeId } as const;
+			return recipe ? [{ id, amount, entity, food: recipeAsFood(recipe) }] : [];
+		}
+		const food = foods[item.ingredientId];
+		const entity = { kind: "ingredient", id: item.ingredientId } as const;
+		return food ? [{ id, amount, entity, food }] : [];
+	});
 }
 
 interface RecipeParts {

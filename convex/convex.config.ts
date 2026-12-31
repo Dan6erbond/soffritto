@@ -1,3 +1,4 @@
+import tableHistory from "@convex-dev/table-history/convex.config";
 import { defineApp } from "convex/server";
 import { v } from "convex/values";
 import betterAuth from "./betterAuth/convex.config";
@@ -17,5 +18,7 @@ const app = defineApp({
 	},
 });
 app.use(betterAuth);
+/** Every version of the records whose tables have a history. */
+app.use(tableHistory, { name: "history" });
 
 export default app;

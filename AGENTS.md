@@ -42,6 +42,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A record that is long to write, such as a recipe, has pages instead of drawers.
 - A record that others point to is archived, never deleted. Its schema takes in `archivableSchema`, `ctx.archive` and `ctx.restore` write those fields, and its indexes have `archivedAt` after `workspaceId`. A list with an `archived` column reads what `archivedScope` says, so it never reads what it won't show.
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
+- A table with a history is one `createHistory` in `convex/lib/`, registered in `triggers.ts`, with the fields to ignore, how to show a version and how to restore one through the entity's own service. What changed is shown by a `Changes` of its stored fields, such as `recipeChanges`, with `as` or an own `component` per field. `VersionList` and `VersionView` in `src/components/history/` do the rest, in a `HistorySheet`.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
 - Names of people come from `getUser` when a record is read. Never copy them into a record.
 - The view of a record ends with `AuthorSections`, which show who created and last changed it. Its schema takes in `authorsSchema`, and the query for its page adds the people with `withAuthors`. Elsewhere, such as in a history, one person with a time is an `AuthorLine`.

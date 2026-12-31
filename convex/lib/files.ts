@@ -60,6 +60,24 @@ export async function savePhoto<Values extends { photo?: Id<"_storage"> }>(
 	return { ...others, photoId };
 }
 
+/**
+ * Brings back the photo of an old version. If it was deleted since then, the record keeps
+ * the one it has. Returns the `photoId` to store.
+ */
+export async function restorePhoto(
+	ctx: Writer,
+	wanted: Id<"files"> | undefined,
+	current: Id<"files"> | undefined,
+) {
+	if (wanted === current) return current;
+	if (wanted && !(await ctx.db.get("files", wanted))) return current;
+	if (current) {
+		await ctx.db.patch("files", current, { removedAt: Date.now() });
+	}
+	if (wanted) await ctx.db.patch("files", wanted, { removedAt: undefined });
+	return wanted;
+}
+
 /** Adds the address of its photo to a record. */
 export async function withPhotoUrl<Row extends { photoId?: Id<"files"> }>(
 	ctx: FileReader,

@@ -1,4 +1,4 @@
-import { keyBy, uniq, uniqBy } from "es-toolkit";
+import { keyBy, mapValues, uniq, uniqBy } from "es-toolkit";
 import type { z } from "zod";
 import { foldText } from "#/lib/fold-text";
 import type { InferListArgs } from "#/lib/lists/query";
@@ -8,17 +8,18 @@ import { totalMinutes } from "#/lib/recipes/minutes";
 import { addUpNutrition, divideNutrition } from "#/lib/recipes/nutrition";
 import { withKnownUses } from "#/lib/recipes/uses";
 import { type Language, languageSchema } from "#/lib/schemas/common/localized";
-import type {
-	createRecipeSchema,
-	RecipeLine,
-	updateRecipeSchema,
+import {
+	type createRecipeSchema,
+	type RecipeLine,
+	recipeFieldsSchema,
+	type updateRecipeSchema,
 } from "#/lib/schemas/recipe";
 import { measureRegionOf } from "#/lib/units";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
 import { fail } from "./errors";
-import { savePhoto, withPhotoUrl } from "./files";
+import { restorePhoto, savePhoto, withPhotoUrl } from "./files";
 import { resolveLines } from "./recipe_contents";
 import { saveLines } from "./recipe_lines";
 import { ingredientsOf, pathToRecipe, recipesIn } from "./recipe_uses";
@@ -234,23 +235,66 @@ export async function createRecipe(
 	});
 }
 
-export async function updateRecipe(
+/** Everything of a change to a recipe that is more than a value to store, but its photo. */
+async function saveContents(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
 	recipe: Doc<"recipes">,
-	{ tags, lines, steps, ...changes }: z.output<typeof updateRecipeSchema>,
+	{
+		tags,
+		lines,
+		steps,
+	}: Pick<z.output<typeof updateRecipeSchema>, "tags" | "lines" | "steps">,
 ) {
-	const { _id, photoId } = recipe;
 	const savedLines = lines && (await saveLines(ctx, workspace, lines));
-	if (savedLines) await checkRecipesIn(ctx, workspace, savedLines, _id);
-	await ctx.db.patch("recipes", _id, {
-		...(await savePhoto(ctx, workspace, changes, photoId)),
+	if (savedLines) {
+		await checkRecipesIn(ctx, workspace, savedLines, recipe._id);
+	}
+	return {
 		...(tags && { tagIds: await saveTags(ctx, workspace, tags) }),
 		...(savedLines && { lines: savedLines }),
 		// Someone else may have removed a line that these steps use, or the other way round.
 		...((savedLines || steps) && {
 			steps: withKnownUses(steps ?? recipe.steps, savedLines ?? recipe.lines),
 		}),
+	};
+}
+
+export async function updateRecipe(
+	ctx: Writer,
+	workspace: Doc<"workspaces">,
+	recipe: Doc<"recipes">,
+	{ tags, lines, steps, ...changes }: z.output<typeof updateRecipeSchema>,
+) {
+	const contents = { tags, lines, steps };
+	await ctx.db.patch("recipes", recipe._id, {
+		...(await saveContents(ctx, workspace, recipe, contents)),
+		...(await savePhoto(ctx, workspace, changes, recipe.photoId)),
+	});
+}
+
+/** What a version didn't have yet is cleared. */
+const noFields = mapValues(recipeFieldsSchema.shape, () => undefined);
+
+/** Changes a recipe back to an old version of it, which is one more change. */
+export async function restoreRecipeVersion(
+	ctx: Writer,
+	workspace: Doc<"workspaces">,
+	recipe: Doc<"recipes">,
+	version: Doc<"recipes">,
+) {
+	const { lines, steps, ...values } =
+		recipeFieldsSchema.safeParse(version).data ?? fail("version_outdated");
+	const tags = await getTags(ctx, version.tagIds);
+	await ctx.db.patch("recipes", recipe._id, {
+		...noFields,
+		...values,
+		...(await saveContents(ctx, workspace, recipe, {
+			tags: tags.map(({ name }) => name),
+			lines,
+			steps,
+		})),
+		photoId: await restorePhoto(ctx, version.photoId, recipe.photoId),
 	});
 }
 

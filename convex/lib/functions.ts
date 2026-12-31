@@ -132,6 +132,18 @@ export const workspaceMutation = zCustomMutation(mutation, {
 
 const recipeArgs = { ...workspaceArgs, recipeId: v.id("recipes") };
 
+/** A `workspaceQuery` about one recipe, `recipeId`, which is in `ctx.recipe`. */
+export const recipeQuery = zCustomQuery(query, {
+	// From the address, so it can be any text.
+	args: { ...workspaceArgs, recipeId: v.string() },
+	input: async (ctx, { workspaceId, recipeId }) => {
+		const authed = await authedQueryCtx(ctx);
+		const access = await requireWorkspace(authed, workspaceId);
+		const recipe = await requireRecipe(authed, access.workspace, recipeId);
+		return { ctx: { ...authed, ...access, recipe }, args: {} };
+	},
+});
+
 /** A `workspaceMutation` about one recipe, `recipeId`, which is in `ctx.recipe`. */
 export const recipeMutation = zCustomMutation(mutation, {
 	args: recipeArgs,

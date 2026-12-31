@@ -5,6 +5,7 @@ import type { Language } from "#/lib/schemas/common/localized";
 import { signUpRequestSchema } from "#/lib/schemas/user";
 import type de from "../e2e/open-tandoor-data/de.json";
 import type en from "../e2e/open-tandoor-data/en.json";
+import historySchema from "../node_modules/@convex-dev/table-history/src/component/schema";
 import { api, components } from "./_generated/api";
 import authSchema from "./betterAuth/schema";
 import { createAuth } from "./lib/auth";
@@ -13,10 +14,15 @@ import schema from "./schema";
 const modules = import.meta.glob("./**/*.ts");
 const authModules = import.meta.glob("./betterAuth/**/*.ts");
 
+const historyModules = import.meta.glob(
+	"../node_modules/@convex-dev/table-history/src/component/**/*.ts",
+);
+
 /** A new, empty Convex with our tables and components. */
 export function setupConvex() {
 	const t = convexTest(schema, modules);
 	t.registerComponent("betterAuth", authSchema, authModules);
+	t.registerComponent("history", historySchema, historyModules);
 	return t;
 }
 
