@@ -8,6 +8,15 @@ import { m } from "#/paraglide/messages";
 /** What `foodFormSchema` needs in a new form. */
 export const emptyFood: z.input<typeof foodFormSchema> = { category: null };
 
+/** For the `fields` of `FoodFields`, in a form that has them at its top. */
+export const foodFieldNames = {
+	name: "name",
+	pluralName: "pluralName",
+	aliases: "aliases",
+	category: "category",
+	nutrition: "nutrition",
+} as const;
+
 /** What a food is made of, in every form that edits one. */
 export const FoodFields = withFieldGroup({
 	defaultValues: emptyFood,

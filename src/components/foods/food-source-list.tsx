@@ -18,7 +18,7 @@ import { foodImportState } from "#/lib/food-imports";
 import { foodSourceIcons, foodSources } from "#/lib/food-sources";
 import type { FoodSourceStatus } from "#/lib/schemas/food-data";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 /** The databases that foods come from, each with its import. */
 export function FoodSourceList() {

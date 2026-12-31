@@ -24,8 +24,9 @@ export default async function globalSetup() {
 			buildApp(convex),
 		]);
 		const app = await startApp(port);
-		// The tests run in other processes, which read this in playwright.config.ts.
+		// The tests run in other processes, which read these.
 		process.env.E2E_BASE_URL = baseURL;
+		process.env.E2E_CONVEX_URL = convex.url;
 
 		return async () => {
 			app.stop();

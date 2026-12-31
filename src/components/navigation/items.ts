@@ -9,6 +9,7 @@ import {
 import {
 	adminFoodsLink,
 	adminLink,
+	ingredientsLink,
 	usersLink,
 	workspaceLink,
 } from "#/lib/links";
@@ -21,6 +22,8 @@ export type NavigationItem = {
 	link: LinkProps;
 	/** Also in the bottom bar on phones, which has room for four. */
 	inBottomBar: boolean;
+	/** Not shown as open on the pages below it. */
+	exact?: boolean;
 };
 
 /** The places of a workspace. A new feature adds itself here, and only here. */
@@ -32,6 +35,13 @@ export const workspaceItems = (
 		icon: House,
 		link: workspaceLink(workspace),
 		inBottomBar: true,
+		exact: true,
+	},
+	{
+		label: m.ingredients_title,
+		icon: Carrot,
+		link: ingredientsLink(workspace),
+		inBottomBar: true,
 	},
 ];
 
@@ -42,11 +52,12 @@ export const adminItems: NavigationItem[] = [
 		icon: ShieldCheck,
 		link: adminLink,
 		inBottomBar: true,
+		exact: true,
 	},
 	{
 		label: m.foods_title,
 		icon: Carrot,
-		link: { to: adminFoodsLink.to },
+		link: adminFoodsLink,
 		inBottomBar: true,
 	},
 	{ label: m.users_title, icon: Users, link: usersLink, inBottomBar: true },

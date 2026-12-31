@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_authed/admin/")({
 
 const places = [
 	{
-		link: { to: adminFoodsLink.to },
+		link: adminFoodsLink,
 		title: m.foods_title,
 		hint: m.foods_hint,
 	},

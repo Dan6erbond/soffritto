@@ -1,5 +1,6 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { ListedFood } from "./schemas/food-data";
+import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
 import type { MemberWorkspace } from "./schemas/workspace";
 
@@ -29,16 +30,47 @@ export const inviteLink = ({ token }: Pick<ListedInvite, "token">) =>
 
 export const adminLink = linkOptions({ to: "/admin" });
 
-// The table keeps its filters while a food is open.
-export const adminFoodsLink = linkOptions({ to: "/admin/foods", search: true });
+export const adminFoodsLink = linkOptions({ to: "/admin/foods" });
 
 export const adminFoodLink = ({ _id }: Pick<ListedFood, "_id">) =>
 	linkOptions({
 		to: "/admin/foods/$foodId",
 		params: { foodId: _id },
-		search: true,
 	});
 
 export const usersLink = linkOptions({ to: "/admin/users" });
 
 export const newWorkspaceLink = linkOptions({ to: "/workspaces/new" });
+
+/**
+ * For links between a page and its drawers. The page behind keeps its filters, which are
+ * in the address, and its place.
+ */
+export const behindDrawer = { search: true, resetScroll: false } as const;
+
+export const ingredientsLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({ to: "/$workspace/ingredients", params: { workspace: slug } });
+
+export const newIngredientLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({
+		to: "/$workspace/ingredients/create",
+		params: { workspace: slug },
+	});
+
+export const ingredientLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownIngredient, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/ingredients/$id",
+		params: { workspace: slug, id: _id },
+	});
+
+export const editIngredientLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownIngredient, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/ingredients/$id/edit",
+		params: { workspace: slug, id: _id },
+	});

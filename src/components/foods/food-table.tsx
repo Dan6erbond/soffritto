@@ -18,13 +18,13 @@ import { useLocalized } from "#/hooks/use-localized";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import { foodSourceIcons, foodSourceLabels } from "#/lib/food-sources";
 import { formatNumber } from "#/lib/format-number";
-import { adminFoodLink } from "#/lib/links";
+import { adminFoodLink, behindDrawer } from "#/lib/links";
 import { foodList } from "#/lib/lists/foods";
 import { foodCategorySchema } from "#/lib/schemas/food";
 import { foodSourceSchema, type ListedFood } from "#/lib/schemas/food-data";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 /** The names in the table are sorted in the reader's language. */
 export const foodListArgs = () => ({ language: getLocale() });
@@ -96,6 +96,7 @@ function FoodLink({ food }: { food: ListedFood }) {
 	return (
 		<StretchedLink
 			{...adminFoodLink(food)}
+			{...behindDrawer}
 			lang={name?.language}
 			className="font-medium"
 		>

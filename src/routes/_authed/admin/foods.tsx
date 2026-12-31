@@ -6,7 +6,7 @@ import { Page } from "#/components/page";
 import { foodSourcesQuery } from "#/hooks/use-food-sources";
 import { foodList } from "#/lib/lists/foods";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export const Route = createFileRoute("/_authed/admin/foods")({
 	loader: async ({ context: { queryClient }, location }) => {

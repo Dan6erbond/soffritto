@@ -4,10 +4,13 @@ import type { ReactNode } from "react";
 /** The content of a page inside a workspace. */
 export function Page({
 	title,
+	actions,
 	wide = false,
 	children,
 }: {
 	title: string;
+	/** The main buttons of the page, next to its title. */
+	actions?: ReactNode;
 	/** For a table. Text is easier to read in short lines. */
 	wide?: boolean;
 	children: ReactNode;
@@ -19,9 +22,12 @@ export function Page({
 				wide ? "max-w-6xl" : "max-w-3xl",
 			)}
 		>
-			<h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">
-				{title}
-			</h1>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">
+					{title}
+				</h1>
+				{actions}
+			</div>
 			{children}
 		</main>
 	);

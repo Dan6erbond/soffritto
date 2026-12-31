@@ -1,0 +1,172 @@
+import type { FunctionArgs } from "convex/server";
+import { expect, test } from "vitest";
+import { ingredientList } from "#/lib/lists/ingredients";
+import { toListQuery } from "#/lib/lists/query";
+import type { Language } from "#/lib/schemas/common/localized";
+import { api } from "./_generated/api";
+import { seedWorkspace, setupConvex } from "./test.setup";
+
+const { archive, create, find, get, list, restore, update } = api.ingredients;
+type NewIngredient = Omit<FunctionArgs<typeof create>, "workspaceId">;
+
+const leek: NewIngredient = {
+	name: { en: "Leek", de: "Lauch" },
+	aliases: { de: ["Porree"] },
+	category: "produce",
+	nutrition: { kcal: 61 },
+};
+
+async function setup() {
+	const t = setupConvex();
+	const seed = await seedWorkspace(t);
+	const workspaceId = seed.workspace._id;
+	const add = (values: NewIngredient) =>
+		seed.member.mutation(create, { workspaceId, ...values });
+	const listArgs = (address: string, language: Language) => ({
+		...toListQuery(ingredientList, ingredientList.parse(address)),
+		workspaceId,
+		language,
+		paginationOpts: { numItems: 25, cursor: null },
+	});
+	const names = async (address = "", language: Language = "en") => {
+		const { page } = await seed.member.query(list, listArgs(address, language));
+		return page.map(({ name }) => name[language] ?? Object.values(name)[0]);
+	};
+	return { t, ...seed, workspaceId, add, listArgs, names };
+}
+
+test("every member adds and changes ingredients", async () => {
+	const { owner, member, workspaceId, add } = await setup();
+	const id = await add(leek);
+	await owner.mutation(update, {
+		workspaceId,
+		ingredientId: id,
+		name: { de: "Lauch" },
+		nutrition: null,
+	});
+	const changed = await member.query(get, { workspaceId, id });
+	expect(changed).toEqual({
+		_id: id,
+		name: { de: "Lauch" },
+		aliases: leek.aliases,
+		category: "produce",
+	});
+});
+
+test("outsiders can neither see nor change ingredients", async () => {
+	const { t, outsider, workspaceId, add, listArgs } = await setup();
+	const ingredientId = await add(leek);
+	const one = { workspaceId, ingredientId };
+
+	for (const [user, code] of [
+		[outsider, "workspace_not_found"],
+		[t, "not_signed_in"],
+	] as const) {
+		for (const call of [
+			() => user.query(list, listArgs("", "en")),
+			() => user.query(get, { workspaceId, id: ingredientId }),
+			() => user.query(find, { workspaceId, names: ["Leek"] }),
+			() => user.mutation(create, { workspaceId, ...leek }),
+			() => user.mutation(update, { ...one, category: "other" }),
+			() => user.mutation(archive, one),
+			() => user.mutation(restore, one),
+		]) {
+			await expect(call()).rejects.toThrow(code);
+		}
+	}
+});
+
+test("another workspace of theirs doesn't open an ingredient", async () => {
+	const { outsider, add } = await setup();
+	const ingredientId = await add(leek);
+	await outsider.mutation(api.workspaces.create, { name: "Elsewhere" });
+	const [{ _id: workspaceId }] = await outsider.query(api.workspaces.list);
+
+	const id = ingredientId;
+	expect(await outsider.query(get, { workspaceId, id })).toBeNull();
+	expect(
+		await outsider.query(find, { workspaceId, names: ["Leek"] }),
+	).toBeNull();
+	for (const call of [
+		() =>
+			outsider.mutation(update, {
+				workspaceId,
+				ingredientId,
+				category: "other",
+			}),
+		() => outsider.mutation(archive, { workspaceId, ingredientId }),
+		() => outsider.mutation(restore, { workspaceId, ingredientId }),
+	]) {
+		await expect(call()).rejects.toThrow("ingredient_not_found");
+	}
+});
+
+test("an address that is no id finds nothing", async () => {
+	const { member, workspaceId } = await setup();
+	expect(await member.query(get, { workspaceId, id: "soup" })).toBeNull();
+});
+
+test("sorts by the name that the reader sees", async () => {
+	const { add, names } = await setup();
+	await add({ name: { en: "Zucchini", de: "Äpfel" }, category: "produce" });
+	await add({ name: { en: "Butter" }, category: "dairy" });
+	await add({ name: { en: "Apple", de: "Zimt" }, category: "other" });
+	expect(await names("", "en")).toEqual(["Apple", "Butter", "Zucchini"]);
+	expect(await names("", "de")).toEqual(["Äpfel", "Butter", "Zimt"]);
+	expect(await names("?sort=created.desc")).toEqual([
+		"Apple",
+		"Butter",
+		"Zucchini",
+	]);
+});
+
+test("a renamed ingredient moves to its new place", async () => {
+	const { member, workspaceId, add, names } = await setup();
+	const ingredientId = await add({
+		name: { en: "Aubergine" },
+		category: "other",
+	});
+	await add({ name: { en: "Butter" }, category: "dairy" });
+	const name = { en: "Eggplant" };
+	await member.mutation(update, { workspaceId, ingredientId, name });
+	expect(await names()).toEqual(["Butter", "Eggplant"]);
+	expect(await names("?sort=updated.desc")).toEqual(["Eggplant", "Butter"]);
+});
+
+test("finds and filters", async () => {
+	const { add, names } = await setup();
+	await add(leek);
+	await add({ name: { en: "Milk" }, category: "dairy" });
+	expect(await names("?search=porree")).toEqual(["Leek"]);
+	expect(await names("?category=in.dairy")).toEqual(["Milk"]);
+	expect(await names("?withoutNutrition=eq.true")).toEqual(["Milk"]);
+});
+
+test("an archived ingredient shows only when someone asks for it", async () => {
+	const { member, workspaceId, add, names } = await setup();
+	const ingredientId = await add(leek);
+	await add({ name: { en: "Milk" }, category: "dairy" });
+	await member.mutation(archive, { workspaceId, ingredientId });
+	expect(await names()).toEqual(["Milk"]);
+	expect(await names("?search=leek")).toEqual([]);
+	expect(await names("?archived=eq.true")).toEqual(["Leek"]);
+	expect(await names("?search=leek&archived=eq.true")).toEqual(["Leek"]);
+	const opened = await member.query(get, { workspaceId, id: ingredientId });
+	expect(opened?.archivedAt).toBeTypeOf("number");
+
+	await member.mutation(restore, { workspaceId, ingredientId });
+	expect(await names()).toEqual(["Leek", "Milk"]);
+});
+
+test("tells when a name is taken, in any language", async () => {
+	const { member, workspaceId, add } = await setup();
+	const _id = await add(leek);
+	const look = (...names: string[]) =>
+		member.query(find, { workspaceId, names });
+	expect(await look("", " PORREE ")).toEqual({ _id, name: leek.name });
+	expect(await look("Lau")).toBeNull();
+	expect(await look("Leek soup")).toBeNull();
+	expect(
+		await member.query(find, { workspaceId, names: ["Leek"], except: _id }),
+	).toBeNull();
+});

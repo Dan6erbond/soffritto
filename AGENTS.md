@@ -35,7 +35,9 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
 - A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`. Components read and change it with `useCookieState`.
 - A new place in the navigation is one entry in `src/components/navigation/items.ts`, in the list for a workspace or in the one for admins.
-- A drawer with its own address is a child route of the page behind it, with a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`.
+- A drawer with its own address is a child route of the page behind it, with a `RouteDrawer`, or a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`. Links between a page and its drawers add `behindDrawer`, so that the page keeps its filters and its place.
+- Pages of a record follow the ingredients: the list, with drawers to create, show and edit. One form serves creating and editing. One view shows a record it's given and loads nothing itself.
+- A record that others point to is archived with `archivedAt`, never deleted. Only its service sets that.
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
 - Names of people come from `getUser` when a record is read. Never copy them into a record.
@@ -85,7 +87,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 - Access rules and edge cases of Convex functions go in `convex/*.access.test.ts` and similar, with the helpers in `convex/test.setup.ts`. What someone does in the app goes in `e2e/`.
 - Test files in `convex/` have two dots in the name, or Convex deploys them.
-- Create data by calling our own functions, never by writing to tables.
+- Create data by calling our own functions, never by writing to tables. In end-to-end tests, `convexAs` calls them.
 - The first account of an instance is its admin. In the function tests that's the first `signUp`, and in the end-to-end tests the `admin` that `e2e/instance.setup.ts` creates before all others.
 - In end-to-end tests, find elements by their role or label, as a person would. Retry a click that opens something until it's open.
 

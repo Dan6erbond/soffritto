@@ -6,6 +6,7 @@ import {
 	type Locator,
 	type Page,
 } from "@playwright/test";
+import { ConvexHttpClient } from "convex/browser";
 
 export { expect };
 
@@ -37,9 +38,19 @@ export async function fillAccount(page: Page, account: typeof admin) {
 /** Clicks until `target` is open, because a click before React runs does nothing. */
 export async function clickToOpen(button: Locator, target: Locator) {
 	await expect(async () => {
-		if (!(await target.isVisible())) await button.click();
+		// The button can be gone already, while what it opens is still loading.
+		if (!(await target.isVisible())) await button.click({ timeout: 1000 });
 		await expect(target).toBeVisible({ timeout: 1000 });
 	}).toPass();
+}
+
+/** Calls our functions as the person on `page`, for data that a test only needs to be there. */
+export async function convexAs(page: Page) {
+	const response = await page.request.get("/api/auth/convex/token");
+	const { token } = await response.json();
+	const convex = new ConvexHttpClient(process.env.E2E_CONVEX_URL ?? "");
+	convex.setAuth(token);
+	return convex;
 }
 
 /** Fills in the form for a new workspace, and waits until it's open. */

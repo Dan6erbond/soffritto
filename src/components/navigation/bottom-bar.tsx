@@ -18,11 +18,11 @@ export function BottomBar({ items }: { items: NavigationItem[] }) {
 		>
 			{items
 				.filter(({ inBottomBar }) => inBottomBar)
-				.map(({ label, icon: Icon, link }) => (
+				.map(({ label, icon: Icon, link, exact }) => (
 					<Link
 						key={label()}
 						{...link}
-						activeOptions={{ exact: true, includeSearch: false }}
+						activeOptions={{ exact, includeSearch: false }}
 						activeProps={{ "data-active": true }}
 						className={place}
 					>

@@ -26,7 +26,7 @@ export const foodList = createListConfig<ListedFood>()({
 			accessorFn: ({ nutrition }) => nutrition?.carbs,
 		},
 		source: { variant: "select", enableSorting: false },
-		updatedAt: {},
+		updatedAt: { sortDescFirst: true },
 	},
 	defaultSorting: [{ id: "name", desc: false }],
 	searchable: true,

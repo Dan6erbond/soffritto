@@ -34,14 +34,14 @@ export function AppSidebar({ switcher, items }: AppSidebarProps) {
 			<SidebarContent>
 				<SidebarGroup role="navigation" aria-label={m.nav_label()}>
 					<SidebarMenu>
-						{items.map(({ label, icon: Icon, link }) => (
+						{items.map(({ label, icon: Icon, link, exact }) => (
 							<SidebarMenuItem key={label()}>
 								<SidebarMenuButton
 									tooltip={label()}
 									render={
 										<Link
 											{...link}
-											activeOptions={{ exact: true, includeSearch: false }}
+											activeOptions={{ exact, includeSearch: false }}
 											activeProps={{ "data-active": true }}
 										/>
 									}
