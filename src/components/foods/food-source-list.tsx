@@ -1,4 +1,5 @@
 import { MappedIcon } from "#/components/choices/mapped-icon";
+import { ExternalLink } from "#/components/external-link";
 import { Button } from "#/components/ui/button";
 import {
 	Item,
@@ -78,19 +79,6 @@ const licenceLabels = {
 	database: m.licence_database,
 	contents: m.licence_contents,
 };
-
-function ExternalLink({ href, children }: { href: string; children: string }) {
-	return (
-		<a
-			href={href}
-			target="_blank"
-			rel="noreferrer"
-			className="underline underline-offset-4"
-		>
-			{children}
-		</a>
-	);
-}
 
 /** Announced to screen readers when it changes. */
 function ImportStatus({ status }: { status: FoodSourceStatus }) {

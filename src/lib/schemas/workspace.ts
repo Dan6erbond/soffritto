@@ -16,6 +16,8 @@ export const workspaceSchema = auditableSchema.extend({
 	slug: z.string(),
 	/** Missing until someone changes it. Read it with `orderFoodCategories`. */
 	categoryOrder: z.array(foodCategorySchema).optional(),
+	/** Missing until its owner has been through the onboarding. */
+	completedOnboardingAt: z.number().optional(),
 });
 
 export const workspaceRoleSchema = z.enum(["owner", "member"]);
@@ -46,7 +48,12 @@ export const updateCategoryOrderSchema = updateSchemaOf(
 
 /** A workspace as one of its members sees it. */
 export const memberWorkspaceSchema = workspaceSchema
-	.pick({ name: true, slug: true, categoryOrder: true })
+	.pick({
+		name: true,
+		slug: true,
+		categoryOrder: true,
+		completedOnboardingAt: true,
+	})
 	.extend({
 		_id: idField("workspaces"),
 		/** The role of the person who asks. */

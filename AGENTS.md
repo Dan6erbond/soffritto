@@ -36,6 +36,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
 - A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`. Components read and change it with `useCookieState`.
 - A new place in the navigation is one entry in `src/components/navigation/items.ts`, in the list for a workspace or in the one for admins.
+- A question for the owner of a new workspace is a step in `onboardingStepSchema`, with a label and icon in `src/lib/onboarding.ts`, a screen in `src/components/onboarding/` that calls `onDone`, and an entry in `convex/lib/onboarding.ts` that says whether the instance offers it.
 - A drawer with its own address is a child route of the page behind it, with a `RouteDrawer`, or a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`. Links between a page and its drawers add `behindDrawer`, so that the page keeps its filters and its place.
 - Pages of a record follow the ingredients: the list, with drawers to create, show and edit. One form serves creating and editing. One view shows a record it's given and loads nothing itself.
 - A record that is long to write, such as a recipe, has pages instead of drawers.
@@ -96,6 +97,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 ## Foods and long jobs
 
 - `foods` are templates that all workspaces share. Only the import writes them, and it never touches an ingredient.
+- An ingredient made from a food is a copy that belongs to the workspace, and `foodIds` links the two. Pickers offer foods through `useTemplates` in `entityTypes`. Every way to use a food goes through `addFood` in `convex/lib/ingredients.ts`, so that a workspace has one ingredient per food, and linking never changes a value that's there. A new source needs its index on `ingredients`.
 - A source of foods is an entry in `foodSourceSchema` and `src/lib/food-sources.ts`, and an adapter in `convex/lib/food_sources/` that turns its data into `sourceFoodSchema`. A value that can't be true counts as unknown.
 - A job that is too long for one function is an `internalAction` that saves in batches through a `jobMutation`, as in `convex/lib/food_imports.ts`. Its record holds the progress, and a scheduled function marks it as failed if it breaks off.
 - Convex refuses file names with hyphens in `convex/`, and packages that need `global`.

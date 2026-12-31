@@ -30,6 +30,9 @@ export function EntityField({ kind, except, ...props }: EntityFieldProps) {
 						value={field.state.value}
 						name={name?.value ?? ""}
 						onPick={(next) => field.handleChange(next?._id)}
+						onPickTemplate={async ({ _id }, add) =>
+							field.handleChange(await add(_id))
+						}
 						onCreate={Create && setNewName}
 						control={{ ...control, onBlur: field.handleBlur }}
 					/>

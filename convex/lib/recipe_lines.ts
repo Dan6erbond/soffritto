@@ -4,7 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { Writer } from "./context";
 import {
 	addMeasures,
-	createIngredient,
+	createNamedIngredient,
 	matchIngredient,
 	requireIngredient,
 } from "./ingredients";
@@ -27,7 +27,7 @@ async function saveIngredients(
 		find: async (name) => (await matchIngredient(ctx, workspace, name))?._id,
 		create: ({ item }) => {
 			if (!("newIngredient" in item)) throw new Error("Not a new ingredient");
-			return createIngredient(ctx, workspace, item.newIngredient);
+			return createNamedIngredient(ctx, workspace, item.newIngredient);
 		},
 	});
 	const newIdOf = new Map(newLines.map(({ id }, index) => [id, newIds[index]]));
