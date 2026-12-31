@@ -30,6 +30,7 @@ export const errorCodeSchema = z.enum([
 	"food_not_found",
 	"food_already_linked",
 	"photo_invalid",
+	"file_invalid",
 	"version_not_found",
 	"version_outdated",
 ]);

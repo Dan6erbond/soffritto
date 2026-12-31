@@ -48,6 +48,14 @@ const recipe = {
 	source: { url: "https://example.com/" },
 	tags: [{ _id: "t1", name: "Sweet" }],
 	recipes: [{ _id: "r2", name: { en: "Syrup" }, servings: 2 }],
+	sourceFiles: [
+		{
+			_id: "f1",
+			name: "page.pdf",
+			contentType: "application/pdf",
+			url: "https://example.com/f1",
+		},
+	],
 	ingredients: [{ _id: "i1", name: { en: "Flour" }, category: "other" }],
 } as unknown as ShownRecipe;
 
@@ -58,8 +66,9 @@ it("fills the form with a recipe, and gets the same one back", () => {
 		kind: "recipe",
 		name: { en: "Syrup" },
 	});
-	const { tags, photo, ...saved } = recipeFormSchema.parse(input);
+	const { tags, photo, sourceFiles, ...saved } = recipeFormSchema.parse(input);
 	expect(tags).toEqual(["Sweet"]);
+	expect(sourceFiles).toEqual([{ fileId: "f1" }]);
 	expect(saved.lines).toEqual(recipe.lines);
 	expect(saved.extraMinutes).toEqual(recipe.extraMinutes);
 	// The parts of a formatted text come back in another order.

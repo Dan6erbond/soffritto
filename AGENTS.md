@@ -89,6 +89,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 ## Photos
 
 - A record holds a `photoId`, which points to `files`. Its schema for creating takes a `photo` of `uploadedPhotoSchema`, which `savePhoto` in `convex/lib/files.ts` turns into the `photoId`, and queries add `photoUrl` with `withPhotoUrl`. In a list, do that for the finished page, not in `toRow`.
+- Other files of a record, such as the pages a recipe is from, are a list of ids. Its schema for creating takes `attachedFilesSchema`, `saveFiles` turns that into the ids, `showFiles` adds what people see, and `restoreFiles` brings back those of an old version. In a form, that's `filesInput` with `field.FilesField`, filled by `filesInputOf`.
 - In a form, the schema is `photoInput` and the field is `field.PhotoField`. It uploads at once and hands over the upload when the form is saved. Show a photo with `Photo`.
 - Convex storage serves a file to everyone who has its address. Give the address only to people who may see the record, and never return a storage id.
 - Daily jobs in `convex/crons.ts` delete uploads that nobody saved, and files that their record let go of.

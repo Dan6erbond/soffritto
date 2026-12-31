@@ -4,6 +4,7 @@ import { AuthorSections } from "#/components/authors";
 import { ChoiceToggle } from "#/components/choices/choice-toggle";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
+import { FileThumbnail } from "#/components/file-thumbnail";
 import { AmountText } from "#/components/foods/amount-text";
 import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
@@ -79,7 +80,7 @@ export function RecipeView({
 				/>
 				<RecipeNutrition nutrition={recipe.nutrition} />
 				<Times recipe={recipe} />
-				<Source source={recipe.source} />
+				<Source recipe={recipe} />
 				<AuthorSections record={recipe} />
 			</div>
 		</RecipePartsProvider>
@@ -299,25 +300,48 @@ function Times({ recipe }: { recipe: ShownRecipe }) {
 	);
 }
 
-function Source({ source }: Pick<ShownRecipe, "source">) {
-	if (!source) return null;
-	const { url, author } = source;
+function Source({
+	recipe: { source, sourceFiles },
+}: {
+	recipe: Pick<ShownRecipe, "source" | "sourceFiles">;
+}) {
+	if (!source && sourceFiles.length === 0) return null;
+	const { url, author } = source ?? {};
 	return (
 		<Section title={m.recipe_source()}>
-			<p className="text-sm wrap-anywhere">
-				{url ? (
-					<a
-						href={url}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="font-medium text-primary underline underline-offset-4"
-					>
-						{author ?? new URL(url).hostname}
-					</a>
-				) : (
-					author
-				)}
-			</p>
+			{(url || author) && (
+				<p className="text-sm wrap-anywhere">
+					{url ? (
+						<a
+							href={url}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="font-medium text-primary underline underline-offset-4"
+						>
+							{author ?? new URL(url).hostname}
+						</a>
+					) : (
+						author
+					)}
+				</p>
+			)}
+			{sourceFiles.length > 0 && (
+				<ul className="flex flex-wrap gap-2">
+					{sourceFiles.map((file) => (
+						<li key={file._id} className="max-w-full">
+							<a
+								href={file.url}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="flex items-center gap-3 rounded-lg border p-2 pr-3 text-sm hover:bg-accent"
+							>
+								<FileThumbnail file={file} />
+								<span className="min-w-0 wrap-anywhere">{file.name}</span>
+							</a>
+						</li>
+					))}
+				</ul>
+			)}
 		</Section>
 	);
 }

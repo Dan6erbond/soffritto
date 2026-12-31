@@ -124,7 +124,7 @@ function extraMinutesOf(
 export type UnitVersion = Pick<RecipeInput, "lines" | "steps">;
 
 export interface ImportedRecipe {
-	values: Omit<RecipeInput, "tags" | "yield">;
+	values: Omit<RecipeInput, "tags" | "yield" | "sourceFiles">;
 	/** As the page has it, and with grams, ml and °C. Missing if nothing is different. */
 	versions?: Record<"original" | "converted", UnitVersion>;
 	/** What the two versions write differently in the steps. */

@@ -6,7 +6,7 @@ import { numberInput } from "./common/number";
 import { scalingSchema } from "./common/scaling";
 import { validationKey } from "./common/validation";
 import { entityKindSchema } from "./entity";
-import { photoInput } from "./file";
+import { filesInput, filesInputOf, photoInput } from "./file";
 import { foodCategorySchema, foodText } from "./food";
 import {
 	minutesSchema,
@@ -186,6 +186,7 @@ export const recipeFormSchema = z.object({
 		z.object({ url: optionalText, author: optionalText }),
 		recipeFieldsSchema.shape.source,
 	),
+	sourceFiles: filesInput,
 });
 export type RecipeInput = z.input<typeof recipeFormSchema>;
 
@@ -195,6 +196,7 @@ export function recipeInputOf({
 	ingredients,
 	recipes,
 	tags,
+	sourceFiles,
 	...recipe
 }: ShownRecipe): RecipeInput {
 	const input = z.encode(recipeFormSchema, {
@@ -202,6 +204,7 @@ export function recipeInputOf({
 		lines: recipe.lines as WrittenLine[],
 		tags: tags.map(({ name }) => name),
 		photo: undefined,
+		sourceFiles: undefined,
 		yield: recipe.yield,
 	});
 	const nameOf = (id: string | undefined) =>
@@ -209,6 +212,7 @@ export function recipeInputOf({
 	return {
 		...input,
 		photo: photoUrl ? { url: photoUrl } : undefined,
+		sourceFiles: filesInputOf(sourceFiles),
 		lines: input.lines.map((line) => ({
 			...line,
 			item: { ...line.item, name: nameOf(line.item.id) },

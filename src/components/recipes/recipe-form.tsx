@@ -167,6 +167,14 @@ const RecipeDetails = withForm({
 						/>
 					)}
 				</form.AppField>
+				<form.AppField name="sourceFiles">
+					{(field) => (
+						<field.FilesField
+							label={m.recipe_source_files()}
+							description={m.recipe_source_files_hint()}
+						/>
+					)}
+				</form.AppField>
 			</FieldSet>
 		</FieldSet>
 	),

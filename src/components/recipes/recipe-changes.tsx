@@ -1,3 +1,4 @@
+import { differenceBy } from "es-toolkit";
 import type { ComponentProps } from "react";
 import type {
 	Changes,
@@ -72,21 +73,21 @@ function StepEntry({
 	);
 }
 
-function TagChanges({
-	versions: { before, after },
-}: {
-	versions: Compared<ShownRecipe>;
-}) {
-	const missingIn = (other: ShownRecipe) => (tag: { _id: string }) =>
-		!other.tags.some(({ _id }) => _id === tag._id);
+/** What was added to a list of named things, and what was taken away. */
+function NameChanges({
+	before,
+	after,
+}: Compared<{ _id: string; name: string }[]>) {
+	const without = differenceBy(before, after, ({ _id }) => _id);
+	const added = differenceBy(after, before, ({ _id }) => _id);
 	return (
 		<div className="flex flex-wrap gap-2">
-			{before.tags.filter(missingIn(after)).map(({ _id, name }) => (
+			{without.map(({ _id, name }) => (
 				<Badge key={_id} variant="outline">
 					<Removed>{name}</Removed>
 				</Badge>
 			))}
-			{after.tags.filter(missingIn(before)).map(({ _id, name }) => (
+			{added.map(({ _id, name }) => (
 				<Badge key={_id} variant="outline">
 					<Added>{name}</Added>
 				</Badge>
@@ -127,7 +128,12 @@ export const recipeChanges: Changes<RecipeContent, ShownRecipe> = {
 	description: { label: m.recipe_description, as: "richText" },
 	servings: { label: m.recipe_servings, as: "value", format: formatNumber },
 	yield: { label: m.recipe_yield, as: "amount" },
-	tagIds: { label: m.recipe_tags, component: TagChanges },
+	tagIds: {
+		label: m.recipe_tags,
+		component: ({ versions: { before, after } }) => (
+			<NameChanges before={before.tags} after={after.tags} />
+		),
+	},
 	lines: { label: m.recipe_ingredients, as: "list", item: LineEntry },
 	steps: {
 		label: m.recipe_steps,
@@ -150,5 +156,11 @@ export const recipeChanges: Changes<RecipeContent, ShownRecipe> = {
 		label: m.recipe_source,
 		as: "value",
 		format: ({ author, url }) => [author, url].filter(Boolean).join(", "),
+	},
+	sourceFileIds: {
+		label: m.recipe_source_files,
+		component: ({ versions: { before, after } }) => (
+			<NameChanges before={before.sourceFiles} after={after.sourceFiles} />
+		),
 	},
 };
