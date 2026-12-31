@@ -2,11 +2,11 @@
 
 **Goal**: choose what Soffritto gets next and turn it into an epic with issues.
 
-**State**: the choice is made and everything is filed on GitHub as [Cooking and comments](https://github.com/Dan6erbond/soffritto/issues/113). Nothing is built.
+**State**: everything is filed on GitHub as [Cooking and comments](https://github.com/Dan6erbond/soffritto/issues/113). The first issue is partly built on this branch: comments, answers, stars and ideas work in the tests, but nobody has looked at them in the app yet.
 
-**Next**: build [Comment on and rate recipes](https://github.com/Dan6erbond/soffritto/issues/114), once the pull requests for recipes are merged.
+**Next**: look at the comments in the app, then finish [Comment on and rate recipes](https://github.com/Dan6erbond/soffritto/issues/114): commenting on a step or an ingredient, stars on the cards, a small toolbar, and end-to-end tests.
 
-**Needs the user**: read the choices that nobody asked about yet, listed under "Choices to confirm", and decide whether the older issue about cooking sessions can be closed.
+**Needs the user**: a look at the draft pull request for comments.
 
 ## What was decided with the user
 
@@ -36,9 +36,9 @@ In the backlog:
 - [Comment on selected words of a recipe](https://github.com/Dan6erbond/soffritto/issues/121)
 - [Log cooking and use comments in the chat](https://github.com/Dan6erbond/soffritto/issues/122)
 
-## Choices to confirm
+## Smaller choices, confirmed by the user
 
-These are in the issues, but the user wasn't asked about them.
+The user agreed to these on 31 December 2026. Answers load page by page with a button, and a step such as marinating can stay open while people go on with another one.
 
 - **Deleting comments**: people delete their own, and an owner of the workspace can delete any. The answers to a comment go with it.
 - **Answers**: one level deep, without stars.
@@ -48,7 +48,6 @@ These are in the issues, but the user wasn't asked about them.
 
 ## Still open
 
-- **Close the older issue?** [Add cooking sessions with a timer for each step](https://github.com/Dan6erbond/soffritto/issues/70) is covered by the new epic. It's still open, and the groceries epic and the issue about hands-free cook mode point to it.
 - **Is the older issue about step photos still needed?** [Add photos to recipe steps](https://github.com/Dan6erbond/soffritto/issues/69) would be covered by photos in any formatted text.
 - **One feed from two tables**: nobody has checked yet whether the merged streams of `convex-helpers` can page through sessions and comments together. The issue about finishing a session names the other way.
 - **Files inside of texts**: the daily job that deletes unused files has to learn about photos in texts, also in old versions of a recipe.
