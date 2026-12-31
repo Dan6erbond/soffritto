@@ -4,6 +4,10 @@ import { z } from "zod";
 export const errorCodeSchema = z.enum([
 	"not_signed_in",
 	"not_allowed",
+	"not_admin",
+	"user_not_found",
+	"last_admin",
+	"suspend_self",
 	"workspace_not_found",
 	"member_not_found",
 	"last_owner",

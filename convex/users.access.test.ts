@@ -17,5 +17,6 @@ test("me returns the signed-in user, without the private fields", async () => {
 	expect(await anna.query(api.users.me)).toEqual({
 		id: expect.any(String),
 		username: "Anna",
+		role: "admin",
 	});
 });

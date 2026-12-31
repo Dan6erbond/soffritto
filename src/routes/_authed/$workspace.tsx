@@ -8,6 +8,8 @@ import {
 import { useEffect } from "react";
 import { NotFoundPage } from "#/components/error-pages";
 import { AppFrame } from "#/components/navigation/app-frame";
+import { workspaceItems } from "#/components/navigation/items";
+import { WorkspaceSwitcher } from "#/components/navigation/workspace-switcher";
 import { meQuery } from "#/hooks/use-me";
 import { workspaceQuery, workspacesQuery } from "#/hooks/use-workspace";
 import { writePreference } from "#/lib/cookies";
@@ -45,7 +47,10 @@ function WorkspaceLayout() {
 	if (!workspace) return <Navigate to="/" replace />;
 
 	return (
-		<AppFrame>
+		<AppFrame
+			switcher={<WorkspaceSwitcher />}
+			items={workspaceItems(workspace)}
+		>
 			<Outlet />
 		</AppFrame>
 	);

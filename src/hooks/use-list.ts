@@ -61,7 +61,9 @@ export function useList<
 		...list,
 		rows,
 		table,
-		isFiltered: queryState.query.filters.length > 0,
+		isFiltered:
+			queryState.query.filters.length > 0 ||
+			queryState.query.globalFilter.trim() !== "",
 	};
 }
 

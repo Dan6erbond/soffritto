@@ -10,13 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as SignupRouteImport } from './routes/signup'
+import { Route as GuestRouteImport } from './routes/_guest'
+import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedWorkspaceRouteImport } from './routes/_authed/$workspace'
+import { Route as AuthedAdminRouteImport } from './routes/_authed/admin'
+import { Route as GuestLoginRouteImport } from './routes/_guest/login'
+import { Route as GuestSignupRouteImport } from './routes/_guest/signup'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
 import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/$workspace/index'
 import { Route as AuthedWorkspaceSettingsRouteImport } from './routes/_authed/$workspace/settings'
+import { Route as AuthedAdminIndexRouteImport } from './routes/_authed/admin/index'
+import { Route as AuthedAdminUsersRouteImport } from './routes/_authed/admin/users'
 import { Route as AuthedWorkspacesNewRouteImport } from './routes/_authed/workspaces/new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthedWorkspaceSettingsIndexRouteImport } from './routes/_authed/$workspace/settings/index'
@@ -27,14 +32,13 @@ const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const GuestRoute = GuestRouteImport.update({
+  id: '/_guest',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
@@ -46,6 +50,21 @@ const AuthedWorkspaceRoute = AuthedWorkspaceRouteImport.update({
   id: '/$workspace',
   path: '/$workspace',
   getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedAdminRoute = AuthedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const GuestLoginRoute = GuestLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => GuestRoute,
+} as any)
+const GuestSignupRoute = GuestSignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => GuestRoute,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
@@ -61,6 +80,16 @@ const AuthedWorkspaceSettingsRoute = AuthedWorkspaceSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AuthedWorkspaceRoute,
+} as any)
+const AuthedAdminIndexRoute = AuthedAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthedAdminRoute,
+} as any)
+const AuthedAdminUsersRoute = AuthedAdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AuthedAdminRoute,
 } as any)
 const AuthedWorkspacesNewRoute = AuthedWorkspacesNewRouteImport.update({
   id: '/workspaces/new',
@@ -93,26 +122,33 @@ const AuthedWorkspaceSettingsMembersInviteRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
+  '/setup': typeof SetupRoute
   '/$workspace': typeof AuthedWorkspaceRouteWithChildren
+  '/admin': typeof AuthedAdminRouteWithChildren
+  '/login': typeof GuestLoginRoute
+  '/signup': typeof GuestSignupRoute
   '/invite/$token': typeof InviteTokenRoute
   '/$workspace/settings': typeof AuthedWorkspaceSettingsRouteWithChildren
+  '/admin/users': typeof AuthedAdminUsersRoute
   '/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$workspace/': typeof AuthedWorkspaceIndexRoute
+  '/admin/': typeof AuthedAdminIndexRoute
   '/$workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRouteWithChildren
   '/$workspace/settings/': typeof AuthedWorkspaceSettingsIndexRoute
   '/$workspace/settings/members/invite': typeof AuthedWorkspaceSettingsMembersInviteRoute
 }
 export interface FileRoutesByTo {
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/invite/$token': typeof InviteTokenRoute
   '/': typeof AuthedIndexRoute
+  '/setup': typeof SetupRoute
+  '/login': typeof GuestLoginRoute
+  '/signup': typeof GuestSignupRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/admin/users': typeof AuthedAdminUsersRoute
   '/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/$workspace': typeof AuthedWorkspaceIndexRoute
+  '/admin': typeof AuthedAdminIndexRoute
   '/$workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRouteWithChildren
   '/$workspace/settings': typeof AuthedWorkspaceSettingsIndexRoute
   '/$workspace/settings/members/invite': typeof AuthedWorkspaceSettingsMembersInviteRoute
@@ -120,15 +156,20 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
+  '/_guest': typeof GuestRouteWithChildren
+  '/setup': typeof SetupRoute
   '/_authed/$workspace': typeof AuthedWorkspaceRouteWithChildren
+  '/_authed/admin': typeof AuthedAdminRouteWithChildren
+  '/_guest/login': typeof GuestLoginRoute
+  '/_guest/signup': typeof GuestSignupRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/$workspace/settings': typeof AuthedWorkspaceSettingsRouteWithChildren
+  '/_authed/admin/users': typeof AuthedAdminUsersRoute
   '/_authed/workspaces/new': typeof AuthedWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_authed/$workspace/': typeof AuthedWorkspaceIndexRoute
+  '/_authed/admin/': typeof AuthedAdminIndexRoute
   '/_authed/$workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRouteWithChildren
   '/_authed/$workspace/settings/': typeof AuthedWorkspaceSettingsIndexRoute
   '/_authed/$workspace/settings/members/invite': typeof AuthedWorkspaceSettingsMembersInviteRoute
@@ -137,41 +178,53 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/setup'
+    | '/$workspace'
+    | '/admin'
     | '/login'
     | '/signup'
-    | '/$workspace'
     | '/invite/$token'
     | '/$workspace/settings'
+    | '/admin/users'
     | '/workspaces/new'
     | '/api/auth/$'
     | '/$workspace/'
+    | '/admin/'
     | '/$workspace/settings/members'
     | '/$workspace/settings/'
     | '/$workspace/settings/members/invite'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
+    | '/setup'
     | '/login'
     | '/signup'
     | '/invite/$token'
-    | '/'
+    | '/admin/users'
     | '/workspaces/new'
     | '/api/auth/$'
     | '/$workspace'
+    | '/admin'
     | '/$workspace/settings/members'
     | '/$workspace/settings'
     | '/$workspace/settings/members/invite'
   id:
     | '__root__'
     | '/_authed'
-    | '/login'
-    | '/signup'
+    | '/_guest'
+    | '/setup'
     | '/_authed/$workspace'
+    | '/_authed/admin'
+    | '/_guest/login'
+    | '/_guest/signup'
     | '/invite/$token'
     | '/_authed/'
     | '/_authed/$workspace/settings'
+    | '/_authed/admin/users'
     | '/_authed/workspaces/new'
     | '/api/auth/$'
     | '/_authed/$workspace/'
+    | '/_authed/admin/'
     | '/_authed/$workspace/settings/members'
     | '/_authed/$workspace/settings/'
     | '/_authed/$workspace/settings/members/invite'
@@ -179,8 +232,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
-  LoginRoute: typeof LoginRoute
-  SignupRoute: typeof SignupRoute
+  GuestRoute: typeof GuestRouteWithChildren
+  SetupRoute: typeof SetupRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -194,18 +247,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/_guest': {
+      id: '/_guest'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof GuestRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/signup': {
-      id: '/signup'
-      path: '/signup'
-      fullPath: '/signup'
-      preLoaderRoute: typeof SignupRouteImport
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authed/': {
@@ -221,6 +274,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/$workspace'
       preLoaderRoute: typeof AuthedWorkspaceRouteImport
       parentRoute: typeof AuthedRoute
+    }
+    '/_authed/admin': {
+      id: '/_authed/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthedAdminRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_guest/login': {
+      id: '/_guest/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof GuestLoginRouteImport
+      parentRoute: typeof GuestRoute
+    }
+    '/_guest/signup': {
+      id: '/_guest/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof GuestSignupRouteImport
+      parentRoute: typeof GuestRoute
     }
     '/invite/$token': {
       id: '/invite/$token'
@@ -242,6 +316,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$workspace/settings'
       preLoaderRoute: typeof AuthedWorkspaceSettingsRouteImport
       parentRoute: typeof AuthedWorkspaceRoute
+    }
+    '/_authed/admin/': {
+      id: '/_authed/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthedAdminIndexRouteImport
+      parentRoute: typeof AuthedAdminRoute
+    }
+    '/_authed/admin/users': {
+      id: '/_authed/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AuthedAdminUsersRouteImport
+      parentRoute: typeof AuthedAdminRoute
     }
     '/_authed/workspaces/new': {
       id: '/_authed/workspaces/new'
@@ -327,14 +415,30 @@ const AuthedWorkspaceRouteWithChildren = AuthedWorkspaceRoute._addFileChildren(
   AuthedWorkspaceRouteChildren,
 )
 
+interface AuthedAdminRouteChildren {
+  AuthedAdminUsersRoute: typeof AuthedAdminUsersRoute
+  AuthedAdminIndexRoute: typeof AuthedAdminIndexRoute
+}
+
+const AuthedAdminRouteChildren: AuthedAdminRouteChildren = {
+  AuthedAdminUsersRoute: AuthedAdminUsersRoute,
+  AuthedAdminIndexRoute: AuthedAdminIndexRoute,
+}
+
+const AuthedAdminRouteWithChildren = AuthedAdminRoute._addFileChildren(
+  AuthedAdminRouteChildren,
+)
+
 interface AuthedRouteChildren {
   AuthedWorkspaceRoute: typeof AuthedWorkspaceRouteWithChildren
+  AuthedAdminRoute: typeof AuthedAdminRouteWithChildren
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedWorkspacesNewRoute: typeof AuthedWorkspacesNewRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedWorkspaceRoute: AuthedWorkspaceRouteWithChildren,
+  AuthedAdminRoute: AuthedAdminRouteWithChildren,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedWorkspacesNewRoute: AuthedWorkspacesNewRoute,
 }
@@ -342,10 +446,22 @@ const AuthedRouteChildren: AuthedRouteChildren = {
 const AuthedRouteWithChildren =
   AuthedRoute._addFileChildren(AuthedRouteChildren)
 
+interface GuestRouteChildren {
+  GuestLoginRoute: typeof GuestLoginRoute
+  GuestSignupRoute: typeof GuestSignupRoute
+}
+
+const GuestRouteChildren: GuestRouteChildren = {
+  GuestLoginRoute: GuestLoginRoute,
+  GuestSignupRoute: GuestSignupRoute,
+}
+
+const GuestRouteWithChildren = GuestRoute._addFileChildren(GuestRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
-  LoginRoute: LoginRoute,
-  SignupRoute: SignupRoute,
+  GuestRoute: GuestRouteWithChildren,
+  SetupRoute: SetupRoute,
   InviteTokenRoute: InviteTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
