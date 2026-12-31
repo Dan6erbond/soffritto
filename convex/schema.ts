@@ -5,7 +5,9 @@ import { foodSchema } from "#/lib/schemas/food-data";
 import { ingredientSchema } from "#/lib/schemas/ingredient";
 import { workspaceInviteSchema } from "#/lib/schemas/invite";
 import { jobSchema } from "#/lib/schemas/job";
+import { productSchema } from "#/lib/schemas/product";
 import { recipeSchema, recipeUseSchema } from "#/lib/schemas/recipe";
+import { stockItemSchema, storagePlaceSchema } from "#/lib/schemas/stock";
 import { tagSchema } from "#/lib/schemas/tag";
 import {
 	workspaceMemberSchema,
@@ -104,6 +106,38 @@ export default defineSchema({
 			"item.ingredientId",
 		])
 		.index("by_workspaceId_and_recipe", ["workspaceId", "item.recipeId"]),
+	products: defineTable(zodOutputToConvex(productSchema))
+		.index("by_workspaceId_and_archivedAt", ["workspaceId", "archivedAt"])
+		.index("by_workspaceId_and_archivedAt_and_searchText", [
+			"workspaceId",
+			"archivedAt",
+			"searchText",
+		])
+		.searchIndex("search_text", {
+			searchField: "searchText",
+			filterFields: ["workspaceId", "archivedAt"],
+		}),
+	storagePlaces: defineTable(zodOutputToConvex(storagePlaceSchema)).index(
+		"by_workspaceId_and_archivedAt_and_position",
+		["workspaceId", "archivedAt", "position"],
+	),
+	stockItems: defineTable(zodOutputToConvex(stockItemSchema))
+		.index("by_workspaceId_and_finishedAt_and_storedOn", [
+			"workspaceId",
+			"finishedAt",
+			"storedOn",
+		])
+		.index("by_productId_and_finishedAt", ["item.productId", "finishedAt"])
+		.index("by_placeId_and_finishedAt", ["placeId", "finishedAt"])
+		.index("by_placeId_and_finishedAt_and_storedOn", [
+			"placeId",
+			"finishedAt",
+			"storedOn",
+		])
+		.searchIndex("search_text", {
+			searchField: "searchText",
+			filterFields: ["workspaceId", "finishedAt", "placeId"],
+		}),
 	tags: defineTable(zodOutputToConvex(tagSchema)).index(
 		"by_workspaceId_and_searchText",
 		["workspaceId", "searchText"],

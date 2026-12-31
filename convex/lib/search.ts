@@ -10,6 +10,7 @@ import { Triggers } from "convex-helpers/server/triggers";
 import { isEqual, pick } from "es-toolkit";
 import { foldText } from "#/lib/fold-text";
 import { foodSearchText, foodSortName } from "#/lib/food";
+import { productSearchText } from "#/lib/products";
 import { recipeSearchText } from "#/lib/recipes/search-text";
 import { sortNameOf } from "#/lib/sort-name";
 import { typedKeys } from "#/lib/typed-keys";
@@ -91,6 +92,14 @@ async function textOfRecipe(recipe: Doc<"recipes">, db: DatabaseReader) {
 	return recipeSearchText({ ...recipe, tags, ingredients, recipes });
 }
 
+async function textOfStock(
+	{ item, containerNote = "" }: Doc<"stockItems">,
+	db: DatabaseReader,
+) {
+	const product = await db.get("products", item.productId);
+	return `${product ? productSearchText(product) : ""} ${containerNote}`.trim();
+}
+
 /** Every table that people can search, with its functions from `src/lib/`. */
 export const { tables, triggers, fillTexts, rebuildTable } =
 	createSearch<DataModel>({
@@ -100,5 +109,7 @@ export const { tables, triggers, fillTexts, rebuildTable } =
 			searchText: textOfRecipe,
 			sortName: ({ title }) => sortNameOf(title),
 		},
+		products: { searchText: productSearchText },
+		stockItems: { searchText: textOfStock },
 		tags: { searchText: ({ name }) => name },
 	});

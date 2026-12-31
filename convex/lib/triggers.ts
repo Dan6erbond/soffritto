@@ -1,5 +1,6 @@
 import { isEqual } from "es-toolkit";
 import { foodSearchText } from "#/lib/food";
+import { productSearchText } from "#/lib/products";
 import type { Item } from "#/lib/schemas/common/item";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -35,6 +36,14 @@ triggers.register("ingredients", async (ctx, { oldDoc, newDoc }) => {
 	if (foodSearchText(oldDoc) === foodSearchText(newDoc)) return;
 	const { _id: ingredientId, workspaceId } = newDoc;
 	await refreshRecipes(ctx, { workspaceId, item: { ingredientId } });
+});
+
+triggers.register("products", async (ctx, { oldDoc, newDoc }) => {
+	if (!oldDoc || !newDoc) return;
+	if (productSearchText(oldDoc) === productSearchText(newDoc)) return;
+	await ctx.scheduler.runAfter(0, internal.stock.refreshSearch, {
+		productId: newDoc._id,
+	});
 });
 
 triggers.register("tags", async (ctx, { oldDoc, newDoc }) => {

@@ -19,6 +19,7 @@ import type {
 import { fail } from "./errors";
 import { addMember, getMember, listMemberships } from "./members";
 import { listOnboardingSteps } from "./onboarding";
+import { addStartingPlaces } from "./storage_places";
 
 /** For the id in a record of ours, so a missing workspace is an error. */
 export async function getWorkspace(ctx: Reader, id: Id<"workspaces">) {
@@ -102,6 +103,7 @@ export async function createWorkspace(
 		completedOnboardingAt: steps.length === 0 ? Date.now() : undefined,
 	});
 	await addMember(ctx, workspaceId, ctx.user.id, "owner");
+	await addStartingPlaces(ctx, workspaceId);
 	return slug;
 }
 
