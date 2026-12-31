@@ -16,7 +16,7 @@ import { minutesByKind } from "#/lib/recipes/minutes";
 import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
 import type { RecipeLine, RecipeStep, ShownRecipe } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
-import { LineText } from "./line-text";
+import { LineText, lineBadge } from "./line-text";
 import { RecipeFacts } from "./recipe-facts";
 import {
 	type RecipePart,
@@ -145,7 +145,14 @@ function PartLine({
 	if (!id) return null;
 	return (
 		<LineText {...line} amount={part.amount} food={part.food}>
-			{(name) => <EntityBadge kind="ingredient" id={id} text={name} />}
+			{(name) => (
+				<EntityBadge
+					kind="ingredient"
+					id={id}
+					text={name}
+					className={lineBadge}
+				/>
+			)}
 		</LineText>
 	);
 }

@@ -15,7 +15,7 @@ import { Badge } from "#/components/ui/badge";
 import { type Balance, shareLines } from "#/lib/recipes/uses";
 import type { FoodFields } from "#/lib/schemas/food";
 import type { RecipeLine, StepUse } from "#/lib/schemas/recipe";
-import { LineText } from "./line-text";
+import { LineText, lineBadge } from "./line-text";
 
 /** The kind of a mention that points to what a step uses. */
 export const USE_MENTION = "use";
@@ -103,9 +103,14 @@ function PartText({
 		<LineText amount={amount} food={food}>
 			{(name) =>
 				ingredientId ? (
-					<Name kind="ingredient" id={ingredientId} text={name} />
+					<Name
+						kind="ingredient"
+						id={ingredientId}
+						text={name}
+						className={lineBadge}
+					/>
 				) : (
-					<Badge variant="secondary" lang={name.language}>
+					<Badge variant="secondary" className={lineBadge} lang={name.language}>
 						{name.value}
 					</Badge>
 				)
