@@ -1,6 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
 import { MessageCircle } from "lucide-react";
-import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import {
 	Empty,
@@ -10,10 +9,9 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "#/components/ui/empty";
-import { useChatModels, useSendMessage } from "#/hooks/use-chat";
+import { usePickedModel, useSendMessage } from "#/hooks/use-chat";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { chatLink } from "#/lib/links";
-import type { OfferedModel } from "#/lib/schemas/ai-provider";
 import { m } from "#/paraglide/messages";
 import { ChatColumn, ChatPage } from "./chat-page";
 import { MessageBox } from "./message-box";
@@ -29,11 +27,10 @@ export function NewChat() {
 	const workspace = useWorkspace();
 	const navigate = useNavigate();
 	const { send, isSending } = useSendMessage();
-	const models = useChatModels();
-	const [picked, setPicked] = useState<OfferedModel>();
-	const model = picked ?? models[0];
+	const [model, pickModel] = usePickedModel();
 
 	async function start(text: string) {
+		if (!model) return;
 		const { providerId, model: name } = model;
 		const sent = await send({ text, model: { providerId, model: name } });
 		await navigate(chatLink(workspace, { _id: sent.chatId }));
@@ -69,12 +66,14 @@ export function NewChat() {
 			</div>
 			<div className="pb-3">
 				<ChatColumn>
-					<MessageBox
-						model={model}
-						onModelChange={setPicked}
-						onSend={start}
-						isSending={isSending}
-					/>
+					{model && (
+						<MessageBox
+							model={model}
+							onModelChange={pickModel}
+							onSend={start}
+							isSending={isSending}
+						/>
+					)}
 				</ChatColumn>
 			</div>
 		</ChatPage>

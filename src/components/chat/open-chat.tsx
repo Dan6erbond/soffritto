@@ -1,6 +1,6 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { SquarePen } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { IconTooltip } from "#/components/icon-tooltip";
 import { LoadMore } from "#/components/lists/list-view";
 import { buttonVariants } from "#/components/ui/button";
@@ -15,15 +15,13 @@ import { UserBadge } from "#/components/user-badge";
 import {
 	type loadChat,
 	useChat,
-	useChatModels,
+	usePickedModel,
 	useSendMessage,
 } from "#/hooks/use-chat";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
-import { isSameModel } from "#/lib/ai/features";
 import { runState, suggestionOf } from "#/lib/chats";
 import { chatLink } from "#/lib/links";
-import type { OfferedModel } from "#/lib/schemas/ai-provider";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
 import { ChatMessages } from "./chat-messages";
@@ -48,12 +46,7 @@ export function OpenChat({ loaded }: OpenChatProps) {
 	const { send, isSending } = useSendMessage();
 	const stop = useSave(api.chatRuns.stop);
 
-	const models = useChatModels();
-	const [picked, setPicked] = useState<OfferedModel>();
-	const model =
-		picked ??
-		models.find((offered) => isSameModel(offered, chat.model)) ??
-		models.at(0);
+	const [model, pickModel] = usePickedModel(chat.model);
 
 	const run = chat.lastRun;
 	const isRunning = run !== undefined && runState(run) === "running";
@@ -110,7 +103,7 @@ export function OpenChat({ loaded }: OpenChatProps) {
 								{model && (
 									<MessageBox
 										model={model}
-										onModelChange={setPicked}
+										onModelChange={pickModel}
 										onSend={async (text) => sendText(text)}
 										isSending={isSending}
 										suggestion={suggestion}

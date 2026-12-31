@@ -3,7 +3,7 @@ import { api } from "./_generated/api";
 import { seedAi, serveAi, setupConvex, signUp } from "./test.setup";
 
 const answer = api.chatAnswers.write;
-const { get, list, messages, send } = api.chats;
+const { get, list, messages, pickModel, send } = api.chats;
 const { pieces, stop } = api.chatRuns;
 
 const firstPage = { paginationOpts: { numItems: 10, cursor: null } };
@@ -43,12 +43,28 @@ test("outsiders can't read, write, watch or stop", async () => {
 			model,
 			timeZone,
 		}),
+		outsider.mutation(pickModel, { workspaceId, model }),
 		outsider.mutation(stop, { workspaceId, runId }),
 		outsider.action(answer, { workspaceId, runId }),
 	];
 	await Promise.all(
 		refused.map((call) => expect(call).rejects.toThrow("workspace_not_found")),
 	);
+});
+
+test("each person keeps the model that they picked last", async () => {
+	const { owner, member, workspaceId, model } = await seedOpenChat();
+	await member.mutation(pickModel, { workspaceId, model });
+	const [mine] = await member.query(api.workspaces.list);
+	expect(mine.chatModel).toEqual(model);
+	const [theirs] = await owner.query(api.workspaces.list);
+	expect(theirs.chatModel).toBeUndefined();
+	await expect(
+		member.mutation(pickModel, {
+			workspaceId,
+			model: { ...model, model: "unknown" },
+		}),
+	).rejects.toThrow("ai_model_not_found");
 });
 
 test("a chat of another workspace doesn't exist, even for its members", async () => {

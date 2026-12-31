@@ -15,6 +15,7 @@ import {
 	getChat,
 	listChats,
 	listMessages,
+	pickModel as pickChatModel,
 	readMetadata,
 	readTranscript as readTranscriptPage,
 	renameChat,
@@ -63,6 +64,15 @@ export const send = workspaceMutation({
 	args: sendMessageSchema,
 	returns: chatIdSchema.extend(chatRunIdSchema.shape),
 	handler: (ctx, message) => sendMessage(ctx, ctx.workspace, message),
+});
+
+export const pickModel = workspaceMutation({
+	args: sendMessageSchema.pick({ model: true }),
+	returns: z.null(),
+	handler: async (ctx, { model }) => {
+		await pickChatModel(ctx, ctx.workspace, ctx.member, model);
+		return null;
+	},
 });
 
 export const readTranscript = internalWorkspaceQuery({

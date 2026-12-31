@@ -5,8 +5,10 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
+import { isSameModel } from "#/lib/ai/features";
 import { parseChunks, shownMessages } from "#/lib/chats";
 import { PAGE_SIZE } from "#/lib/lists/query";
+import type { ModelChoice, OfferedModel } from "#/lib/schemas/ai-provider";
 import type {
 	ListedMessage,
 	ListedRun,
@@ -29,6 +31,29 @@ export const chatModelsQuery = ({ _id }: Workspace) =>
 /** The models that everyone here may chat with. */
 export const useChatModels = () =>
 	useSuspenseQuery(chatModelsQuery(useWorkspace())).data;
+
+/**
+ * The model that answers next, and how to pick another one: the one of the open chat, or
+ * for a new chat the one that this person picked last.
+ */
+export function usePickedModel(ofChat?: ModelChoice) {
+	const { _id: workspaceId, chatModel } = useWorkspace();
+	const models = useChatModels();
+	const save = useSave(api.chats.pickModel);
+	const [picked, setPicked] = useState<OfferedModel>();
+	const start = ofChat ?? chatModel;
+	const model =
+		picked ??
+		models.find((offered) => start && isSameModel(offered, start)) ??
+		models.at(0);
+
+	const pick = (offered: OfferedModel) => {
+		setPicked(offered);
+		const { providerId, model } = offered;
+		save.mutate({ workspaceId, model: { providerId, model } });
+	};
+	return [model, pick] as const;
+}
 
 /** What the page of a chat can't do without. Null if there is no such chat. */
 export async function loadChat(

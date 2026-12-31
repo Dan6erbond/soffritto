@@ -20,6 +20,7 @@ import type {
 	Writer,
 } from "./context";
 import { fail } from "./errors";
+import { setChatModel } from "./members";
 import { getUser } from "./users";
 
 /** Fails the same way for an unknown chat and for one of another workspace. */
@@ -141,6 +142,17 @@ const lastMessageOf = (ctx: Reader, chatId: Id<"chats">) =>
 function requireChatModel(workspace: Doc<"workspaces">, choice: ModelChoice) {
 	const models = workspace.aiFeatures?.chat?.models ?? [];
 	if (!hasModel(models, choice)) fail("ai_model_not_found");
+}
+
+/** New chats of this person start with it from now on. */
+export async function pickModel(
+	ctx: Writer,
+	workspace: Doc<"workspaces">,
+	member: Doc<"workspaceMembers">,
+	model: ModelChoice,
+) {
+	requireChatModel(workspace, model);
+	await setChatModel(ctx, member, model);
 }
 
 /** Saves a message and the answer that it waits for, which the page then has written. */

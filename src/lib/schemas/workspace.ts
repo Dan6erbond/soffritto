@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aiFeaturesSchema } from "./ai-provider";
+import { aiFeaturesSchema, modelChoiceSchema } from "./ai-provider";
 import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
@@ -31,6 +31,8 @@ export const workspaceMemberSchema = auditableSchema.extend({
 	/** A user of Better Auth. */
 	userId: z.string(),
 	role: workspaceRoleSchema,
+	/** The model that they picked last. It can be gone from the chat since. */
+	chatModel: modelChoiceSchema.optional(),
 });
 
 /** A member as the others see them. */
@@ -62,6 +64,8 @@ export const memberWorkspaceSchema = workspaceSchema
 		_id: idField("workspaces"),
 		/** The role of the person who asks. */
 		role: workspaceRoleSchema,
+		/** What they picked last. */
+		chatModel: workspaceMemberSchema.shape.chatModel,
 	});
 export type MemberWorkspace = z.infer<typeof memberWorkspaceSchema>;
 
