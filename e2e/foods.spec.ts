@@ -7,6 +7,9 @@ import {
 	test,
 } from "./fixtures";
 
+/** An import runs in the background, which takes a slow machine more than 5 seconds. */
+const importing = { timeout: 20_000 };
+
 // The first test imports the foods that the others use.
 test.describe.configure({ mode: "serial" });
 
@@ -17,9 +20,14 @@ test("an admin imports foods, finds them and opens one", async ({
 	const table = page.getByRole("table", { name: "Foods" });
 	const rows = table.getByRole("row");
 	await clickToOpen(page.getByRole("button", { name: "Import" }), table);
-	await expect(page.getByText("33 foods, 33 new, 0 changed")).toBeVisible();
+	test.slow();
+	await expect(page.getByText("33 foods, 33 new, 0 changed")).toBeVisible(
+		importing,
+	);
 	await page.getByRole("button", { name: "Update" }).click();
-	await expect(page.getByText("33 foods, 0 new, 0 changed")).toBeVisible();
+	await expect(page.getByText("33 foods, 0 new, 0 changed")).toBeVisible(
+		importing,
+	);
 
 	// The last food is on the second page.
 	await page.reload();

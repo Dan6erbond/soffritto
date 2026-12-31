@@ -30,6 +30,13 @@ test("an owner connects a provider, picks its models and removes it", async ({
 	// What the provider reports is filled in, and the rest is asked for.
 	await drawer.getByLabel("Name").fill("Herb server");
 	const picker = drawer.getByRole("combobox", { name: "Add a model" });
+	// The whole list is in the page, and typing filters it.
+	await expect(drawer.getByRole("option")).toHaveCount(3);
+	await picker.fill("small basil");
+	await expect(
+		drawer.getByRole("option", { name: "basil-small" }),
+	).toBeVisible();
+	await expect(drawer.getByRole("option", { name: "whisper-1" })).toBeHidden();
 	for (const name of ["basil-small", "basil-large", "whisper-1"]) {
 		await picker.fill(name);
 		await page.getByRole("option", { name }).click();
