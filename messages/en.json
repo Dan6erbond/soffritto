@@ -414,6 +414,8 @@
 	"error_photo_invalid": "This photo can't be used. Upload it again.",
 	"photo_progress_percent": "Uploading: {percent}%",
 	"photo_uploaded": "Uploaded",
+	"foods_still_importing": "The starter foods are still being imported. You can add them here as soon as that's done.",
+	"admin_first_workspace_hint": "A place for your own recipes and ingredients, alone or with others.",
 	"validation_tag_length": "Use up to 40 characters for a tag.",
 	"validation_tags_too_many": "Use up to 30 tags.",
 	"validation_text_too_long": "Use up to 200 characters.",
@@ -499,7 +501,5 @@
 	"recipe_extra_time_hint": "Only time that belongs to no step. The minutes of the steps are added to it.",
 	"recipe_source": "Source",
 	"recipe_source_url": "Web address",
-	"recipe_source_author": "Author or book",
-	"foods_still_importing": "The starter foods are still being imported. You can add them here as soon as that's done.",
-	"admin_first_workspace_hint": "A place for your own recipes and ingredients, alone or with others."
+	"recipe_source_author": "Author or book"
 }
