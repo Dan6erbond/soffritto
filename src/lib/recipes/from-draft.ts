@@ -16,7 +16,7 @@ import { guessNames } from "./guess-names";
 import { type ReadLine, readLine } from "./read-line";
 import { stepTime } from "./step-time";
 import { suggestUses } from "./suggest-uses";
-import { toMetric, withCelsius } from "./to-metric";
+import { printedMetric, toMetric, withCelsius } from "./to-metric";
 import { type MatchedItem, typedLine } from "./typed-line";
 
 /** A line of the draft, and how to read it: as it is first, then as a guess. */
@@ -192,7 +192,15 @@ export function recipeFromDraft(
 			| Amount
 			| undefined;
 		const metric = amount && toMetric(amount, food, regions);
-		return metric ? { ...line, amount: amountInput.encode(metric) } : line;
+		if (!metric) return line;
+		const converted = { ...line, amount: amountInput.encode(metric) };
+		const printed = printedMetric(line.note?.[language] ?? "");
+		if (!printed) return converted;
+		return {
+			...converted,
+			amount: amountInput.encode(printed.amount),
+			note: printed.note ? inLanguage(printed.note) : undefined,
+		};
 	});
 	const inCelsius = texts.map((text) => withCelsius(text, regions));
 	const temperatures = inCelsius.flatMap(({ changes }) => changes);
@@ -239,17 +247,24 @@ export function switchVersion(
 	from: UnitVersion,
 	to: UnitVersion,
 ): UnitVersion {
+	type Part = Pick<LineInput, "id" | "amount" | "note">;
 	/** The amounts of a list, which both versions have under the same ids. */
-	const withAmounts = <Counted extends Pick<LineInput, "id" | "amount">>(
+	const withAmounts = <Counted extends Part>(
 		counted: Counted[],
-		before: Pick<LineInput, "id" | "amount">[] = [],
-		after: Pick<LineInput, "id" | "amount">[] = [],
+		before: Part[] = [],
+		after: Part[] = [],
 	) =>
 		counted.map((entry) => {
 			const index = before.findIndex(({ id }) => id === entry.id);
-			return index >= 0 && isEqual(entry.amount, before[index].amount)
-				? { ...entry, amount: after[index].amount }
-				: entry;
+			if (index < 0) return entry;
+			const [was, becomes] = [before[index], after[index]];
+			return {
+				...entry,
+				amount: isEqual(entry.amount, was.amount)
+					? becomes.amount
+					: entry.amount,
+				note: isEqual(entry.note, was.note) ? becomes.note : entry.note,
+			};
 		});
 	return {
 		lines: withAmounts(lines, from.lines, to.lines),

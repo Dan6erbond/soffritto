@@ -172,6 +172,24 @@ describe("the units", () => {
 		expect(richTextToPlain(step.text.en)).toContain("oven to 90 °C.");
 	});
 
+	it("take the grams that the page says itself", () => {
+		const { values, versions } = fill({
+			...pancakes,
+			lines: [{ text: "2 cups (240g) flour, sifted" }],
+		});
+		expect(values.lines[0]).toMatchObject({
+			amount: { value: "240", unit: "g" },
+			note: { en: "sifted" },
+		});
+		if (!versions) throw new Error("Nothing to switch");
+		const { converted, original } = versions;
+		const [line] = switchVersion(values, converted, original).lines;
+		expect(line).toMatchObject({
+			amount: { value: "2", unit: "cup" },
+			note: { en: "240g, sifted" },
+		});
+	});
+
 	it("switch only where nobody has changed anything", () => {
 		const { values, versions } = fill(pancakes, known);
 		if (!versions) throw new Error("Nothing to switch");

@@ -41,6 +41,33 @@ export function toMetric(
 		: convertTo("ml");
 }
 
+const printedAmount = /(\d+(?:[.,]\d+)?)\s*(g|grams?|kg|ml)(?![\p{L}\d])/iu;
+const onlyPrinted = new RegExp(
+	`^(?:(?:about|approx\\.?|ca\\.?)\\s+)?${printedAmount.source}$`,
+	"iu",
+);
+
+/**
+ * What the page itself says in grams or ml, as in "2 cups (250g) flour", which is better
+ * than what we work out, and the note without it.
+ */
+export function printedMetric(note: string) {
+	const [, value, unit] = printedAmount.exec(note) ?? [];
+	if (!value) return undefined;
+	const rest = note
+		.split(/[;,]\s+/)
+		.filter((part) => !onlyPrinted.test(part.trim()));
+	return {
+		amount: {
+			value: Number(value.replace(",", ".")),
+			unit: /^(?:kg|ml)$/i.test(unit)
+				? (unit.toLowerCase() as "kg" | "ml")
+				: ("g" as const),
+		},
+		note: rest.join(", ") || undefined,
+	};
+}
+
 const fahrenheit =
 	/(\d{2,3})(?:(\s*(?:-|–|to|bis)\s*)(\d{2,3}))?\s*(?:°|º|degrees?|grad)?\s*F(?:ahrenheit)?(?![\p{L}\d])/giu;
 const celsius = /\d\s*(?:°|º|degrees?|grad)?\s*C(?:elsius)?(?![\p{L}\d])/iu;
