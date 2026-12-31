@@ -69,6 +69,7 @@
     "@tanstack/router-core": "1.173.1",
     "@tanstack/store": "0.11.3",
     "better-auth": "~1.7.32",
+    "browser-image-compression": "^2.0.2",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",

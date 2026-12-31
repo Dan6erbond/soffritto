@@ -2,6 +2,7 @@ import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
 import { FoodNutrition } from "#/components/foods/food-nutrition";
 import { FoodWeights } from "#/components/foods/food-weights";
+import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
 import { useLocalized } from "#/hooks/use-localized";
@@ -28,6 +29,7 @@ export function IngredientView({
 
 	return (
 		<div className="flex flex-col gap-5">
+			<Photo url={ingredient.photoUrl} className="aspect-video w-full" />
 			<div className="flex flex-wrap gap-2">
 				<MappedBadge
 					labels={foodCategoryLabels}

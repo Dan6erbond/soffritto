@@ -371,5 +371,20 @@
 	"food_measure_amount": "How much one is",
 	"food_measure_add": "Add measure",
 	"food_measure_add_piece": "Add weight of a piece",
-	"food_measure_remove": "Remove measure"
+	"food_measure_remove": "Remove measure",
+	"photo": "Photo",
+	"photo_choose": "Choose a photo",
+	"photo_replace": "Replace photo",
+	"photo_take": "Take a photo",
+	"photo_remove": "Remove photo",
+	"photo_drop": "Drop a photo here",
+	"photo_current": "Current photo",
+	"photo_progress": "Upload",
+	"photo_failed": "The photo couldn't be uploaded. Try again.",
+	"photo_wrong_type": "Choose a JPEG, PNG or WebP photo.",
+	"photo_too_large": "This photo is larger than 30 MB. Choose a smaller one.",
+	"validation_photo_uploading": "The photo is still uploading. Save again when it's done.",
+	"error_photo_invalid": "This photo can't be used. Upload it again.",
+	"photo_progress_percent": "Uploading: {percent}%",
+	"photo_uploaded": "Uploaded"
 }

@@ -3,6 +3,7 @@ import { IngredientField } from "#/components/ingredients/ingredient-field";
 import { ChoiceField } from "./choice-field";
 import { fieldContext, formContext } from "./form-context";
 import { LocalizedField } from "./localized-field";
+import { PhotoField } from "./photo-field";
 import { RichTextField } from "./rich-text-field";
 import { SubmitButton } from "./submit-button";
 import { TagsField } from "./tags-field";
@@ -16,6 +17,7 @@ export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 		ChoiceField,
 		IngredientField,
 		LocalizedField,
+		PhotoField,
 		RichTextField,
 		TagsField,
 		TextField,
