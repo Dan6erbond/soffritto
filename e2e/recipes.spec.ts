@@ -59,7 +59,7 @@ test("writes a recipe with only the keyboard, in English and German", async ({
 	await expect(recipe).toContainText("Fry the garlic.");
 	await expect(recipe).toContainText("1 hr 15 min");
 	await expect(recipe).toContainText("Quick");
-	await expect(recipe.getByRole("link", { name: "Olivenöl" })).toBeVisible();
+	await expect(lines(page).nth(2)).toContainText("Olivenöl");
 });
 
 test("creates a line and a step for each one in a pasted recipe", async ({
