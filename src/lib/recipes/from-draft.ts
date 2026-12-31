@@ -113,7 +113,7 @@ function extraMinutesOf(
 	};
 	const extra = {
 		prep: take(prep - spentOn("prep", undefined)),
-		cook: take(cook - spentOn("cook")),
+		cook: take(cook - spentOn("cook", "bake")),
 		rest: 0,
 	};
 	// Most of what no step mentions is cutting and stirring, unless the page counted that.

@@ -19,9 +19,12 @@ const inDigits = (text: string) =>
 
 // The start of a word is enough, because both languages change the end.
 const restWord =
-	/(?<!\p{L})(?:rest(?!lich| of| der| des)|chill|cool|refrigerat|marinat|rise|prove|proof|soak|freeze|stand|set aside|ruhen|kühl|kalt|gehen|ziehen|marinier|quellen|einweich|abkühl|auskühl|gefrier|stehen)/giu;
+	/(?<!\p{L})(?:rest(?!lich| of| der| des)|chill|cool|refrigerat|rise|prove|proof|soak|freeze|stand|set aside|ruhen|kühl|kalt|gehen|ziehen|quellen|einweich|abkühl|auskühl|gefrier|stehen)/giu;
+const marinateWord = /(?<!\p{L})(?:marinat|marinier)/giu;
+const bakeWord =
+	/(?<!\p{L})(?:bak(?:e|ing)|(?:über)?back(?:en|t|zeit|ofen)|bäckt|(?:über)?gebacken)/giu;
 const cookWord =
-	/(?<!\p{L})(?:bak|cook|boil|simmer|fry|fries|roast|grill|saut|steam|toast|brown|melt|back|gebacken|koch|gekocht|köchel|brat|brät|gebraten|röst|dünst|dämpf|schmor|erhitz|anschwitz|frittier|gar)/giu;
+	/(?<!\p{L})(?:cook|boil|simmer|fry|fries|roast|grill|saut|steam|toast|brown|melt|koch|gekocht|köchel|brat|brät|gebraten|röst|dünst|dämpf|schmor|erhitz|anschwitz|frittier|gar)/giu;
 
 /** The kind that the word closest to a place in a text stands for. */
 function kindAt(text: string, place: number): StepKind | undefined {
@@ -30,6 +33,8 @@ function kindAt(text: string, place: number): StepKind | undefined {
 	const found = (
 		[
 			["rest", restWord],
+			["marinate", marinateWord],
+			["bake", bakeWord],
 			["cook", cookWord],
 		] as const
 	).flatMap(([kind, word]) =>

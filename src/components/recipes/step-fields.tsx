@@ -108,6 +108,7 @@ export const StepFields = withForm({
 											{...control}
 											variant="outline"
 											size="sm"
+											className="flex-wrap"
 											value={field.state.value ? [field.state.value] : []}
 											onValueChange={([next]) =>
 												field.handleChange(

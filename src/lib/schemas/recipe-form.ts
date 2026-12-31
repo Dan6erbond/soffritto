@@ -178,6 +178,8 @@ export const recipeFormSchema = z.object({
 		z.object({
 			prep: minutesInput.optional(),
 			cook: minutesInput.optional(),
+			bake: minutesInput.optional(),
+			marinate: minutesInput.optional(),
 			rest: minutesInput.optional(),
 		}),
 		recipeFieldsSchema.shape.extraMinutes,

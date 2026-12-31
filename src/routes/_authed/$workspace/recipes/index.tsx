@@ -50,6 +50,7 @@ const textsOf = (
 			})),
 	},
 	totalMinutes: { header: m.recipe_total_minutes },
+	activeMinutes: { header: m.recipe_active_minutes },
 	archived: { header: m.archived },
 });
 
