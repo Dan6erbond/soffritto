@@ -7,6 +7,7 @@ import { RichTextField } from "./rich-text-field";
 import { SubmitButton } from "./submit-button";
 import { TagsField } from "./tags-field";
 import { TextField } from "./text-field";
+import { UnitField } from "./unit-field";
 
 export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 	fieldContext,
@@ -18,6 +19,7 @@ export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 		RichTextField,
 		TagsField,
 		TextField,
+		UnitField,
 	},
 	formComponents: { SubmitButton },
 });
