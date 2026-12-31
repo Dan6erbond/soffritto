@@ -143,8 +143,8 @@
 										"group": [
 											"../*",
 											"!../_generated/**",
-											"!../betterAuth/schema",
 											"!../schema",
+											"!../betterAuth/schema",
 											"#/**",
 											"!#/lib/**"
 										],
@@ -175,8 +175,8 @@
 										"group": [
 											"../*",
 											"!../_generated/**",
-											"!../betterAuth/schema",
 											"!../schema",
+											"!../betterAuth/schema",
 											"#/**",
 											"!#/lib/**"
 										],

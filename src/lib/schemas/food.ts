@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { amountSchema, measureIdSchema } from "./common/amount";
 import { atLeastOne, filledInput } from "./common/filled";
-import { everyLanguage, localized, localizedInput } from "./common/localized";
+import { localized, localizedInput } from "./common/localized";
 import { numberInput } from "./common/number";
 import { validationKey } from "./common/validation";
 
@@ -85,9 +85,6 @@ export const foodFieldsSchema = z.object({
 	measures: z.array(measureSchema).optional(),
 });
 export type FoodFields = z.infer<typeof foodFieldsSchema>;
-
-/** For the index that sorts by name in the reader's language. See `foodSortName`. */
-export const foodSortNameSchema = everyLanguage(z.string());
 
 const typedNumber = numberInput.optional();
 

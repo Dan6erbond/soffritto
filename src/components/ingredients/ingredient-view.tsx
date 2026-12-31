@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { NutritionList } from "#/components/foods/nutrition-list";
 import { RichText } from "#/components/rich-text/rich-text";
+import { Section } from "#/components/section";
 import { useLocalized } from "#/hooks/use-localized";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import type { ShownIngredient } from "#/lib/schemas/ingredient";
@@ -54,14 +54,5 @@ export function IngredientView({
 				</Section>
 			)}
 		</div>
-	);
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-	return (
-		<section className="flex flex-col gap-1.5">
-			<h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
-			{children}
-		</section>
 	);
 }

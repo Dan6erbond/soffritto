@@ -37,7 +37,7 @@ export interface ListConfig<TRow, TColumns>
 	columns: Record<string, ListColumn<TRow>>;
 }
 
-/** The `ColumnTexts` of a list, such as `InferColumnTexts<typeof ingredientList>`. */
+/** The texts of one list, such as `InferColumnTexts<typeof userList>`. */
 export type InferColumnTexts<TConfig> =
 	TConfig extends ListConfig<infer _TRow, infer TColumns>
 		? ColumnTexts<TColumns>

@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
 import { MappedBadge } from "#/components/choices/mapped-badge";
+import { NutritionList } from "#/components/foods/nutrition-list";
+import { Section } from "#/components/section";
+import { ValueList } from "#/components/value-list";
 import { useFormatDate } from "#/hooks/use-format-date";
 import { useLocalized } from "#/hooks/use-localized";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
@@ -19,39 +21,34 @@ export function FoodDetails({ food }: { food: Food }) {
 	const { nutrition, gramsPerMl, measures = [] } = food;
 
 	return (
-		<dl className="flex flex-col gap-4 text-sm">
-			<Detail label={m.field_name()}>
+		<div className="flex flex-col gap-5">
+			<Section title={m.field_name()}>
 				<EveryLanguage values={food.name} />
-			</Detail>
+			</Section>
 			{food.pluralName && (
-				<Detail label={m.food_plural_name()}>
+				<Section title={m.food_plural_name()}>
 					<EveryLanguage values={food.pluralName} />
-				</Detail>
+				</Section>
 			)}
 			{food.aliases && (
-				<Detail label={m.food_aliases()}>
+				<Section title={m.food_aliases()}>
 					<EveryLanguage values={food.aliases} />
-				</Detail>
+				</Section>
 			)}
-			<Detail label={m.food_category()}>
+			<Section title={m.food_category()}>
 				<MappedBadge
 					labels={foodCategoryLabels}
 					icons={foodCategoryIcons}
 					value={food.category}
 				/>
-			</Detail>
-			<Detail label={m.food_nutrition()}>
-				<Pairs
-					pairs={[
-						[m.nutrition_kcal(), formatNumber(nutrition?.kcal)],
-						[m.nutrition_protein(), formatNumber(nutrition?.protein)],
-						[m.nutrition_fat(), formatNumber(nutrition?.fat)],
-						[m.nutrition_carbs(), formatNumber(nutrition?.carbs)],
-					]}
-				/>
-			</Detail>
+			</Section>
+			{nutrition && (
+				<Section title={m.food_nutrition()}>
+					<NutritionList nutrition={nutrition} />
+				</Section>
+			)}
 			{(gramsPerMl || measures.length > 0) && (
-				<Detail label={m.food_weights()}>
+				<Section title={m.food_weights()}>
 					{gramsPerMl && (
 						<p>
 							{m.food_weight_of_100_ml({
@@ -66,56 +63,36 @@ export function FoodDetails({ food }: { food: Food }) {
 							measures={measures}
 						/>
 					))}
-				</Detail>
+				</Section>
 			)}
-			<Detail label={m.food_source()}>
+			<Section title={m.food_source()}>
 				<MappedBadge
 					variant="outline"
 					labels={foodSourceLabels}
 					icons={foodSourceIcons}
 					value={food.source}
 				/>
-			</Detail>
-			<Detail label={m.food_updated()}>{formatDate(food.updatedAt)}</Detail>
-		</dl>
-	);
-}
-
-function Detail({ label, children }: { label: string; children: ReactNode }) {
-	return (
-		<div className="flex flex-col gap-1">
-			<dt className="text-muted-foreground">{label}</dt>
-			<dd>{children}</dd>
+			</Section>
+			<Section title={m.food_updated()}>
+				<p>{formatDate(food.updatedAt)}</p>
+			</Section>
 		</div>
-	);
-}
-
-function Pairs({ pairs }: { pairs: [string, string][] }) {
-	return (
-		<ul>
-			{pairs.map(([label, value]) => (
-				<li key={label} className="flex justify-between gap-4 tabular-nums">
-					<span>{label}</span>
-					<span>{value}</span>
-				</li>
-			))}
-		</ul>
 	);
 }
 
 function EveryLanguage({ values }: { values: Localized<string | string[]> }) {
 	const names = new Intl.DisplayNames([getLocale()], { type: "language" });
 	return (
-		<ul>
-			{languageSchema.options
+		<ValueList
+			values={languageSchema.options
 				.filter((language) => values[language])
-				.map((language) => (
-					<li key={language} className="flex justify-between gap-4">
+				.map((language) => ({
+					label: names.of(language) ?? language,
+					value: (
 						<span lang={language}>{[values[language]].flat().join(", ")}</span>
-						<span className="text-muted-foreground">{names.of(language)}</span>
-					</li>
-				))}
-		</ul>
+					),
+				}))}
+		/>
 	);
 }
 

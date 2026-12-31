@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { api } from "../convex/_generated/api";
+import { api } from "#convex/api";
 import { convexAs, expect, test } from "./fixtures";
 
 const cards = (page: Page) => page.getByRole("main").getByRole("listitem");
@@ -114,11 +114,17 @@ test("search, filters and sorting stay in the address, also behind a drawer", as
 
 	await page.getByRole("searchbox", { name: "Search" }).fill("mil");
 	await expect(cards(page)).toHaveText([/Milk/]);
+	const sort = page.getByRole("combobox", { name: "Sort by" });
+	await expect(sort).toBeDisabled();
+	await expect(sort).toContainText("Best match");
 	await page.reload();
 	await expect(page.getByRole("searchbox", { name: "Search" })).toHaveValue(
 		"mil",
 	);
 	await expect(cards(page)).toHaveText([/Milk/]);
+	await page.getByRole("searchbox", { name: "Search" }).clear();
+	await expect(sort).toContainText("Added");
+	await expect(cards(page)).toHaveText([/Milk/, /Butter/]);
 });
 
 test("archives an ingredient, finds it with the filter and restores it", async ({
@@ -133,7 +139,13 @@ test("archives an ingredient, finds it with the filter and restores it", async (
 	await page.keyboard.press("Escape");
 	await expect(page.getByText("No ingredients yet")).toBeVisible();
 
+	await page.getByRole("searchbox", { name: "Search" }).fill("leek");
+	await expect(page.getByText("Nothing found")).toBeVisible();
+
 	await page.goto(`${workspace.path}/ingredients?archived=eq.true`);
+	await expect(page.getByRole("combobox", { name: "Sort by" })).toContainText(
+		"Recently archived",
+	);
 	await cards(page).getByRole("link", { name: "Leek" }).click();
 	await drawer.getByRole("button", { name: "Restore" }).click();
 	await expect(drawer.getByRole("button", { name: "Archive" })).toBeVisible();

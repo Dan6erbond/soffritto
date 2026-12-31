@@ -1,8 +1,8 @@
-import { filter } from "convex-helpers/server/filter";
 import { stream } from "convex-helpers/server/stream";
 import type { z } from "zod";
 import { foodHasName } from "#/lib/food";
 import { ingredientList } from "#/lib/lists/ingredients";
+import { archivedScope } from "#/lib/lists/list-order";
 import type { InferListArgs } from "#/lib/lists/query";
 import type { Language } from "#/lib/schemas/common/localized";
 import type {
@@ -12,9 +12,12 @@ import type {
 } from "#/lib/schemas/ingredient";
 import type { Doc, Id } from "../_generated/dataModel";
 import schema from "../schema";
-import type { Reader, Writer } from "./context";
+import type { ArchiveCtx, Reader, Writer } from "./context";
 import { fail } from "./errors";
 import { paginateList, searchWords } from "./lists";
+
+/** How many search results to compare with a name. */
+const MAX_SIMILAR = 50;
 
 /** Null for an unknown address and for an ingredient of another workspace. */
 export async function getIngredient(
@@ -41,12 +44,12 @@ function searchIngredients(
 	ctx: Reader,
 	{ _id }: Doc<"workspaces">,
 	text: string,
+	{ onlyActive }: { onlyActive: boolean },
 ) {
-	return ctx.db
-		.query("ingredients")
-		.withSearchIndex("search_text", (q) =>
-			q.search("searchText", text).eq("workspaceId", _id),
-		);
+	return ctx.db.query("ingredients").withSearchIndex("search_text", (q) => {
+		const search = q.search("searchText", text).eq("workspaceId", _id);
+		return onlyActive ? search.eq("archivedAt", undefined) : search;
+	});
 }
 
 export function listIngredients(
@@ -57,31 +60,39 @@ export function listIngredients(
 		...args
 	}: InferListArgs<typeof ingredientList> & { language: Language },
 ) {
-	const asksForArchived = args.filters.some(({ id }) => id === "archived");
-	const isListed = ({ archivedAt }: Doc<"ingredients">) =>
-		asksForArchived || archivedAt === undefined;
+	const scope = archivedScope(args);
+	const ingredients = stream(ctx.db, schema).query("ingredients");
 	const readBy =
 		(
 			index:
-				| "by_workspaceId"
-				| "by_workspaceId_and_updatedAt"
-				| `by_workspaceId_and_sortName_${Language}`,
+				| "by_workspaceId_and_archivedAt"
+				| "by_workspaceId_and_archivedAt_and_updatedAt"
+				| `by_workspaceId_and_archivedAt_and_sortName_${Language}`,
 		) =>
 		(order: "asc" | "desc") =>
-			stream(ctx.db, schema)
-				.query("ingredients")
-				.withIndex(index, (q) => q.eq("workspaceId", workspace._id))
-				.order(order)
-				.filterWith(async (ingredient) => isListed(ingredient));
+			scope === "archived"
+				? ingredients
+						.withIndex("by_workspaceId_and_archivedAt", (q) =>
+							q.eq("workspaceId", workspace._id).gt("archivedAt", undefined),
+						)
+						.order("desc")
+				: ingredients
+						.withIndex(index, (q) => {
+							const all = q.eq("workspaceId", workspace._id);
+							return scope === "all" ? all : all.eq("archivedAt", undefined);
+						})
+						.order(order);
 
 	return paginateList(ingredientList, args, {
 		sources: {
-			name: readBy(`by_workspaceId_and_sortName_${language}`),
-			created: readBy("by_workspaceId"),
-			updated: readBy("by_workspaceId_and_updatedAt"),
+			name: readBy(`by_workspaceId_and_archivedAt_and_sortName_${language}`),
+			created: readBy("by_workspaceId_and_archivedAt"),
+			updated: readBy("by_workspaceId_and_archivedAt_and_updatedAt"),
 		},
 		searchSource: (text) =>
-			filter(searchIngredients(ctx, workspace, text), isListed),
+			searchIngredients(ctx, workspace, text, {
+				onlyActive: scope === "active",
+			}),
 		toRow: (ingredient) => ingredient,
 	});
 }
@@ -93,16 +104,20 @@ export async function findIngredient(
 	{ names, except }: z.output<typeof findIngredientSchema>,
 ) {
 	for (const name of names.filter((name) => name.trim())) {
-		const similar = await searchIngredients(
+		// Reads one by one, and stops at the first that fits.
+		let read = 0;
+		for await (const ingredient of searchIngredients(
 			ctx,
 			workspace,
 			searchWords(name),
-		).take(50);
-		const found = similar.find(
-			(ingredient) =>
-				ingredient._id !== except && foodHasName(ingredient, name),
-		);
-		if (found) return found;
+			{ onlyActive: false },
+		)) {
+			if (ingredient._id !== except && foodHasName(ingredient, name)) {
+				return ingredient;
+			}
+			read += 1;
+			if (read === MAX_SIMILAR) break;
+		}
 	}
 	return null;
 }
@@ -124,15 +139,15 @@ export async function updateIngredient(
 }
 
 export async function archiveIngredient(
-	ctx: Writer,
-	{ _id, archivedAt = Date.now() }: Doc<"ingredients">,
+	ctx: ArchiveCtx,
+	ingredient: Doc<"ingredients">,
 ) {
-	await ctx.db.patch("ingredients", _id, { archivedAt });
+	await ctx.archive("ingredients", ingredient);
 }
 
 export async function restoreIngredient(
-	ctx: Writer,
-	{ _id }: Doc<"ingredients">,
+	ctx: ArchiveCtx,
+	ingredient: Doc<"ingredients">,
 ) {
-	await ctx.db.patch("ingredients", _id, { archivedAt: undefined });
+	await ctx.restore("ingredients", ingredient);
 }

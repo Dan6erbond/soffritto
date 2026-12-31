@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { auditSchema } from "./common/audit";
 import { idField } from "./common/id";
+import { namedSchema } from "./common/named";
 import { searchableSchema } from "./common/searchable";
-import { foodFieldsSchema, foodSortNameSchema } from "./food";
+import { foodFieldsSchema } from "./food";
 
 /** The databases that foods come from. */
 export const foodSourceSchema = z.enum(["tandoor"]);
@@ -18,11 +19,8 @@ export type SourceFood = z.infer<typeof sourceFoodSchema>;
 /** A template for ingredients, shared by all workspaces. Only the import writes it. */
 export const foodSchema = searchableSchema
 	.extend(sourceFoodSchema.shape)
-	.extend({
-		source: foodSourceSchema,
-		/** Filled by a trigger, like `searchText`. */
-		sortName: foodSortNameSchema.optional(),
-	});
+	.extend(namedSchema.shape)
+	.extend({ source: foodSourceSchema });
 
 /** A food in the table for admins. */
 export const listedFoodSchema = foodSchema
