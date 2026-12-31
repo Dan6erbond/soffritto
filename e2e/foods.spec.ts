@@ -1,4 +1,14 @@
-import { clickToOpen, expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
+import {
+	clickToOpen,
+	createInvite,
+	createWorkspace,
+	expect,
+	test,
+} from "./fixtures";
+
+// The first test imports the foods that the others use.
+test.describe.configure({ mode: "serial" });
 
 test("an admin imports foods, finds them and opens one", async ({
 	adminPage: page,
@@ -37,4 +47,117 @@ test("an admin imports foods, finds them and opens one", async ({
 	await page.goto("/admin/foods?category=inArray.cheese");
 	await expect(rows).toHaveCount(2);
 	await expect(table).toContainText("Fontina");
+});
+
+/** A new workspace, which now starts with its onboarding. */
+async function startOnboarding(page: Page, name: string) {
+	await createWorkspace(page, name, "Import starter foods?");
+	return new URL(page.url()).pathname.replace("/welcome/foods", "");
+}
+
+async function skipOnboarding(page: Page, name: string) {
+	const path = await startOnboarding(page, name);
+	await clickToOpen(
+		page.getByRole("button", { name: "Skip" }),
+		page.getByRole("heading", { name: /^Hello/ }),
+	);
+	return path;
+}
+
+test("the onboarding imports foods, once and only for the owner", async ({
+	page,
+	user,
+	other,
+}) => {
+	await page.setViewportSize({ width: 375, height: 700 });
+	const path = await startOnboarding(page, `Foods of ${user.username}`);
+	await page.reload();
+	await page.goto(`${path}/ingredients`);
+	await expect(page).toHaveURL(`${path}/welcome/foods`);
+	await expect(page.getByText("Start with 33 foods")).toBeVisible();
+	await expect(page.getByRole("tablist")).toBeHidden();
+
+	await clickToOpen(
+		page.getByRole("button", { name: "Import" }),
+		page.getByRole("heading", { name: /^Hello/ }),
+	);
+	await page.goto(`${path}/ingredients`);
+	await expect(page.getByRole("link", { name: "Carrot" })).toBeVisible();
+	await page.goto(`${path}/welcome/foods`);
+	await expect(page).toHaveURL(path);
+
+	await other.page.goto(await createInvite(page, { path }));
+	await clickToOpen(
+		other.page.getByRole("button", { name: "Join" }),
+		other.page.getByRole("heading", { name: /^Hello/ }),
+	);
+});
+
+test("a food fills in a new ingredient, and all others follow at once", async ({
+	page,
+	user,
+}) => {
+	const path = await skipOnboarding(page, `Lemons of ${user.username}`);
+	await page.goto(`${path}/ingredients`);
+	await page.getByRole("link", { name: "Add ingredient" }).first().click();
+	const calories = page.getByRole("textbox", { name: "Calories" });
+	await page.getByRole("textbox", { name: "Name", exact: true }).fill("lemo");
+	await calories.fill("30");
+	await page
+		.getByRole("group", { name: "Starter foods" })
+		.getByRole("button", { name: "Lemon", exact: true })
+		.click();
+	await expect(
+		page.getByText("Filled in from Open Tandoor Data"),
+	).toBeVisible();
+	await expect(
+		page.getByRole("textbox", { name: "Name (German)" }),
+	).toHaveValue("Zitrone");
+	await expect(page.getByRole("combobox", { name: "Category" })).toHaveValue(
+		"Fruit and vegetables",
+	);
+	await expect(calories).toHaveValue("30");
+	await page.getByRole("button", { name: "Save" }).click();
+
+	const drawer = page.getByRole("dialog", { name: "Lemon" });
+	await expect(
+		drawer.getByRole("link", { name: "Open Tandoor Data" }),
+	).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(drawer).toBeHidden();
+
+	const importAll = page.getByRole("button", { name: "Import starter foods" });
+	const dialog = page.getByRole("dialog", { name: "Import starter foods" });
+	await importAll.click();
+	await expect(dialog).toContainText("32 foods are new here.");
+	await dialog.getByRole("button", { name: "Import" }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole("link", { name: "Carrot" })).toBeVisible();
+	await importAll.click();
+	await expect(dialog).toContainText("Every starter food is already");
+});
+
+test("a food becomes an ingredient when it's picked", async ({
+	page,
+	user,
+}) => {
+	const path = await skipOnboarding(page, `Juice of ${user.username}`);
+	await page.goto(`${path}/ingredients/create`);
+	const field = page.getByRole("combobox", { name: "Part of" });
+	const foods = page.getByRole("group", { name: "Starter foods" });
+	await clickToOpen(field, page.getByText("No options found."));
+	await field.fill("lemon");
+	await foods.getByRole("option", { name: "Lemon", exact: true }).click();
+	await expect(page.getByText("Ingredient added")).toBeVisible();
+	await expect(field).toHaveValue("Lemon");
+
+	// It's an ingredient now, so it isn't offered a second time.
+	await field.fill("lemon");
+	await expect(foods).toBeVisible();
+	await expect(
+		page.getByRole("option", { name: "Lemon", exact: true }),
+	).toHaveCount(1);
+	await expect(
+		foods.getByRole("option", { name: "Lemon", exact: true }),
+	).toHaveCount(0);
 });

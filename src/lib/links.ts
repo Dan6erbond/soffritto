@@ -2,12 +2,25 @@ import { linkOptions } from "@tanstack/react-router";
 import type { ListedFood } from "./schemas/food-data";
 import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
+import type { OnboardingStep } from "./schemas/onboarding";
 import type { ShownRecipe } from "./schemas/recipe";
 import type { MemberWorkspace } from "./schemas/workspace";
 
 /** Where our records live, for `<Link>`, `navigate` and `redirect`. */
 export const workspaceLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
 	linkOptions({ to: "/$workspace", params: { workspace: slug } });
+
+/** Without a step, it opens the first one. */
+export const onboardingLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	step?: OnboardingStep,
+) =>
+	step
+		? linkOptions({
+				to: "/$workspace/welcome/$step",
+				params: { workspace: slug, step },
+			})
+		: linkOptions({ to: "/$workspace/welcome", params: { workspace: slug } });
 
 export const workspaceSettingsLink = ({
 	slug,

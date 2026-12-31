@@ -53,12 +53,16 @@ export async function convexAs(page: Page) {
 	return convex;
 }
 
-/** Fills in the form for a new workspace, and waits until it's open. */
-export async function createWorkspace(page: Page, name: string) {
+/** Fills in the form for a new workspace, and waits for the page that opens. */
+export async function createWorkspace(
+	page: Page,
+	name: string,
+	heading: string | RegExp = /^Hello/,
+) {
 	await page.goto("/workspaces/new");
 	await page.getByLabel("Name").fill(name);
 	await page.getByRole("button", { name: "Create workspace" }).click();
-	await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
+	await expect(page.getByRole("heading", { name: heading })).toBeVisible();
 }
 
 /** An owner creates an invite in the drawer. Returns its link. */

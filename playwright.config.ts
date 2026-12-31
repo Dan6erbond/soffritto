@@ -32,7 +32,15 @@ export default defineConfig({
 		{
 			name: "chromium",
 			use: devices["Desktop Chrome"],
+			testIgnore: "foods.spec.ts",
 			dependencies: ["setup"],
+		},
+		{
+			// Importing foods changes what a new workspace shows, so this comes last.
+			name: "foods",
+			testMatch: "foods.spec.ts",
+			use: devices["Desktop Chrome"],
+			dependencies: ["chromium"],
 		},
 	],
 });

@@ -6,21 +6,16 @@ import type { Language } from "#/lib/schemas/common/localized";
 import de from "../e2e/open-tandoor-data/de.json";
 import en from "../e2e/open-tandoor-data/en.json";
 import { api } from "./_generated/api";
-import { setupConvex, signUp } from "./test.setup";
+import {
+	finishJob,
+	serveFoods as serve,
+	setupConvex,
+	signUp,
+} from "./test.setup";
 
 const { listSources, start } = api.foodImports;
 const source = "tandoor";
 const FOODS = Object.keys(en.food).length;
-
-type Files = Record<Language, typeof en | typeof de>;
-
-/** Answers downloads with these files. An error stands for a server that is down. */
-function serve(files: Files | "error") {
-	vi.stubGlobal("fetch", async (url: string) => {
-		if (files === "error") return new Response("", { status: 503 });
-		return Response.json(files[url.endsWith("/de.json") ? "de" : "en"]);
-	});
-}
 
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -36,8 +31,7 @@ async function setup() {
 	const admin = await signUp(t, "anna");
 	const runImport = async () => {
 		await admin.mutation(start, { source });
-		vi.advanceTimersByTime(1);
-		await t.finishInProgressScheduledFunctions();
+		await finishJob(t);
 		return status();
 	};
 	const status = async () => (await admin.query(listSources))[0];

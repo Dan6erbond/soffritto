@@ -40,6 +40,7 @@ import type * as lib_recipe_lines from "../lib/recipe_lines.js";
 import type * as lib_recipe_search from "../lib/recipe_search.js";
 import type * as lib_recipe_uses from "../lib/recipe_uses.js";
 import type * as lib_recipes from "../lib/recipes.js";
+import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_tags from "../lib/tags.js";
 import type * as lib_triggers from "../lib/triggers.js";
@@ -92,6 +93,7 @@ declare const fullApi: ApiFromModules<{
   "lib/recipe_search": typeof lib_recipe_search;
   "lib/recipe_uses": typeof lib_recipe_uses;
   "lib/recipes": typeof lib_recipes;
+  "lib/onboarding": typeof lib_onboarding;
   "lib/search": typeof lib_search;
   "lib/tags": typeof lib_tags;
   "lib/triggers": typeof lib_triggers;

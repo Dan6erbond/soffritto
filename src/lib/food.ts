@@ -1,5 +1,5 @@
 import { foldText } from "./fold-text";
-import type { Localized } from "./schemas/common/localized";
+import type { Language, Localized } from "./schemas/common/localized";
 import type { FoodFields } from "./schemas/food";
 import { sortNameOf } from "./sort-name";
 
@@ -34,6 +34,20 @@ function isPluralOf(several: string, one: string) {
 		pluralEndings.some((ending) => several === one + ending) ||
 		(one.endsWith("y") && several === `${one.slice(0, -1)}ies`)
 	);
+}
+
+/** A food with only the names that it has in one language. */
+export function foodInLanguage(
+	{ name, pluralName, aliases }: FoodNames,
+	language: Language,
+): FoodNames {
+	const only = <Value>(texts: Localized<Value> | undefined) =>
+		texts?.[language] ? { [language]: texts[language] } : undefined;
+	return {
+		name: only(name) ?? {},
+		pluralName: only(pluralName),
+		aliases: only(aliases),
+	};
 }
 
 /**
