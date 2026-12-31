@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { auditSchema } from "./common/audit";
+import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
 import { foodCategorySchema } from "./food";
 import { publicUserSchema } from "./user";
 
-export const workspaceSchema = auditSchema.extend({
+export const workspaceSchema = auditableSchema.extend({
 	name: z
 		.string()
 		.trim()
@@ -23,7 +23,7 @@ export const workspaceSchema = auditSchema.extend({
 export const workspaceRoleSchema = z.enum(["owner", "member"]);
 export type WorkspaceRole = z.infer<typeof workspaceRoleSchema>;
 
-export const workspaceMemberSchema = auditSchema.extend({
+export const workspaceMemberSchema = auditableSchema.extend({
 	workspaceId: idField("workspaces"),
 	/** A user of Better Auth. */
 	userId: z.string(),

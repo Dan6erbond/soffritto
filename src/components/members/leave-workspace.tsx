@@ -1,7 +1,6 @@
 import { LogOut } from "lucide-react";
-import { ConfirmDialog } from "#/components/confirm-dialog";
+import { ActionButtons } from "#/components/action-buttons";
 import { errorTexts } from "#/components/error-text";
-import { Button } from "#/components/ui/button";
 import { useMe } from "#/hooks/use-me";
 import { useMembers } from "#/hooks/use-members";
 import { useSave } from "#/hooks/use-save";
@@ -23,17 +22,20 @@ export function LeaveWorkspace() {
 
 	return (
 		<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-			<ConfirmDialog
-				trigger={
-					<Button variant="outline" disabled={mustStay}>
-						<LogOut />
-						{m.member_leave()}
-					</Button>
-				}
-				title={m.member_leave_title({ workspace })}
-				description={m.member_leave_description()}
-				confirm={m.member_leave()}
-				onConfirm={() => leave.mutate({ workspaceId })}
+			<ActionButtons
+				disabled={mustStay}
+				actions={[
+					{
+						label: m.member_leave(),
+						icon: LogOut,
+						isPending: leave.isPending,
+						confirm: {
+							title: m.member_leave_title({ workspace }),
+							description: m.member_leave_description(),
+						},
+						run: () => leave.mutate({ workspaceId }),
+					},
+				]}
 			/>
 			{mustStay && (
 				<p className="text-sm text-muted-foreground">

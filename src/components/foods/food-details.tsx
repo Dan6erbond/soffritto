@@ -7,13 +7,13 @@ import { useLocalized } from "#/hooks/use-localized";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import { foodSourceIcons, foodSourceLabels } from "#/lib/food-sources";
 import { formatNumber } from "#/lib/format-number";
+import { languageName } from "#/lib/language-name";
 import type { Amount } from "#/lib/schemas/common/amount";
 import { type Localized, languageSchema } from "#/lib/schemas/common/localized";
 import type { Measure } from "#/lib/schemas/food";
 import type { FoodDetails as Food } from "#/lib/schemas/food-data";
 import { unitLabels } from "#/lib/unit-labels";
 import { m } from "#/paraglide/messages";
-import { getLocale } from "#/paraglide/runtime";
 
 /** Every value of a food, with its names in all languages. */
 export function FoodDetails({ food }: { food: Food }) {
@@ -81,13 +81,12 @@ export function FoodDetails({ food }: { food: Food }) {
 }
 
 function EveryLanguage({ values }: { values: Localized<string | string[]> }) {
-	const names = new Intl.DisplayNames([getLocale()], { type: "language" });
 	return (
 		<ValueList
 			values={languageSchema.options
 				.filter((language) => values[language])
 				.map((language) => ({
-					label: names.of(language) ?? language,
+					label: languageName(language),
 					value: (
 						<span lang={language}>{[values[language]].flat().join(", ")}</span>
 					),
