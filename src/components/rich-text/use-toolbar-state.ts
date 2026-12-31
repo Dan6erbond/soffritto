@@ -12,6 +12,7 @@ import {
 } from "lexical";
 import { useEffect, useState } from "react";
 import { textFormats } from "#/lib/schemas/rich-text";
+import { typedKeys } from "#/lib/typed-keys";
 import { $isInList } from "./extension";
 
 export type TextFormat = keyof typeof textFormats;
@@ -37,7 +38,7 @@ function $getSelectionState(): SelectionState {
 	if (!$isRangeSelection(selection)) return nothingSelected;
 	const node = selection.anchor.getNode();
 	return {
-		formats: (Object.keys(textFormats) as TextFormat[]).filter((format) =>
+		formats: typedKeys(textFormats).filter((format) =>
 			selection.hasFormat(format),
 		),
 		block: $getBlock(node),

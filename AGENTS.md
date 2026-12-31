@@ -46,6 +46,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Food categories always come from `useFoodCategories`, in the order of the workspace, never straight from the schema.
 - What people can do with a record is one list of actions, such as `useIngredientActions`, with label, icon and handler. `ActionButtons` shows them, and asks first if an action has a `confirm`.
 - Show the parts of a record with `Section`, and short values with `ValueList`.
+- Name a record with an `EntityBadge`, which links to it and shows a preview. A kind of record is one entry in `src/components/entities/entity-types.ts`, with two queries: `search` for pickers and mentions, and `preview` for the badge. Its drawer for a new record goes into the `CreateEntityContext` of the `$workspace` route.
+- A field that points to a record is an `EntityField` for its kind, such as `field.IngredientField`. Store only the id: names and previews are read when they're shown.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`.
 - Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`.
 
@@ -85,6 +87,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 - A field for formatted text uses `richTextCodec` in the form's schema and `richTextSchema` in tables and arguments, and is edited with `field.RichTextField`. Fill the form with `z.encode`.
 - Show it with `RichText`, which works on the server. Never import `components/rich-text/editor` directly, so its code loads only where someone edits. `richTextToPlain` gives the text for search and previews.
+- A mention stores the kind and the id of a record. `MentionMenu` offers every kind in `entityKindSchema`.
 - What the editor can write, `src/lib/schemas/rich-text.ts` has to accept and `RichText` has to show. Change all three together.
 - `lexical` and all `@lexical/*` packages have the same exact version.
 

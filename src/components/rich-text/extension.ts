@@ -24,7 +24,7 @@ import {
 } from "lexical";
 import { createBeautifulMentionNode } from "lexical-beautiful-mentions";
 import { linkUrlSchema, textFormats } from "#/lib/schemas/rich-text";
-import { Mention } from "./mention";
+import { EditedMention } from "./mention";
 import { richTextTheme } from "./theme";
 
 const isLinkUrl = (url: string) => linkUrlSchema.safeParse(url).success;
@@ -42,7 +42,7 @@ export function $isInList(node: LexicalNode) {
 export const richTextExtension = defineExtension({
 	name: "soffritto/rich-text",
 	theme: richTextTheme,
-	nodes: [...createBeautifulMentionNode(Mention)],
+	nodes: [...createBeautifulMentionNode(EditedMention)],
 	dependencies: [
 		RichTextExtension,
 		HistoryExtension,

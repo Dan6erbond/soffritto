@@ -12,6 +12,7 @@ export const errorTexts: Record<ErrorCode, () => string> = {
 	member_not_found: m.error_member_not_found,
 	last_owner: m.error_last_owner,
 	ingredient_not_found: m.error_ingredient_not_found,
+	ingredient_part_of_itself: m.error_ingredient_part_of_itself,
 	invite_not_found: m.error_invite_not_found,
 	invite_used: m.error_invite_used,
 	invite_revoked: m.error_invite_revoked,

@@ -33,6 +33,8 @@ export function FormRoot({ form, children }: FormRootProps) {
 			noValidate
 			onSubmit={(event) => {
 				event.preventDefault();
+				// A field can open a drawer with a form of its own. React hands its events on.
+				event.stopPropagation();
 				void submit(event.currentTarget);
 			}}
 		>

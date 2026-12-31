@@ -346,5 +346,15 @@
 	"food_count": "{count} Lebensmittel",
 	"licence_database": "Datenbank:",
 	"licence_contents": "Inhalte:",
-	"foods_hint": "Importiere fertige Lebensmittel und sieh sie durch."
+	"foods_hint": "Importiere fertige Lebensmittel und sieh sie durch.",
+	"open": "Öffnen",
+	"searching": "Suche läuft…",
+	"entity_create": "„{name}“ erstellen",
+	"editor_mention": "Erwähnen",
+	"error_ingredient_part_of_itself": "Eine Zutat kann nicht Teil von sich selbst sein, auch nicht über eine andere.",
+	"ingredient_origin": "Woher sie kommt",
+	"ingredient_part_of": "Teil von",
+	"ingredient_part_of_hint": "Zitronensaft ist zum Beispiel ein Teil der Zitrone.",
+	"ingredient_grams_per_whole": "Gewicht aus einem Ganzen (g)",
+	"ingredient_from_one_whole": "{grams} g aus einem Ganzen"
 }

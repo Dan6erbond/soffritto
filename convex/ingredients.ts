@@ -8,6 +8,7 @@ import {
 	findIngredientSchema,
 	ingredientNameSchema,
 	ingredientRowSchema,
+	previewedIngredientSchema,
 	shownIngredientSchema,
 	updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
@@ -18,15 +19,17 @@ import {
 	findIngredient,
 	getIngredient,
 	listIngredients,
+	offerIngredients,
 	requireIngredient,
 	restoreIngredient,
 	updateIngredient,
 } from "./lib/ingredients";
 
 const ingredientId = idField("ingredients");
+const ingredientListArgs = listArgsOf(ingredientList);
 
 export const list = workspaceQuery({
-	args: listArgsOf(ingredientList).extend({ language: languageSchema }),
+	args: ingredientListArgs.extend({ language: languageSchema }),
 	returns: pageOf(ingredientRowSchema),
 	handler: (ctx, args) => listIngredients(ctx, ctx.workspace, args),
 });
@@ -36,6 +39,19 @@ export const get = workspaceQuery({
 	args: { id: z.string() },
 	returns: shownIngredientSchema.nullable(),
 	handler: (ctx, { id }) => getIngredient(ctx, ctx.workspace, id),
+});
+
+export const preview = workspaceQuery({
+	// From a mention in a text, so it can be any text.
+	args: { id: z.string() },
+	returns: previewedIngredientSchema.nullable(),
+	handler: (ctx, { id }) => getIngredient(ctx, ctx.workspace, id),
+});
+
+export const search = workspaceQuery({
+	args: { text: ingredientListArgs.shape.search, language: languageSchema },
+	returns: z.array(ingredientNameSchema),
+	handler: (ctx, args) => offerIngredients(ctx, ctx.workspace, args),
 });
 
 export const find = workspaceQuery({
@@ -59,7 +75,7 @@ export const update = workspaceMutation({
 			ctx.workspace,
 			ingredientId,
 		);
-		await updateIngredient(ctx, ingredient, changes);
+		await updateIngredient(ctx, ctx.workspace, ingredient, changes);
 		return null;
 	},
 });
