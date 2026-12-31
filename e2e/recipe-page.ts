@@ -46,7 +46,7 @@ export async function writeRecipe(
 	{ title, line }: { title: string; line: string },
 ) {
 	await (await openForm(page, workspace)).fill(title);
-	await page.getByLabel("Add an ingredient").fill(line);
+	await page.getByLabel("Add an ingredient", { exact: true }).fill(line);
 	await page.keyboard.press("Enter");
 	await steps(page).click();
 	await page.keyboard.type("Stir it.");
