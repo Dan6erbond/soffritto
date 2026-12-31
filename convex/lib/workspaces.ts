@@ -17,6 +17,7 @@ import type {
 	Writer,
 } from "./context";
 import { fail } from "./errors";
+import { createGroceryList } from "./grocery_lists";
 import { addMember, getMember, listMemberships } from "./members";
 import { listOnboardingSteps } from "./onboarding";
 
@@ -102,6 +103,7 @@ export async function createWorkspace(
 		completedOnboardingAt: steps.length === 0 ? Date.now() : undefined,
 	});
 	await addMember(ctx, workspaceId, ctx.user.id, "owner");
+	await createGroceryList(ctx, { _id: workspaceId });
 	return slug;
 }
 

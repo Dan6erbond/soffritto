@@ -35,6 +35,7 @@ import type {
 import { fail } from "./errors";
 import { savePhoto, withPhotoUrl } from "./files";
 import { countFoods, MAX_FOODS, readFoods, searchFoods } from "./foods";
+import { requireGroceryList } from "./grocery_lists";
 import { searchWords } from "./lists";
 import { withAuthors } from "./users";
 import { listOfWorkspace, searchWorkspace } from "./workspace_lists";
@@ -157,6 +158,14 @@ async function checkPartOf(
 	}
 }
 
+async function checkUsualList(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	{ usualListId }: Pick<z.output<typeof updateIngredientSchema>, "usualListId">,
+) {
+	if (usualListId) await requireGroceryList(ctx, workspace, usualListId);
+}
+
 export async function listIngredientsWithPhotos(
 	ctx: FileReader,
 	workspace: Doc<"workspaces">,
@@ -180,6 +189,7 @@ export async function createIngredient(
 		fail("food_already_linked");
 	}
 	await checkPartOf(ctx, workspace, values);
+	await checkUsualList(ctx, workspace, values);
 	return ctx.db.insert("ingredients", {
 		workspaceId: workspace._id,
 		...(await savePhoto(ctx, workspace, values)),
@@ -194,6 +204,7 @@ export async function updateIngredient(
 	changes: z.output<typeof updateIngredientSchema>,
 ) {
 	await checkPartOf(ctx, workspace, changes, _id);
+	await checkUsualList(ctx, workspace, changes);
 	await ctx.db.patch(
 		"ingredients",
 		_id,

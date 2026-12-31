@@ -2,11 +2,11 @@
 
 **Goal**: Settle the tables, queries and counting of the epic [Groceries (#98)](https://github.com/Dan6erbond/soffritto/issues/98) before anything is built.
 
-**State**: This is a proposal. No app code and no issue has changed yet.
+**State**: All four questions are answered, each with the recommendation, on 2026-12-31. The issues say what was decided.
 
-**Next**: After your answers, the epic and its issues are updated, and then [Share grocery lists in a workspace (#99)](https://github.com/Dan6erbond/soffritto/issues/99) is built.
+**Next**: [Share grocery lists in a workspace (#99)](https://github.com/Dan6erbond/soffritto/issues/99) is being built.
 
-**Needs you**: Four decisions, which are the sections marked 🔴. The sections marked 🟡 are proposals that I would build as described unless you object.
+**Needs you**: Nothing. ✅ marks what you decided, and 🟡 what I build as described unless you object.
 
 ## What Convex allows
 
@@ -19,9 +19,9 @@ These are the limits that shaped the proposals. They come from the Convex docume
 
 ## Proposals
 
-### 🔴 Remember what people buy: `articles`, plus one table of everything that can be picked
+### ✅ Remember what people buy: `articles`, plus one table of everything that can be picked
 
-**Status**: needs decision
+**Status**: decided as proposed
 
 **Proposal**: Your question was which table "Matches" goes into for later selecting. It goes into `articles`, as the epic says. I would add a second table, `groceryChoices`, with one small row for everything that can be picked: each ingredient, each article, and later each product. The adding sheet reads only `groceryChoices`.
 
@@ -61,23 +61,23 @@ These are the limits that shaped the proposals. They come from the Convex docume
 
 **Rejected, one table for ingredients and articles**: A roll of kitchen paper would then have nutrition, measures and a place in every ingredient picker.
 
-### 🔴 Show the most recently used things first
+### ✅ Show the most recently used things first
 
-**Status**: needs decision
+**Status**: decided as proposed
 
 **Proposal**: The sheet opens with the 30 things that anyone in the workspace added most recently, whatever their kind. The order stays still while the sheet is open, so that cards don't move away under your thumb after a tap.
 
 **Query**: `groceries.recentChoices` reads `groceryChoices` by `lastAddedAt`, newest first, and takes 30. It isn't paginated, because the shelves below hold everything else. Adding a card sets `lastAddedAt` in the same mutation.
 
-**What you decide**: Whether "recently" means the whole workspace or only yourself. I recommend the whole workspace: the list is shared, and what one person bought last week is what the other one needs this week. "Only yourself" needs one more table with a row for each person and thing, which could be added later without changing the rest.
+**Decided**: "Recently" means the whole workspace. The list is shared, and what one person bought last week is what the other one needs this week. "Only yourself" would need one more table with a row for each person and thing, which could be added later without changing the rest.
 
 **Two people at once**: If both add the same thing, the later time wins, which is also the right answer.
 
 **Rejected, working it out from the cards**: A card belongs to one list, disappears when it's removed, and exists several times for red and yellow onions. Finding the last 30 different things would mean reading an unknown number of cards.
 
-### 🔴 Show who is shopping: the `shoppingTrips` table without Convex's presence component
+### ✅ Show who is shopping: the `shoppingTrips` table without Convex's presence component
 
-**Status**: needs decision
+**Status**: decided as proposed
 
 **Proposal**: Keep the `shoppingTrips` table of the epic, and don't use the presence component.
 
@@ -109,9 +109,9 @@ These are the limits that shaped the proposals. They come from the Convex docume
 
 **Combination that could come later**: Presence would fit "Anna is looking at this list too", with live avatars. Nothing in the epic asks for that, so I would leave it out.
 
-### 🔴 Build #99 with TanStack Query, and bring in TanStack DB only with the offline work
+### ✅ Build #99 with TanStack Query, and bring in TanStack DB only with the offline work
 
-**Status**: needs decision
+**Status**: decided as proposed
 
 **Proposal**: The epic puts the list page on TanStack DB from the start. I would build #99 with TanStack Query like every other page, behind the one hook `useGroceryActions`, and move that hook to TanStack DB in [Use the grocery list without reception (#101)](https://github.com/Dan6erbond/soffritto/issues/101).
 
@@ -128,7 +128,8 @@ These are the limits that shaped the proposals. They come from the Convex docume
 ```ts
 // groceryLists
 {
-  workspaceId, name,
+  workspaceId,
+  name?,                    // missing for the first list, which the app then names
   position,                 // a number, the lowest one is the default list
   categoryOrder?,           // missing: the order of the workspace
   archivedAt?, archivedBy?, createdBy, updatedAt, updatedBy,
@@ -145,12 +146,13 @@ These are the limits that shaped the proposals. They come from the Convex docume
   createdBy, updatedAt, updatedBy,
 }
 // indexes:
-//   workspaceId + boughtAt               open cards of all lists
-//   listId + boughtAt                    recently bought cards of one list
+//   listId + boughtAt                    open cards, and recently bought ones
 //   listId + item.ingredientId           is it on this list already?
 //   listId + item.articleId              the same for articles
 //   workspaceId + clientId               was this change applied already?
 ```
+
+**Changed while building**: Open cards are read list by list, not through an index on the whole workspace, because cards on archived lists would otherwise use up the limit of 500. The first list has no stored name, so that it's called "Groceries" or "Einkauf" in the language of the reader.
 
 **Open cards**: `groceries.listOpen` reads the open cards of all lists, at most 500, so changing between lists is instant. For each card it reads the ingredient or article and its photo, and the names of up to 100 different recipes. That is about 1,600 documents and 1,600 index ranges in the worst case, well within the limits. It isn't paginated: the page groups by category and folds finished ones, so it needs every card. Adding a 501st open card is refused with a message.
 

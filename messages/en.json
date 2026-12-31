@@ -608,5 +608,13 @@
 	"recipe_units_converted": "Converted",
 	"recipe_units_original": "Original",
 	"recipe_units_temperature": "Temperature",
-	"recipe_units_hint": "Rounded. What you change yourself stays when you switch."
+	"recipe_units_hint": "Rounded. What you change yourself stays when you switch.",
+	"error_grocery_list_not_found": "This grocery list doesn't exist any more.",
+	"error_last_grocery_list": "This is the only list, so it can't be archived.",
+	"error_too_many_grocery_lists": "There are already 20 lists. Archive one first.",
+	"error_grocery_not_found": "This isn't on the list any more.",
+	"error_too_many_groceries": "There are already 500 things on your lists. Tick some off first.",
+	"error_too_many_needs": "This was already added 50 times.",
+	"error_article_not_found": "This article doesn't exist any more.",
+	"error_article_exists": "There is already an article with this name."
 }

@@ -9,15 +9,19 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as articles from "../articles.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as files from "../files.js";
 import type * as foodImports from "../foodImports.js";
 import type * as foods from "../foods.js";
+import type * as groceries from "../groceries.js";
+import type * as groceryLists from "../groceryLists.js";
 import type * as http from "../http.js";
 import type * as ingredients from "../ingredients.js";
 import type * as instance from "../instance.js";
 import type * as invites from "../invites.js";
+import type * as lib_articles from "../lib/articles.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
@@ -30,6 +34,9 @@ import type * as lib_food_sources_index from "../lib/food_sources/index.js";
 import type * as lib_food_sources_tandoor from "../lib/food_sources/tandoor.js";
 import type * as lib_foods from "../lib/foods.js";
 import type * as lib_functions from "../lib/functions.js";
+import type * as lib_groceries from "../lib/groceries.js";
+import type * as lib_grocery_choices from "../lib/grocery_choices.js";
+import type * as lib_grocery_lists from "../lib/grocery_lists.js";
 import type * as lib_history from "../lib/history.js";
 import type * as lib_ingredients from "../lib/ingredients.js";
 import type * as lib_instance from "../lib/instance.js";
@@ -37,6 +44,7 @@ import type * as lib_invites from "../lib/invites.js";
 import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_named from "../lib/named.js";
+import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_recipe_contents from "../lib/recipe_contents.js";
 import type * as lib_recipe_drafts from "../lib/recipe_drafts.js";
 import type * as lib_recipe_history from "../lib/recipe_history.js";
@@ -45,7 +53,6 @@ import type * as lib_recipe_pages from "../lib/recipe_pages.js";
 import type * as lib_recipe_search from "../lib/recipe_search.js";
 import type * as lib_recipe_uses from "../lib/recipe_uses.js";
 import type * as lib_recipes from "../lib/recipes.js";
-import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_tags from "../lib/tags.js";
 import type * as lib_triggers from "../lib/triggers.js";
@@ -68,15 +75,19 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  articles: typeof articles;
   auth: typeof auth;
   crons: typeof crons;
   files: typeof files;
   foodImports: typeof foodImports;
   foods: typeof foods;
+  groceries: typeof groceries;
+  groceryLists: typeof groceryLists;
   http: typeof http;
   ingredients: typeof ingredients;
   instance: typeof instance;
   invites: typeof invites;
+  "lib/articles": typeof lib_articles;
   "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/auth_config": typeof lib_auth_config;
@@ -89,6 +100,9 @@ declare const fullApi: ApiFromModules<{
   "lib/food_sources/tandoor": typeof lib_food_sources_tandoor;
   "lib/foods": typeof lib_foods;
   "lib/functions": typeof lib_functions;
+  "lib/groceries": typeof lib_groceries;
+  "lib/grocery_choices": typeof lib_grocery_choices;
+  "lib/grocery_lists": typeof lib_grocery_lists;
   "lib/history": typeof lib_history;
   "lib/ingredients": typeof lib_ingredients;
   "lib/instance": typeof lib_instance;
@@ -96,6 +110,7 @@ declare const fullApi: ApiFromModules<{
   "lib/lists": typeof lib_lists;
   "lib/members": typeof lib_members;
   "lib/named": typeof lib_named;
+  "lib/onboarding": typeof lib_onboarding;
   "lib/recipe_contents": typeof lib_recipe_contents;
   "lib/recipe_drafts": typeof lib_recipe_drafts;
   "lib/recipe_history": typeof lib_recipe_history;
@@ -104,7 +119,6 @@ declare const fullApi: ApiFromModules<{
   "lib/recipe_search": typeof lib_recipe_search;
   "lib/recipe_uses": typeof lib_recipe_uses;
   "lib/recipes": typeof lib_recipes;
-  "lib/onboarding": typeof lib_onboarding;
   "lib/search": typeof lib_search;
   "lib/tags": typeof lib_tags;
   "lib/triggers": typeof lib_triggers;

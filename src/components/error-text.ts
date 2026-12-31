@@ -40,6 +40,14 @@ export const errorTexts: Record<ErrorCode, (inputs?: ErrorInputs) => string> = {
 	file_invalid: m.error_file_invalid,
 	version_not_found: m.error_version_not_found,
 	version_outdated: m.error_version_outdated,
+	grocery_list_not_found: m.error_grocery_list_not_found,
+	last_grocery_list: m.error_last_grocery_list,
+	too_many_grocery_lists: m.error_too_many_grocery_lists,
+	grocery_not_found: m.error_grocery_not_found,
+	too_many_groceries: m.error_too_many_groceries,
+	too_many_needs: m.error_too_many_needs,
+	article_not_found: m.error_article_not_found,
+	article_exists: m.error_article_exists,
 };
 
 /** Turns an error from Convex into text. */
