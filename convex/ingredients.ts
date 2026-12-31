@@ -15,10 +15,11 @@ import {
 	shownIngredientSchema,
 	updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
+import { internal } from "./_generated/api";
 import { hasFoods as foodsExist, requireFood } from "./lib/foods";
 import {
-	internalAction,
 	jobMutation,
+	jobWorkflow,
 	workspaceMutation,
 	workspaceQuery,
 } from "./lib/functions";
@@ -35,14 +36,12 @@ import {
 	previewIngredient,
 	requireIngredient,
 	restoreIngredient,
-	runAddingFoods,
 	addFoodBatch as saveFoodBatch,
 	showIngredient,
 	startAddingFoods,
 	updateIngredient,
 } from "./lib/ingredients";
 import { listUsedIngredients } from "./lib/recipe_uses";
-import { getWorkspace } from "./lib/workspaces";
 
 const ingredientId = idField("ingredients");
 const ingredientListArgs = listArgsOf(ingredientList);
@@ -118,7 +117,7 @@ export const addFood = workspaceMutation({
 		pickFood(ctx, ctx.workspace, await requireFood(ctx, foodId)),
 });
 
-/** Whether there are foods to add at all. Cheap, unlike `countNewFoods`. */
+/** Whether there are foods to add at all. */
 export const hasFoods = workspaceQuery({
 	args: {},
 	returns: z.boolean(),
@@ -127,7 +126,7 @@ export const hasFoods = workspaceQuery({
 
 export const countNewFoods = workspaceQuery({
 	args: {},
-	returns: z.number(),
+	returns: z.number().nullable(),
 	handler: (ctx) => countFoodsToAdd(ctx, ctx.workspace),
 });
 
@@ -140,22 +139,20 @@ export const addAllFoods = workspaceMutation({
 	},
 });
 
-const addFoodsArgs = z.object({ workspaceId: idField("workspaces") });
-
-export const runAddAllFoods = internalAction({
-	args: addFoodsArgs.extend({ startedBy: z.string() }),
-	returns: z.null(),
-	handler: async (ctx, job) => {
-		await runAddingFoods(ctx, job);
-		return null;
-	},
+export const addFoodsWorkflow = jobWorkflow(async (step, { jobId }) => {
+	let cursor: string | null = null;
+	do {
+		cursor = await step.runMutation(internal.ingredients.addFoodBatch, {
+			jobId,
+			cursor,
+		});
+	} while (cursor !== null);
 });
 
 export const addFoodBatch = jobMutation({
-	args: addFoodsArgs.extend({ cursor: z.string().nullable() }),
+	args: { cursor: z.string().nullable() },
 	returns: z.string().nullable(),
-	handler: async (ctx, { workspaceId, cursor }) =>
-		saveFoodBatch(ctx, await getWorkspace(ctx, workspaceId), cursor),
+	handler: (ctx, { cursor }) => saveFoodBatch(ctx, ctx.job, cursor),
 });
 
 export const update = workspaceMutation({
