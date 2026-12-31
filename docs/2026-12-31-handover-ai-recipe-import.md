@@ -6,9 +6,9 @@
 
 **Next**: once the pull requests of the chat and of the recipes are merged into `main`, build #83 on `main`, then #112.
 
-**Needs Ravi**: merge the two stacks, and say whether the order of work in the epic should be updated.
+**Needs Ravi**: merge the two stacks.
 
-Badges: 🔴 needs Ravi, 🟠 blocked, ✅ done.
+Badges: 🟠 blocked, ✅ done.
 
 ## Decisions
 
@@ -28,11 +28,11 @@ Badges: 🔴 needs Ravi, 🟠 blocked, ✅ done.
 
 **Reason**: Ravi confirmed on 31 December 2026 that the AI chooses the tags, whatever the workspace's setting says. #83 says so.
 
-### 🔴 Update the order of work in the epic
+### ✅ ~~Update the order of work in the epic~~
 
-**Status**: needs decision
+**Status**: done
 
-The epic [AI chat (#77)](https://github.com/Dan6erbond/soffritto/issues/77) says that the import can run in parallel to the chat, because it doesn't need it. That's no longer true: it uses the chat's `saveStream`, tools and files. The epic also doesn't mention #112 yet. It wasn't changed, because this session was only asked to update #83.
+**Reason**: the epic [AI chat (#77)](https://github.com/Dan6erbond/soffritto/issues/77) now says that #83 comes after the chat's files, and that #112 follows #83. #112 is also one of its sub-issues.
 
 ### 🟠 Build the import from text, photos and PDFs
 
