@@ -1,8 +1,9 @@
 import { z } from "zod";
 import {
-	createWorkspaceSchema,
 	memberWorkspaceSchema,
+	newWorkspaceSchema,
 	updateCategoryOrderSchema,
+	updateMeasureRegionSchema,
 	updateWorkspaceSchema,
 	workspaceSchema,
 } from "#/lib/schemas/workspace";
@@ -31,7 +32,7 @@ export const getBySlug = authedQuery({
 });
 
 export const create = authedMutation({
-	args: createWorkspaceSchema,
+	args: newWorkspaceSchema,
 	returns: workspaceSchema.shape.slug,
 	handler: (ctx, values) => createWorkspace(ctx, values),
 });
@@ -48,6 +49,15 @@ export const update = workspaceMutation({
 
 export const updateCategoryOrder = workspaceMutation({
 	args: updateCategoryOrderSchema,
+	returns: z.null(),
+	handler: async (ctx, changes) => {
+		await updateWorkspace(ctx, ctx.workspace, changes);
+		return null;
+	},
+});
+
+export const updateMeasureRegion = workspaceMutation({
+	args: updateMeasureRegionSchema,
 	returns: z.null(),
 	handler: async (ctx, changes) => {
 		await updateWorkspace(ctx, ctx.workspace, changes);

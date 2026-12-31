@@ -386,5 +386,11 @@
 	"validation_photo_uploading": "Das Foto wird noch hochgeladen. Speichere danach noch einmal.",
 	"error_photo_invalid": "Dieses Foto kann nicht verwendet werden. Lade es noch einmal hoch.",
 	"photo_progress_percent": "Wird hochgeladen: {percent} %",
-	"photo_uploaded": "Hochgeladen"
+	"photo_uploaded": "Hochgeladen",
+	"measure_region": "Tassen und Löffel",
+	"measure_region_sizes": "Eine Tasse hat {cup} ml, ein Esslöffel {tbsp} ml und ein Teelöffel {tsp} ml.",
+	"measure_region_metric": "Metrisch",
+	"measure_region_us": "USA",
+	"measure_region_uk": "Großbritannien",
+	"measure_region_australia": "Australien"
 }

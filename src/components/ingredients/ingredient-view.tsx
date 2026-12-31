@@ -6,6 +6,7 @@ import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
 import { useLocalized } from "#/hooks/use-localized";
+import { useWorkspace } from "#/hooks/use-workspace";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import { formatNumber } from "#/lib/format-number";
 import type { ShownIngredient } from "#/lib/schemas/ingredient";
@@ -22,6 +23,7 @@ export function IngredientView({
 	ingredient: ShownIngredient;
 }) {
 	const localize = useLocalized();
+	const { measureRegion } = useWorkspace();
 	const { category, partOf, archivedAt } = ingredient;
 	const plural = localize(ingredient.pluralName);
 	const aliases = localize(ingredient.aliases);
@@ -59,7 +61,7 @@ export function IngredientView({
 					</div>
 				</Section>
 			)}
-			<FoodNutrition food={ingredient} />
+			<FoodNutrition food={ingredient} region={measureRegion} />
 			<FoodWeights food={ingredient} />
 			{notes && (
 				<Section title={m.ingredient_notes()}>

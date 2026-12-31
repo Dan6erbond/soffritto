@@ -37,7 +37,7 @@ export function FoodDetails({ food }: { food: Food }) {
 					value={food.category}
 				/>
 			</Section>
-			<FoodNutrition food={food} />
+			<FoodNutrition food={food} region="metric" />
 			<FoodWeights food={food} />
 			<Section title={m.food_source()}>
 				<MappedBadge

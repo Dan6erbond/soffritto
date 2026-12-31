@@ -1,5 +1,5 @@
 import { convert } from "convert";
-import type { Amount, Unit } from "./schemas/common/amount";
+import type { Amount, MeasureRegion, Unit } from "./schemas/common/amount";
 import type { Localized } from "./schemas/common/localized";
 import type { FoodFields, Measure } from "./schemas/food";
 
@@ -9,14 +9,58 @@ const volumes = {
 	cl: "cl",
 	dl: "dl",
 	l: "l",
-	tsp: "tsp",
-	tbsp: "tbsp",
-	cup: "cup",
-	fl_oz: "fl oz",
 } as const;
 
+type RegionalUnit = "tsp" | "tbsp" | "cup" | "fl_oz";
+/** In ml. */
+export const regionalSizes: Record<
+	MeasureRegion,
+	Record<RegionalUnit, number>
+> = {
+	metric: { tsp: 5, tbsp: 15, cup: 250, fl_oz: 30 },
+	us: {
+		tsp: convert(1, "tsp").to("ml"),
+		tbsp: convert(1, "tbsp").to("ml"),
+		cup: convert(1, "cup").to("ml"),
+		fl_oz: convert(1, "fl oz").to("ml"),
+	},
+	uk: { tsp: 5, tbsp: 15, cup: 250, fl_oz: 28.4130625 },
+	australia: { tsp: 5, tbsp: 20, cup: 250, fl_oz: 30 },
+};
+
+const isRegional = (unit: Unit): unit is RegionalUnit =>
+	unit in regionalSizes.metric;
+
 const isMass = (unit: Unit): unit is keyof typeof masses => unit in masses;
-const isVolume = (unit: Unit): unit is keyof typeof volumes => unit in volumes;
+const isVolume = (unit: Unit): unit is keyof typeof volumes | RegionalUnit =>
+	unit in volumes || isRegional(unit);
+
+const mlOf = (
+	unit: keyof typeof volumes | RegionalUnit,
+	region: MeasureRegion,
+) =>
+	isRegional(unit)
+		? regionalSizes[region][unit]
+		: convert(1, volumes[unit]).to("ml");
+
+/** The region of a workspace, also of one from before there was a choice. */
+export const measureRegionOf = ({
+	measureRegion = "metric",
+}: {
+	measureRegion?: MeasureRegion;
+}) => measureRegion;
+
+const regionsOfCountries: Record<string, MeasureRegion> = {
+	US: "us",
+	GB: "uk",
+	AU: "australia",
+};
+
+/** A first guess from the language of a browser, such as "en-US". */
+export function guessMeasureRegion(language: string): MeasureRegion {
+	const country = new Intl.Locale(language).region;
+	return (country && regionsOfCountries[country]) || "metric";
+}
 
 /** The measure that says what the unit `piece` weighs. */
 export const PIECE = "piece";
@@ -56,7 +100,8 @@ function inCommonUnit(
 export function convertAmount(
 	amount: Amount,
 	to: Unit,
-	{ gramsPerMl, measures }: Weights = {},
+	{ gramsPerMl, measures }: Weights,
+	region: MeasureRegion,
 ) {
 	const from = inCommonUnit(amount, measures);
 	if (!from) return undefined;
@@ -66,19 +111,19 @@ export function convertAmount(
 		if (isMass(to)) return convert(value, masses[unit]).to(masses[to]);
 		if (!isVolume(to) || !gramsPerMl) return undefined;
 		const grams = convert(value, masses[unit]).to("g");
-		return convert(grams / gramsPerMl, "ml").to(volumes[to]);
+		return grams / gramsPerMl / mlOf(to, region);
 	}
 	if (isVolume(unit)) {
-		if (isVolume(to)) return convert(value, volumes[unit]).to(volumes[to]);
+		const ml = value * mlOf(unit, region);
+		if (isVolume(to)) return ml / mlOf(to, region);
 		if (!isMass(to) || !gramsPerMl) return undefined;
-		const ml = convert(value, volumes[unit]).to("ml");
 		return convert(ml * gramsPerMl, "g").to(masses[to]);
 	}
 	return undefined;
 }
 
-export const toGrams = (amount: Amount, food?: Weights) =>
-	convertAmount(amount, "g", food);
+export const toGrams = (amount: Amount, food: Weights, region: MeasureRegion) =>
+	convertAmount(amount, "g", food, region);
 
 /** Whether a measure is defined through itself, also through others. */
 export function isCircular(measure: Measures[number], measures: Measures) {

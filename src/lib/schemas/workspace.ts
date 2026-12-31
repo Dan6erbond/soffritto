@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { measureRegionSchema } from "./common/amount";
 import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
@@ -16,6 +17,8 @@ export const workspaceSchema = auditableSchema.extend({
 	slug: z.string(),
 	/** Missing until someone changes it. Read it with `orderFoodCategories`. */
 	categoryOrder: z.array(foodCategorySchema).optional(),
+	/** Missing in the oldest workspaces. Read it with `measureRegionOf`. */
+	measureRegion: measureRegionSchema.optional(),
 });
 
 export const workspaceRoleSchema = z.enum(["owner", "member"]);
@@ -38,17 +41,26 @@ export const listedMemberSchema = workspaceMemberSchema
 	});
 export type ListedMember = z.infer<typeof listedMemberSchema>;
 
+/** What people type in to create or rename a workspace. */
 export const createWorkspaceSchema = workspaceSchema.pick({ name: true });
+export const newWorkspaceSchema = workspaceSchema.pick({
+	name: true,
+	measureRegion: true,
+});
 export const updateWorkspaceSchema = updateSchemaOf(createWorkspaceSchema);
 export const updateCategoryOrderSchema = updateSchemaOf(
 	workspaceSchema.pick({ categoryOrder: true }),
 );
+export const updateMeasureRegionSchema = z.object({
+	measureRegion: measureRegionSchema,
+});
 
 /** A workspace as one of its members sees it. */
 export const memberWorkspaceSchema = workspaceSchema
 	.pick({ name: true, slug: true, categoryOrder: true })
 	.extend({
 		_id: idField("workspaces"),
+		measureRegion: measureRegionSchema,
 		/** The role of the person who asks. */
 		role: workspaceRoleSchema,
 	});

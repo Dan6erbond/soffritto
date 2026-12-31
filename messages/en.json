@@ -386,5 +386,11 @@
 	"validation_photo_uploading": "The photo is still uploading. Save again when it's done.",
 	"error_photo_invalid": "This photo can't be used. Upload it again.",
 	"photo_progress_percent": "Uploading: {percent}%",
-	"photo_uploaded": "Uploaded"
+	"photo_uploaded": "Uploaded",
+	"measure_region": "Cups and spoons",
+	"measure_region_sizes": "A cup is {cup} ml, a tablespoon {tbsp} ml and a teaspoon {tsp} ml.",
+	"measure_region_metric": "Metric",
+	"measure_region_us": "US",
+	"measure_region_uk": "UK",
+	"measure_region_australia": "Australia"
 }
