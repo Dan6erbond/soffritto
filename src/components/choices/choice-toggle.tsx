@@ -26,6 +26,7 @@ export function ChoiceToggle<Value extends string>({
 			aria-label={label}
 			variant="outline"
 			size="sm"
+			className="max-w-full flex-wrap"
 			value={[value]}
 			onValueChange={([next]) => {
 				// Nothing is on after a click on the one that was.

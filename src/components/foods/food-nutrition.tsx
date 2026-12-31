@@ -1,13 +1,7 @@
 import { mapValues } from "es-toolkit";
 import { useState } from "react";
+import { ChoiceToggle } from "#/components/choices/choice-toggle";
 import { Section } from "#/components/section";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "#/components/ui/select";
 import { useLocalized } from "#/hooks/use-localized";
 import { formatNumber } from "#/lib/format-number";
 import type { FoodFields } from "#/lib/schemas/food";
@@ -54,22 +48,14 @@ export function FoodNutrition({
 		items.find((item) => item.value === picked) ?? items[0];
 	return (
 		<Section title={m.nutrition()}>
-			<Select
-				items={items}
+			<ChoiceToggle
+				label={m.nutrition_portion()}
+				choices={items.map((item) => item.value)}
 				value={value}
-				onValueChange={(next) => next && setPicked(next)}
+				onValueChange={setPicked}
 			>
-				<SelectTrigger size="sm" aria-label={m.nutrition_portion()}>
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					{items.map((item) => (
-						<SelectItem key={item.value} value={item.value}>
-							{item.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
+				{(choice) => items.find((item) => item.value === choice)?.label}
+			</ChoiceToggle>
 			<NutritionList
 				nutrition={mapValues(
 					nutrition,

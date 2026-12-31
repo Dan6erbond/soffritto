@@ -244,8 +244,7 @@ test("weighs measures through each other, and shows the nutrition of one", async
 	const drawer = page.getByRole("dialog", { name: "Garlic" });
 	await expect(drawer).toContainText("1 Toe = 4.5 g");
 	await expect(drawer).toContainText("1 Bulb = 10 Toe");
-	await drawer.getByRole("combobox", { name: "Nutrition for" }).click();
-	await page.getByRole("option", { name: "1 Bulb (45 g)" }).click();
+	await drawer.getByRole("button", { name: "1 Bulb (45 g)" }).click();
 	await expect(drawer).toContainText("67.5");
 
 	await drawer.getByRole("link", { name: "Edit" }).click();
