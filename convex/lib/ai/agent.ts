@@ -21,7 +21,7 @@ import type { Id } from "../../_generated/dataModel";
 import type { WorkspaceActionCtx } from "../context";
 import { adapterFor } from "./adapters";
 import { contextBlock } from "./context";
-import { serverTool } from "./convex_tool";
+import { changeCounter, serverTool } from "./convex_tool";
 import { codeOfFailure } from "./failures";
 import { convexPersistence } from "./persistence";
 import { chatPrompt } from "./prompts/chat";
@@ -53,6 +53,22 @@ const withSenders = defineChatMiddleware({
 		),
 	}),
 });
+
+/** Lets the tools run that people said yes to, instead of asking again. */
+const withApprovals = (toolCallIds: string[]) =>
+	defineChatMiddleware({
+		name: "soffritto/approvals",
+		onConfig: ({ phase }) =>
+			phase === "init"
+				? {
+						resumeToolState: {
+							approvals: new Map(
+								toolCallIds.map((id) => [`approval_${id}`, true]),
+							),
+						},
+					}
+				: undefined,
+	});
 
 /** Sends a summary of the older messages once a chat is too long for the model. */
 function withShortening(
@@ -87,6 +103,7 @@ type ClaimedRun = {
 	model: ModelChoice;
 	contextWindow?: number;
 	canUseTools: boolean;
+	approvedCalls: string[];
 	needsTitle: boolean;
 	members: string[];
 };
@@ -109,6 +126,7 @@ export async function answerChat(
 	try {
 		const adapter = await adapterFor(ctx, run.model);
 		const abortController = new AbortController();
+		const countChange = changeCounter();
 		let number = 0;
 		const failure = await saveStream(
 			chat({
@@ -119,7 +137,7 @@ export async function answerChat(
 				runId,
 				abortController,
 				tools: run.canUseTools
-					? chatTools.map((tool) => serverTool(ctx, runId, tool))
+					? chatTools.map((tool) => serverTool(ctx, runId, countChange, tool))
 					: [],
 				systemPrompts: [
 					chatPrompt,
@@ -144,6 +162,7 @@ export async function answerChat(
 							]
 						: []),
 					withSenders,
+					withApprovals(run.approvedCalls),
 				],
 			}),
 			abortController,

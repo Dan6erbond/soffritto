@@ -44,6 +44,7 @@ import type * as lib_ai_tools_ingredients from "../lib/ai/tools/ingredients.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
+import type * as lib_chat_questions from "../lib/chat_questions.js";
 import type * as lib_chat_runs from "../lib/chat_runs.js";
 import type * as lib_chats from "../lib/chats.js";
 import type * as lib_context from "../lib/context.js";
@@ -116,6 +117,7 @@ declare const fullApi: ApiFromModules<{
   "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/auth_config": typeof lib_auth_config;
+  "lib/chat_questions": typeof lib_chat_questions;
   "lib/chat_runs": typeof lib_chat_runs;
   "lib/chats": typeof lib_chats;
   "lib/context": typeof lib_context;

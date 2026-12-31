@@ -12,19 +12,30 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "#/components/ui/item";
-import { Trace, TraceIcon, TraceLine, TraceTitle } from "#/components/ui/trace";
+import {
+	Trace,
+	TraceDescription,
+	TraceIcon,
+	TraceLine,
+	TraceTitle,
+} from "#/components/ui/trace";
+import { useReply } from "#/hooks/use-reply";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import {
 	chatActionIcons,
 	chatActionLabels,
 	chatToolLabels,
+	notRunLabels,
 } from "#/lib/ai/tool-labels";
-import type { ListedAction } from "#/lib/schemas/chat";
+import { toolSubjects } from "#/lib/ai/tool-subjects";
+import { parseJson } from "#/lib/chats";
+import { type ListedAction, notRunSchema } from "#/lib/schemas/chat";
 import { chatToolSchema } from "#/lib/schemas/chat-tool";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
 import type { Id } from "#convex/dataModel";
+import { ToolApproval } from "./tool-approval";
 
 export type ToolCallPart = Extract<MessagePart, { type: "tool-call" }>;
 export type ToolResultPart = Extract<MessagePart, { type: "tool-result" }>;
@@ -46,22 +57,40 @@ export function ToolCall({
 	const toolCall = { workspaceId, runId, toolCallId: call.id };
 	const actions = useQuery(api.chatActions.list, result ? toolCall : "skip");
 	const undo = useSave(api.chatActions.undo, { saved: m.chat_undone });
+	const state = useQuery(
+		api.chatRuns.callState,
+		result || isRunning ? "skip" : toolCall,
+	);
+	const replying = useReply({ runId, toolCallId: call.id });
 
+	const name = chatToolSchema.safeParse(call.name).data;
+	const title = name ? chatToolLabels[name]() : call.name;
+	const subjects = name && toolSubjects[name];
+	if (state === "open" && subjects) {
+		return (
+			<ToolApproval
+				{...replying}
+				title={title}
+				subjects={subjects(parseJson(call.arguments))}
+			/>
+		);
+	}
 	if (!actions?.length) {
-		const name = chatToolSchema.safeParse(call.name).data;
 		const status =
 			result?.state === "error"
 				? "error"
-				: isRunning && !result
+				: state === "approved" || (isRunning && !result)
 					? "running"
 					: undefined;
+		const why = notRunSchema.safeParse(parseJson(result?.content)).data?.notRun;
 		return (
 			<Trace>
 				<TraceLine status={status}>
 					<TraceIcon>
 						<Wrench />
 					</TraceIcon>
-					<TraceTitle>{name ? chatToolLabels[name]() : call.name}</TraceTitle>
+					<TraceTitle>{title}</TraceTitle>
+					{why && <TraceDescription>{notRunLabels[why]()}</TraceDescription>}
 				</TraceLine>
 			</Trace>
 		);

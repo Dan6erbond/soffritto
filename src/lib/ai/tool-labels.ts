@@ -6,7 +6,7 @@ import {
 	RotateCcw,
 } from "lucide-react";
 import { m } from "#/paraglide/messages";
-import type { ChatActionType } from "../schemas/chat";
+import type { ChatActionType, NotRun } from "../schemas/chat";
 import type { ChatTool } from "../schemas/chat-tool";
 
 /** What the AI does with a tool, for the line that shows it. */
@@ -16,7 +16,15 @@ export const chatToolLabels: Record<ChatTool, () => string> = {
 	get_ingredient: m.chat_tool_get_ingredient,
 	create_ingredient: m.chat_tool_create_ingredient,
 	update_ingredient: m.chat_tool_update_ingredient,
-	archive_ingredient: m.chat_tool_archive_ingredient,
+	update_ingredients: m.chat_tool_update_ingredients,
+	archive_ingredients: m.chat_tool_archive_ingredients,
+};
+
+/** Why a tool that asked first never ran. */
+export const notRunLabels: Record<NotRun, () => string> = {
+	declined: m.chat_declined,
+	cancelled: m.chat_cancelled,
+	brokeOff: m.chat_broke_off,
 };
 
 export const chatActionLabels: Record<ChatActionType, () => string> = {

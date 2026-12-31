@@ -1,7 +1,7 @@
 import { convertSchemaToJsonSchema } from "@tanstack/ai";
 import { afterEach, expect, test, vi } from "vitest";
 import { shownMessages } from "#/lib/chats";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { chatTools } from "./lib/ai/tools";
 import { seedAi, serveAi, setupConvex } from "./test.setup";
@@ -48,7 +48,7 @@ async function seedTools() {
 			part.type === "tool-call" ? part.id : [],
 		);
 		const toolCall = { workspaceId, runId, toolCallId: toolCallIds[0] };
-		return { calls, parts, results, toolCall };
+		return { calls, parts, results, toolCall, chatId };
 	}
 	const show = (id: Id<"ingredients"> = ingredientId) =>
 		member.query(get, { workspaceId, id });
@@ -206,6 +206,160 @@ test("a model that can't use tools gets none, and says so", async () => {
 	await member.action(api.chatAnswers.write, { workspaceId, runId });
 	expect(calls[0].tools ?? []).toEqual([]);
 	expect(JSON.stringify(calls[0].messages)).toContain("can't use tools");
+});
+
+const lastRunOf = async (
+	{ member, workspaceId }: Awaited<ReturnType<typeof seedTools>>,
+	chatId: Id<"chats">,
+) =>
+	(await member.query(api.chats.get, { workspaceId, chatId }))?.lastRun ??
+	expect.fail("There is no answer.");
+
+test("archiving asks first, and a yes of anyone counts once", async () => {
+	const seed = await seedTools();
+	const { use, show, undo, owner, outsider, ingredientId } = seed;
+	const { calls, toolCall } = await use([
+		{ tool: "archive_ingredients", args: { ingredientIds: [ingredientId] } },
+	]);
+	expect(await show()).not.toHaveProperty("archivedAt");
+	const state = (who = owner) => who.query(api.chatRuns.callState, toolCall);
+	expect(await state()).toBe("open");
+	await expect(state(outsider)).rejects.toThrow("workspace_not_found");
+
+	const reply = (approved: boolean, who = owner) =>
+		who.mutation(api.chatRuns.reply, { ...toolCall, reply: { approved } });
+	await expect(reply(true, outsider)).rejects.toThrow("workspace_not_found");
+	const runId = (await reply(true)) ?? expect.fail("Nothing goes on.");
+	await expect(reply(false)).rejects.toThrow("chat_already_answered");
+
+	const next = serveAi(["Archived."]);
+	const { workspaceId } = seed;
+	await owner.action(api.chatAnswers.write, { workspaceId, runId });
+	expect(await show()).toHaveProperty("archivedAt");
+	expect(next[0].messages.at(-1)).toMatchObject({ role: "tool" });
+	expect(next[0].messages.at(-1)?.content).toContain("Archived");
+	expect(calls.length).toBeGreaterThan(0);
+	expect(await state()).toBeNull();
+	// The call belongs to the first answer, and its change to the second one.
+	expect(await owner.query(api.chatActions.list, toolCall)).toMatchObject([
+		{ type: "archived", recordId: ingredientId },
+	]);
+	await undo(toolCall);
+	expect(await show()).not.toHaveProperty("archivedAt");
+});
+
+test("a no changes nothing, and costs no answer", async () => {
+	const seed = await seedTools();
+	const { use, show, member, ingredientId } = seed;
+	const { toolCall } = await use([
+		{ tool: "archive_ingredients", args: { ingredientIds: [ingredientId] } },
+	]);
+	expect(
+		await member.mutation(api.chatRuns.reply, {
+			...toolCall,
+			reply: { approved: false },
+		}),
+	).toBeNull();
+	expect(await member.query(api.chatRuns.callState, toolCall)).toBeNull();
+	expect(await show()).not.toHaveProperty("archivedAt");
+});
+
+test("writing something else takes the question away", async () => {
+	const seed = await seedTools();
+	const { use, show, member, workspaceId, model, ingredientId } = seed;
+	const { toolCall, chatId } = await use([
+		{ tool: "archive_ingredients", args: { ingredientIds: [ingredientId] } },
+	]);
+	const calls = serveAi(["Fine."]);
+	const { runId } = await member.mutation(api.chats.send, {
+		workspaceId,
+		chatId,
+		text: "Forget it",
+		model,
+		timeZone,
+	});
+	await expect(
+		member.mutation(api.chatRuns.reply, {
+			...toolCall,
+			reply: { approved: true },
+		}),
+	).rejects.toThrow("chat_already_answered");
+	await member.action(api.chatAnswers.write, { workspaceId, runId });
+	const [tool, question] = calls[0].messages.slice(-2);
+	expect(tool.content).toContain("instead of answering");
+	expect(question.content).toContain("Forget it");
+	expect(await show()).not.toHaveProperty("archivedAt");
+});
+
+test("an approved change that broke off can be tried again", async () => {
+	const seed = await seedTools();
+	const { use, show, member, workspaceId, model, ingredientId } = seed;
+	const { toolCall, chatId } = await use([
+		{ tool: "archive_ingredients", args: { ingredientIds: [ingredientId] } },
+	]);
+	await member.mutation(api.chatRuns.reply, {
+		...toolCall,
+		reply: { approved: true },
+	});
+	// The action never began, so the check ends the answer.
+	const { _id } = await lastRunOf(seed, chatId);
+	await member.mutation(internal.chatRuns.settle, {
+		workspaceId,
+		runId: _id,
+		error: "ai_answer_interrupted",
+	});
+	const { runId } = await member.mutation(api.chats.send, {
+		workspaceId,
+		chatId,
+		model,
+		timeZone,
+	});
+	serveAi(["Archived."]);
+	await member.action(api.chatAnswers.write, { workspaceId, runId });
+	expect(await show()).toHaveProperty("archivedAt");
+});
+
+test("changing more than five things needs a yes, and is undone as a whole", async () => {
+	const seed = await seedTools();
+	const { use, show, undo, member, workspaceId, ingredientId } = seed;
+	const change = { ingredientId, category: "other" };
+	const { results } = await use(
+		Array.from({ length: 6 }, () => ({
+			tool: "update_ingredient",
+			args: change,
+		})),
+	);
+	expect(results.slice(0, 5).join()).not.toContain("need a yes");
+	expect(results[5]).toContain("need a yes");
+
+	const otherId = await member.mutation(create, {
+		workspaceId,
+		name: { en: "Nuts" },
+		category: "produce",
+		nutrition: { kcal: 600 },
+	});
+	const changes = [ingredientId, otherId].map((id) => ({
+		ingredientId: id,
+		category: "baking",
+		nutrition: null,
+	}));
+	const { toolCall } = await use([
+		{ tool: "update_ingredients", args: { changes } },
+	]);
+	const runId = await member.mutation(api.chatRuns.reply, {
+		...toolCall,
+		reply: { approved: true },
+	});
+	serveAi(["Done."]);
+	await member.action(api.chatAnswers.write, {
+		workspaceId,
+		runId: runId ?? expect.fail("Nothing goes on."),
+	});
+	const nuts = await show(otherId);
+	expect(nuts).toMatchObject({ category: "baking" });
+	expect(nuts).not.toHaveProperty("nutrition");
+	await undo(toolCall);
+	expect(await show(otherId)).toMatchObject({ nutrition: { kcal: 600 } });
 });
 
 type JsonSchema = {

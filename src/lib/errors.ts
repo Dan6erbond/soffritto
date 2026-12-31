@@ -31,6 +31,7 @@ export const errorCodeSchema = z.enum([
 	"ai_answer_interrupted",
 	"chat_not_found",
 	"chat_answer_running",
+	"chat_already_answered",
 	"changed_since",
 	"still_used",
 ]);

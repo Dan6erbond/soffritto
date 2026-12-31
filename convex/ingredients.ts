@@ -5,6 +5,7 @@ import { idField } from "#/lib/schemas/common/id";
 import { languageSchema } from "#/lib/schemas/common/localized";
 import { suggestedFoodSchema } from "#/lib/schemas/food-data";
 import {
+	archiveIngredientsSchema,
 	createIngredientSchema,
 	findIngredientSchema,
 	findIngredientsSchema,
@@ -14,6 +15,7 @@ import {
 	previewedIngredientSchema,
 	shownIngredientSchema,
 	updateIngredientSchema,
+	updateIngredientsSchema,
 } from "#/lib/schemas/ingredient";
 import { internal } from "./_generated/api";
 import { hasFoods as foodsExist, requireFood } from "./lib/foods";
@@ -156,6 +158,37 @@ export const update = workspaceMutation({
 			ingredientId,
 		);
 		await updateIngredient(ctx, ctx.workspace, ingredient, changes);
+		return null;
+	},
+});
+
+/** All of them, or none if one can't be changed. */
+export const updateMany = workspaceMutation({
+	args: updateIngredientsSchema,
+	returns: z.null(),
+	handler: async (ctx, { changes }) => {
+		for (const { ingredientId, ...change } of changes) {
+			const ingredient = await requireIngredient(
+				ctx,
+				ctx.workspace,
+				ingredientId,
+			);
+			await updateIngredient(ctx, ctx.workspace, ingredient, change);
+		}
+		return null;
+	},
+});
+
+export const archiveMany = workspaceMutation({
+	args: archiveIngredientsSchema,
+	returns: z.null(),
+	handler: async (ctx, { ingredientIds }) => {
+		for (const id of ingredientIds) {
+			await archiveIngredient(
+				ctx,
+				await requireIngredient(ctx, ctx.workspace, id),
+			);
+		}
 		return null;
 	},
 });

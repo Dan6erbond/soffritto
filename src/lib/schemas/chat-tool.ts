@@ -7,6 +7,7 @@ export const chatToolSchema = z.enum([
 	"get_ingredient",
 	"create_ingredient",
 	"update_ingredient",
-	"archive_ingredient",
+	"update_ingredients",
+	"archive_ingredients",
 ]);
 export type ChatTool = z.infer<typeof chatToolSchema>;

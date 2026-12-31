@@ -54,6 +54,10 @@ export const chatRunSchema = auditableSchema.extend({
 	error: errorCodeSchema.optional(),
 	/** What the AI got instead of the older messages, if they were too long for it. */
 	summary: z.string().optional(),
+	/** The tool calls that asked first and got a yes. */
+	approvedCalls: z.string().array().optional(),
+	/** The answer that had asked something, if this one goes on with it. */
+	continues: idField("chatRuns").optional(),
 });
 
 /** A part of an answer that is being written. Deleted when the answer is saved. */
@@ -102,6 +106,23 @@ export const toolCallSchema = chatActionSchema.pick({
 	runId: true,
 	toolCallId: true,
 });
+
+/** A no, a yes, or the answer to a question. */
+export const callReplySchema = z.union([
+	z.object({ approved: z.boolean() }),
+	z.object({ answer: z.string().trim().min(1).max(1000) }),
+]);
+export type CallReply = z.infer<typeof callReplySchema>;
+
+export const callStateSchema = z.enum(["open", "approved"]);
+export type CallState = z.infer<typeof callStateSchema>;
+
+/** Stands in for the result of a tool that never ran, with a reason for the AI. */
+export const notRunSchema = z.object({
+	notRun: z.enum(["declined", "cancelled", "brokeOff"]),
+	reason: z.string(),
+});
+export type NotRun = z.infer<typeof notRunSchema>["notRun"];
 
 /** What the chat shows of a change. */
 export const listedActionSchema = chatActionSchema

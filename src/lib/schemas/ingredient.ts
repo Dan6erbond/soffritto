@@ -43,6 +43,27 @@ export const createIngredientSchema = enteredIngredientSchema.extend({
 });
 export const updateIngredientSchema = updateSchemaOf(enteredIngredientSchema);
 
+/** How many the AI can change or archive at once. */
+const MANY = 50;
+export const updateIngredientsSchema = z.object({
+	changes: updateIngredientSchema
+		.omit({ photo: true })
+		.extend({ ingredientId: idField("ingredients", "The _id of it") })
+		.array()
+		.min(1)
+		.max(MANY)
+		.describe(
+			"One entry for each ingredient, with only the fields that change",
+		),
+});
+export const archiveIngredientsSchema = z.object({
+	ingredientIds: idField("ingredients")
+		.array()
+		.min(1)
+		.max(MANY)
+		.describe("The _id of each ingredient"),
+});
+
 export const ingredientSchema = searchableSchema
 	.extend(ingredientFieldsSchema.shape)
 	.extend(namedSchema.shape)

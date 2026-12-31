@@ -31,6 +31,7 @@ export const errorTexts: Record<ErrorCode, () => string> = {
 	ai_answer_interrupted: m.error_ai_answer_interrupted,
 	chat_not_found: m.error_chat_not_found,
 	chat_answer_running: m.error_chat_answer_running,
+	chat_already_answered: m.error_chat_already_answered,
 	changed_since: m.error_changed_since,
 	still_used: m.error_still_used,
 };

@@ -11,6 +11,7 @@ import type {
 } from "#/lib/schemas/chat";
 import type { PublicUser } from "#/lib/schemas/user";
 import type { Doc, Id } from "../_generated/dataModel";
+import { closeOpenCalls } from "./chat_questions";
 import { lastRunOf, startRun } from "./chat_runs";
 import type {
 	AuthedMutationCtx,
@@ -155,13 +156,15 @@ export async function sendMessage(
 ) {
 	requireChatModel(workspace, model);
 	const chat = openChatId && (await requireChat(ctx, workspace, openChatId));
-	if (chat) {
-		const run = await lastRunOf(ctx, chat);
-		if (run && run.finishedAt === undefined) fail("chat_answer_running");
-	}
+	const lastRun = chat && (await lastRunOf(ctx, chat));
+	if (lastRun && lastRun.finishedAt === undefined) fail("chat_answer_running");
+	if (chat && text) await closeOpenCalls(ctx, chat);
 	const last = chat && (await lastMessageOf(ctx, chat._id));
+	// It was to go on after a reply, and wrote nothing.
+	const continues =
+		!text && last?.runId !== lastRun?._id ? lastRun?.continues : undefined;
 	// Without a text, there has to be a question that has no answer yet.
-	if (!text && (!last || last.runId)) fail("chat_not_found");
+	if (!text && !continues && (!last || last.runId)) fail("chat_not_found");
 
 	const chatId =
 		chat?._id ??
@@ -183,7 +186,7 @@ export async function sendMessage(
 			}),
 		});
 	}
-	return { chatId, runId: await startRun(ctx, chatId, model) };
+	return { chatId, runId: await startRun(ctx, chatId, model, continues) };
 }
 
 const READ_AT_ONCE = 200;
