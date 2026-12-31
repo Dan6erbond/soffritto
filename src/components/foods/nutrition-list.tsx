@@ -1,4 +1,6 @@
+import { ValueList } from "#/components/value-list";
 import type { Nutrition } from "#/lib/schemas/food";
+import { typedKeys } from "#/lib/typed-keys";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 
@@ -14,19 +16,12 @@ export function NutritionList({ nutrition }: { nutrition: Nutrition }) {
 	const format = new Intl.NumberFormat(getLocale(), {
 		maximumFractionDigits: 1,
 	});
-	const known = (Object.keys(labels) as (keyof Nutrition)[]).flatMap((key) => {
+	const values = typedKeys(labels).flatMap((key) => {
 		const value = nutrition[key];
-		return value === undefined ? [] : [{ key, value }];
+		return value === undefined
+			? []
+			: [{ label: labels[key](), value: format.format(value) }];
 	});
 
-	return (
-		<dl className="grid grid-cols-2 gap-2">
-			{known.map(({ key, value }) => (
-				<div key={key} className="rounded-lg bg-muted px-3 py-2">
-					<dt className="text-xs text-muted-foreground">{labels[key]()}</dt>
-					<dd className="text-base font-medium">{format.format(value)}</dd>
-				</div>
-			))}
-		</dl>
-	);
+	return <ValueList values={values} />;
 }

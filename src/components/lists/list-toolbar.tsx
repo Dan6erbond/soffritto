@@ -18,6 +18,8 @@ import {
 } from "#/components/ui/select";
 import { getColumnLabel } from "#/lib/column-label";
 import type { DataTableFeatures } from "#/lib/data-table-features";
+import { asFilterItems, getActiveFilters } from "#/lib/data-table-utils";
+import { listOrder } from "#/lib/lists/list-order";
 import { m } from "#/paraglide/messages";
 
 interface ListToolbarProps<TRow extends RowData> {
@@ -34,13 +36,23 @@ export function ListToolbar<TRow extends RowData>({
 				{table.options.enableGlobalFilter && <SearchBox table={table} />}
 				<DataTableFilterMenu table={table} align="start" />
 				<table.Subscribe
-					selector={(state) =>
-						state.globalFilter?.trim() ? "search" : state.sorting[0]
-					}
+					selector={({
+						globalFilter = "",
+						columnFilters,
+						joinOperator,
+						sorting,
+					}) => {
+						const order = listOrder({
+							search: globalFilter,
+							filters: getActiveFilters(asFilterItems(columnFilters)),
+							joinOperator,
+						});
+						return order === "chosen" ? sorting[0] : order;
+					}}
 				>
 					{(sort) =>
-						sort === "search" ? (
-							<BestMatch />
+						sort === "bestMatch" || sort === "archivedAt" ? (
+							<FixedOrder label={fixedOrders[sort]()} />
 						) : (
 							<SortControl table={table} sort={sort} />
 						)
@@ -75,11 +87,15 @@ function SearchBox<TRow extends RowData>({ table }: ListToolbarProps<TRow>) {
 	);
 }
 
-/** The only order that a search offers. */
-function BestMatch() {
-	const items = [{ value: "best", label: m.sort_best_match() }];
+const fixedOrders = {
+	bestMatch: m.sort_best_match,
+	archivedAt: m.sort_archived,
+};
+
+/** Shows the order where people can't choose one. Theirs comes back afterwards. */
+function FixedOrder({ label }: { label: string }) {
 	return (
-		<Select items={items} value="best" disabled>
+		<Select items={[{ value: "fixed", label }]} value="fixed" disabled>
 			<SelectTrigger aria-label={m.sort_label()}>
 				<SelectValue />
 			</SelectTrigger>

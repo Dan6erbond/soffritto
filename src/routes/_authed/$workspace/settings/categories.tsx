@@ -13,7 +13,7 @@ import {
 	orderFoodCategories,
 } from "#/lib/food-categories";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export const Route = createFileRoute("/_authed/$workspace/settings/categories")(
 	{
@@ -24,10 +24,16 @@ export const Route = createFileRoute("/_authed/$workspace/settings/categories")(
 
 function Categories() {
 	const workspace = useWorkspace();
-	const workspaceId = workspace._id;
-	const save = useSave(api.workspaces.updateCategoryOrder, { saved: m.saved });
-	// Shows the new order while it's being saved, or items would jump back first.
-	const { categoryOrder } = save.isPending ? save.variables : workspace;
+	const { _id: workspaceId, slug, categoryOrder } = workspace;
+	const save = useSave(api.workspaces.updateCategoryOrder, {
+		saved: m.saved,
+		optimistic: (queries, { categoryOrder }) =>
+			queries.setQuery(
+				api.workspaces.getBySlug,
+				{ slug },
+				{ ...workspace, categoryOrder: categoryOrder ?? undefined },
+			),
+	});
 
 	return (
 		<Page
@@ -52,7 +58,7 @@ function Categories() {
 			<p className="text-muted-foreground">{m.categories_help()}</p>
 			<SortableList
 				label={m.categories_title()}
-				items={orderFoodCategories(categoryOrder ?? undefined)}
+				items={orderFoodCategories(categoryOrder)}
 				getId={(category) => category}
 				getLabel={(category) => foodCategoryLabels[category]()}
 				onReorder={(order) =>

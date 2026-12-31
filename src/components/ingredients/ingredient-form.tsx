@@ -18,7 +18,7 @@ import type {
 	ShownIngredient,
 } from "#/lib/schemas/ingredient";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 type IngredientValues = z.input<typeof ingredientFormSchema>;
 type IngredientId = ShownIngredient["_id"];

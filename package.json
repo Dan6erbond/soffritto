@@ -3,13 +3,14 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#/*": "./src/*"
+    "#/*": "./src/*",
+    "#convex/*": "./convex/_generated/*"
   },
   "scripts": {
     "predev": "node scripts/setup-convex.mjs",
     "dev": "concurrently --kill-others --names convex,app \"npm:dev:convex\" \"npm:dev:app\"",
     "dev:convex": "convex dev",
-    "predev:app": "npm run i18n",
+    "predev:app": "npm run generate",
     "dev:app": "vite dev --port 3000",
     "build": "vite build",
     "preview": "vite preview",
@@ -19,10 +20,12 @@
     "check": "biome check",
     "duplicates": "jscpd",
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy cookie preferredLanguage baseLocale --silent",
-    "typecheck": "npm run i18n && tsc --noEmit && tsc --noEmit -p convex",
-    "pretest": "npm run i18n",
+    "generate": "npm run i18n && tsr generate",
+    "typecheck": "npm run generate && tsc --noEmit && tsc --noEmit -p convex",
+    "pretest": "npm run generate",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "auth:schema": "cd convex/betterAuth && npx auth@1.7 generate --yes --config ../../scripts/auth-schema.ts --output generatedSchema.ts && biome format --write generatedSchema.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -103,6 +106,7 @@
     "@tanstack/devtools-event-client": "0.5.2",
     "@tanstack/devtools-vite": "0.8.8",
     "@tanstack/intent": "0.5.7",
+    "@tanstack/router-cli": "^1.168.4",
     "@types/js-cookie": "^3.0.6",
     "@types/node": "^22.10.2",
     "@types/react": "^19.2.0",

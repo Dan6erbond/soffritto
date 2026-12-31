@@ -16,7 +16,7 @@ import { can } from "#/lib/permissions";
 import { createWorkspaceSchema } from "#/lib/schemas/workspace";
 import { roleIcons, roleLabels } from "#/lib/workspace";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export const Route = createFileRoute("/_authed/$workspace/settings/")({
 	loader: async ({ context: { queryClient, workspace } }) => {

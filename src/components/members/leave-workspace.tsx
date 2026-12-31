@@ -8,7 +8,7 @@ import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { isLastOwner } from "#/lib/members";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 /** Ends the signed-in person's own membership. The last owner reads why they can't. */
 export function LeaveWorkspace() {

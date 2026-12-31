@@ -17,7 +17,7 @@ import { inviteState } from "#/lib/invites";
 import { inviteLink, workspaceLink } from "#/lib/links";
 import type { ListedInvite } from "#/lib/schemas/invite";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 /** What an invite link opens, also for people without an account. */
 export const Route = createFileRoute("/invite/$token")({

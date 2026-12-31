@@ -21,7 +21,7 @@
 			"**/vitest.config.ts",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/paraglide",
-			"!**/convex/_generated",
+			"!**/_generated",
 			"!**/src/styles.css"
 		]
 	},
@@ -87,6 +87,7 @@
 										"group": [
 											"**/convex/**",
 											"!convex/**",
+											"#convex/**",
 											"#/components/**",
 											"#/hooks/**",
 											"#/routes/**"
@@ -101,7 +102,11 @@
 			}
 		},
 		{
-			"includes": ["**/convex/**", "!**/convex/lib/**"],
+			"includes": [
+				"**/convex/**",
+				"!**/convex/lib/**",
+				"!**/convex/betterAuth/functions.ts"
+			],
 			"linter": {
 				"rules": {
 					"style": {
@@ -139,6 +144,7 @@
 											"../*",
 											"!../_generated/**",
 											"!../schema",
+											"!../betterAuth/schema",
 											"#/**",
 											"!#/lib/**"
 										],
@@ -170,6 +176,7 @@
 											"../*",
 											"!../_generated/**",
 											"!../schema",
+											"!../betterAuth/schema",
 											"#/**",
 											"!#/lib/**"
 										],
@@ -193,6 +200,7 @@
 				"!**/convex/convex.config.ts",
 				"!**/convex/test.setup.ts",
 				"!**/convex/lib/auth*.ts",
+				"!**/convex/betterAuth/**",
 				"!**/src/lib/auth-*.ts",
 				"!**/src/routes/__root.tsx"
 			],

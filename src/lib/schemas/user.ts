@@ -8,6 +8,31 @@ export const publicUserSchema = z.object({
 });
 export type PublicUser = z.infer<typeof publicUserSchema>;
 
+/** The role on the whole instance. Roles in a workspace are separate. */
+export const instanceRoleSchema = z.enum(["admin", "user"]);
+export type InstanceRole = z.infer<typeof instanceRoleSchema>;
+
+/** What someone may see about themselves. */
+export const currentUserSchema = publicUserSchema.extend({
+	role: instanceRoleSchema,
+});
+export type CurrentUser = z.infer<typeof currentUserSchema>;
+
+/** Someone as the admins see them. */
+export const listedUserSchema = currentUserSchema.omit({ id: true }).extend({
+	_id: z.string(),
+	email: z.string(),
+	joinedAt: z.number(),
+	isSuspended: z.boolean(),
+	/** Why, in the words of an admin. */
+	suspendedReason: z.string().optional(),
+});
+export type ListedUser = z.infer<typeof listedUserSchema>;
+
+export const suspendSchema = z.object({
+	reason: z.string().trim().max(200, validationKey("reason_length")),
+});
+
 export const signUpSchema = z.object({
 	username: z
 		.string()

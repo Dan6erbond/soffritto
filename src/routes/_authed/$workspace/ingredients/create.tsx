@@ -11,7 +11,7 @@ import { useWorkspace } from "#/hooks/use-workspace";
 import { behindDrawer, ingredientLink, ingredientsLink } from "#/lib/links";
 import { ingredientFormSchema } from "#/lib/schemas/ingredient";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export const Route = createFileRoute("/_authed/$workspace/ingredients/create")({
 	loader: () => ({ crumb: m.ingredient_add() }),

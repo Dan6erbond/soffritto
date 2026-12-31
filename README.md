@@ -19,6 +19,8 @@ You need no Convex account: the first run downloads Convex and sets it up on you
 2. starts the app on http://localhost:3000, or the next free port
 3. sets the app's address as `SITE_URL` in Convex, and creates a `BETTER_AUTH_SECRET` there if it has none
 
+The first person who opens a new instance creates the first account, which becomes its admin. Everyone after that signs up as usual.
+
 To use another Convex, choose it before the first `npm run dev`, or clear the Convex values in `.env.local` first:
 
 - With a Convex account, run `npx convex dev --configure`, and stop it once it says that the functions are ready.
@@ -31,6 +33,8 @@ To use another Convex, choose it before the first `npm run dev`, or clear the Co
 | `npm run dev` | Starts Convex and the app, and reloads on changes. Sets up a local Convex if none is chosen yet. |
 | `npm run build` | Builds the app. `VITE_CONVEX_URL` and `VITE_CONVEX_SITE_URL` must be set, in `.env.local` or the environment. |
 | `npm run deploy` | Builds the app and deploys the Convex functions. See [Deploying](#deploying). |
+| `npm run auth:schema` | Writes the tables that sign-in needs to `convex/betterAuth/generatedSchema.ts`, after a change to the options of Better Auth |
+| `npm run generate` | Writes the texts and the list of routes, `src/paraglide` and `src/routeTree.gen.ts`, which Git ignores. The other commands run it when they need it. |
 | `npm run check` | Checks formatting, lint rules and import order. Add `-- --write` to fix what it can. |
 | `npm run duplicates` | Lists copied code, and fails if there is more than 3% |
 | `npm run typecheck` | Checks the types of the app and the Convex functions |

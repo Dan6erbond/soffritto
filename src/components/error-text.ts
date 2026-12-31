@@ -4,6 +4,10 @@ import { m } from "#/paraglide/messages";
 export const errorTexts: Record<ErrorCode, () => string> = {
 	not_signed_in: m.error_not_signed_in,
 	not_allowed: m.error_not_allowed,
+	not_admin: m.error_not_admin,
+	user_not_found: m.error_user_not_found,
+	last_admin: m.error_last_admin,
+	suspend_self: m.error_suspend_self,
 	workspace_not_found: m.error_workspace_not_found,
 	member_not_found: m.error_member_not_found,
 	last_owner: m.error_last_owner,

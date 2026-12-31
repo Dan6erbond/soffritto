@@ -14,7 +14,7 @@ import {
 } from "#/lib/schemas/workspace";
 import { roleLabels } from "#/lib/workspace";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 type RoleSelectProps = { member: ListedMember; disabled: boolean };
 

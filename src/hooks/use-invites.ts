@@ -2,7 +2,7 @@ import { convexQuery } from "@convex-dev/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { inviteState } from "#/lib/invites";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
-import { api } from "../../convex/_generated/api";
+import { api } from "#convex/api";
 import { useWorkspace } from "./use-workspace";
 
 export const invitePreviewQuery = (token: string) =>

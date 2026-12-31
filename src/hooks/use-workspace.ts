@@ -1,7 +1,7 @@
 import { convexQuery } from "@convex-dev/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { notFound, useParams } from "@tanstack/react-router";
-import { api } from "../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export const workspacesQuery = convexQuery(api.workspaces.list, {});
 

@@ -27,7 +27,7 @@ import type { FoodCategory } from "#/lib/schemas/food";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
-import { api } from "../../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 const textsOf = (
 	categories: FoodCategory[],

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { customCtx, NoOp } from "convex-helpers/server/customFunctions";
 import { zCustomMutation, zCustomQuery } from "convex-helpers/server/zod4";
-import type { Permission } from "#/lib/permissions";
+import { isAdmin, type Permission } from "#/lib/permissions";
 import {
 	type MutationCtx,
 	mutation,
@@ -9,7 +9,7 @@ import {
 	query,
 	internalMutation as rawInternalMutation,
 } from "../_generated/server";
-import { withAudit } from "./audit";
+import { archiver, withAudit } from "./audit";
 import type { AuthedMutationCtx, AuthedQueryCtx } from "./context";
 import { fail } from "./errors";
 import { triggers } from "./search";
@@ -24,7 +24,13 @@ async function authedQueryCtx(ctx: QueryCtx): Promise<AuthedQueryCtx> {
 async function authedMutationCtx(ctx: MutationCtx): Promise<AuthedMutationCtx> {
 	const { user } = await authedQueryCtx(ctx);
 	// The audit fields first, so that what a trigger writes doesn't count as a change.
-	return { ...ctx, user, db: withAudit(triggers.wrapDB(ctx).db, user.id) };
+	const { db } = triggers.wrapDB(ctx);
+	return {
+		...ctx,
+		...archiver(db, user.id),
+		user,
+		db: withAudit(db, user.id),
+	};
 }
 
 /**
@@ -38,11 +44,31 @@ export const authedQuery = zCustomQuery(query, customCtx(authedQueryCtx));
 
 /**
  * A mutation that refuses to run without a signed-in user, who is in `ctx.user`.
- * Its `ctx.db` fills in the audit fields.
+ * Its `ctx.db` fills in the audit fields, and so do `ctx.archive` and `ctx.restore`.
  */
 export const authedMutation = zCustomMutation(
 	mutation,
 	customCtx(authedMutationCtx),
+);
+
+function requireAdmin<Ctx extends AuthedQueryCtx | AuthedMutationCtx>(
+	ctx: Ctx,
+) {
+	return isAdmin(ctx.user) ? ctx : fail("not_admin");
+}
+
+/** An `authedQuery` for the admins of the instance. */
+export const adminQuery = zCustomQuery(
+	query,
+	customCtx(async (ctx: QueryCtx) => requireAdmin(await authedQueryCtx(ctx))),
+);
+
+/** An `authedMutation` for the admins of the instance. */
+export const adminMutation = zCustomMutation(
+	mutation,
+	customCtx(async (ctx: MutationCtx) =>
+		requireAdmin(await authedMutationCtx(ctx)),
+	),
 );
 
 /**

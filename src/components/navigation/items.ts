@@ -1,13 +1,24 @@
 import type { LinkProps } from "@tanstack/react-router";
-import { Carrot, House, type LucideIcon } from "lucide-react";
-import { ingredientsLink, workspaceLink } from "#/lib/links";
+import {
+	Carrot,
+	House,
+	type LucideIcon,
+	ShieldCheck,
+	Users,
+} from "lucide-react";
+import {
+	adminLink,
+	ingredientsLink,
+	usersLink,
+	workspaceLink,
+} from "#/lib/links";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
 import { m } from "#/paraglide/messages";
 
-type NavigationItem = {
+export type NavigationItem = {
 	label: () => string;
 	icon: LucideIcon;
-	link: (workspace: MemberWorkspace) => LinkProps;
+	link: LinkProps;
 	/** Also in the bottom bar on phones, which has room for four. */
 	inBottomBar: boolean;
 	/** Not shown as open on the pages below it. */
@@ -15,18 +26,32 @@ type NavigationItem = {
 };
 
 /** The places of a workspace. A new feature adds itself here, and only here. */
-export const navigationItems: NavigationItem[] = [
+export const workspaceItems = (
+	workspace: MemberWorkspace,
+): NavigationItem[] => [
 	{
 		label: m.nav_start,
 		icon: House,
-		link: workspaceLink,
+		link: workspaceLink(workspace),
 		inBottomBar: true,
 		exact: true,
 	},
 	{
 		label: m.ingredients_title,
 		icon: Carrot,
-		link: ingredientsLink,
+		link: ingredientsLink(workspace),
 		inBottomBar: true,
 	},
+];
+
+/** The pages for admins of the instance. */
+export const adminItems: NavigationItem[] = [
+	{
+		label: m.admin_overview,
+		icon: ShieldCheck,
+		link: adminLink,
+		inBottomBar: true,
+		exact: true,
+	},
+	{ label: m.users_title, icon: Users, link: usersLink, inBottomBar: true },
 ];

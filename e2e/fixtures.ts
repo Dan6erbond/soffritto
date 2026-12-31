@@ -20,6 +20,21 @@ export function newAccount() {
 	};
 }
 
+/** The first account, which e2e/instance.setup.ts creates. */
+export const admin = {
+	username: "admin",
+	email: "admin@example.com",
+	password: "correct-horse-battery",
+};
+
+/** Fills in the form for a new account and sends it. */
+export async function fillAccount(page: Page, account: typeof admin) {
+	await page.getByLabel("Username").fill(account.username);
+	await page.getByLabel("Email").fill(account.email);
+	await page.getByLabel("Password").fill(account.password);
+	await page.getByRole("button", { name: "Create account" }).click();
+}
+
 /** Clicks until `target` is open, because a click before React runs does nothing. */
 export async function clickToOpen(button: Locator, target: Locator) {
 	await expect(async () => {
@@ -63,15 +78,17 @@ type Fixtures = {
 	user: ReturnType<typeof newAccount>;
 	/** A new workspace of `user`, open on `page`. */
 	workspace: { name: string; path: string };
+	/** The browser of the admin, already signed in. */
+	adminPage: Page;
 	/** The browser of another new user, already signed in. */
 	other: ReturnType<typeof newAccount> & { page: Page };
 };
 
-async function signUp(context: BrowserContext, baseURL = "") {
+export async function signUp(context: BrowserContext, baseURL = "") {
 	const account = newAccount();
 	// The context shares its cookies with its pages, so this signs them in.
 	const response = await context.request.post("/api/auth/sign-up/email", {
-		headers: { Origin: baseURL },
+		headers: { Origin: baseURL ?? "" },
 		data: { ...account, name: account.username },
 	});
 	expect(response.ok(), await response.text()).toBe(true);
@@ -87,6 +104,16 @@ export const test = base.extend<Fixtures>({
 		const name = `Kitchen ${user.username.replace("_", " ")}`;
 		await createWorkspace(page, name);
 		await use({ name, path: new URL(page.url()).pathname });
+	},
+	adminPage: async ({ browser, contextOptions, baseURL }, use) => {
+		const context = await browser.newContext({ ...contextOptions, baseURL });
+		const response = await context.request.post("/api/auth/sign-in/username", {
+			headers: { Origin: baseURL ?? "" },
+			data: { username: admin.username, password: admin.password },
+		});
+		expect(response.ok(), await response.text()).toBe(true);
+		await use(await context.newPage());
+		await context.close();
 	},
 	other: async ({ browser, contextOptions, baseURL }, use) => {
 		const context = await browser.newContext({ ...contextOptions, baseURL });

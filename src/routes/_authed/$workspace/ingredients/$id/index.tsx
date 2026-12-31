@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
+import { ActionButtons } from "#/components/action-buttons";
 import { IngredientView } from "#/components/ingredients/ingredient-view";
 import { useIngredientActions } from "#/components/ingredients/use-ingredient-actions";
-import { Button, buttonVariants } from "#/components/ui/button";
+import { buttonVariants } from "#/components/ui/button";
 import { useIngredient } from "#/hooks/use-ingredient";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { behindDrawer, editIngredientLink } from "#/lib/links";
@@ -15,7 +16,6 @@ export const Route = createFileRoute("/_authed/$workspace/ingredients/$id/")({
 function ShowIngredient() {
 	const workspace = useWorkspace();
 	const ingredient = useIngredient(Route.useParams().id);
-	const actions = useIngredientActions(ingredient);
 
 	return (
 		<>
@@ -29,17 +29,7 @@ function ShowIngredient() {
 					<Pencil />
 					{m.edit()}
 				</Link>
-				{actions.map(({ label, icon: Icon, isPending, run }) => (
-					<Button
-						key={label}
-						variant="outline"
-						disabled={isPending}
-						onClick={run}
-					>
-						<Icon />
-						{label}
-					</Button>
-				))}
+				<ActionButtons actions={useIngredientActions(ingredient)} />
 			</div>
 		</>
 	);

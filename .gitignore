@@ -15,4 +15,5 @@ __unconfig*
 e2e/.output
 todos.json
 project.inlang/cache/paraglide-js
+src/routeTree.gen.ts
 .vercel
