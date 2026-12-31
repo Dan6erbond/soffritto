@@ -269,5 +269,6 @@
 	"ingredient_restored": "Zutat wiederhergestellt",
 	"ingredient_notes": "Notizen",
 	"ingredient_exists": "Das gibt es schon:",
-	"ingredient_without_nutrition": "Ohne Nährwerte"
+	"ingredient_without_nutrition": "Ohne Nährwerte",
+	"sort_archived": "Zuletzt archiviert"
 }

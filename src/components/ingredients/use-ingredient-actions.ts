@@ -1,22 +1,16 @@
-import { Archive, ArchiveRestore, type LucideIcon } from "lucide-react";
+import { Archive, ArchiveRestore } from "lucide-react";
+import type { RecordAction } from "#/components/action-buttons";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import type { ShownIngredient } from "#/lib/schemas/ingredient";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
-
-type IngredientAction = {
-	label: string;
-	icon: LucideIcon;
-	isPending: boolean;
-	run: () => void;
-};
+import { api } from "#convex/api";
 
 /** What people can do with an ingredient, besides editing it. Every member may. */
 export function useIngredientActions({
 	_id: ingredientId,
 	archivedAt,
-}: Pick<ShownIngredient, "_id" | "archivedAt">): IngredientAction[] {
+}: Pick<ShownIngredient, "_id" | "archivedAt">): RecordAction[] {
 	const { _id: workspaceId } = useWorkspace();
 	const archive = useSave(api.ingredients.archive, {
 		saved: m.ingredient_archived,

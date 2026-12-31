@@ -269,5 +269,6 @@
 	"ingredient_restored": "Ingredient restored",
 	"ingredient_notes": "Notes",
 	"ingredient_exists": "You already have this:",
-	"ingredient_without_nutrition": "Without nutrition"
+	"ingredient_without_nutrition": "Without nutrition",
+	"sort_archived": "Recently archived"
 }

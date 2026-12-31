@@ -49,13 +49,13 @@ function setup() {
 				await ctx.db.insert("dishes", { owner: "ours", name, minutes });
 			}
 		});
-	const search = (address: string) => {
+	const search = (address: string, cursor: string | null = null) => {
 		const args = listArgsOf(config).parse({
 			...toListQuery(config, config.parse(address)),
-			paginationOpts: { numItems: 25, cursor: null },
+			paginationOpts: { numItems: 25, cursor },
 		});
 		return t.run(async (ctx) => {
-			const { page, isDone } = await paginateList(config, args, {
+			const { page, continueCursor } = await paginateList(config, args, {
 				sources: {
 					name: () => expect.fail("A search doesn't read in this order."),
 					minutes: () => expect.fail("A search doesn't read in this order."),
@@ -68,7 +68,7 @@ function setup() {
 						),
 				toRow: ({ name, minutes }) => ({ name, minutes }),
 			});
-			return { names: page.map((dish) => dish.name).sort(), isDone };
+			return { names: page.map((dish) => dish.name).sort(), continueCursor };
 		});
 	};
 	return { t, write, add, search };
@@ -102,12 +102,26 @@ test("combines with the filters", async () => {
 	]);
 });
 
-test("returns the 50 best matches as the only page", async () => {
+test("returns the matches in pages, without gaps or repeats", async () => {
 	const { add, search } = setup();
-	await add(...Array.from({ length: 60 }, (_, index) => `Soup ${index}`));
-	const { names, isDone } = await search("?search=soup");
-	expect(names).toHaveLength(50);
-	expect(isDone).toBe(true);
+	const soups = Array.from({ length: 60 }, (_, index) => `Soup ${index}`);
+	await add(...soups);
+	const found: string[] = [];
+	let cursor: string | null = null;
+	for (const size of [25, 25, 10]) {
+		const page = await search("?search=soup", cursor);
+		expect(page.names).toHaveLength(size);
+		found.push(...page.names);
+		cursor = page.continueCursor;
+	}
+	expect(found.sort()).toEqual(soups.sort());
+});
+
+test("reads on when the filters leave most matches out", async () => {
+	const { add, search } = setup();
+	await add(...Array.from({ length: 100 }, (_, index) => `Soup ${index}`));
+	const { names } = await search("?search=soup&minutes=gte.99");
+	expect(names).toEqual(["Soup 99"]);
 });
 
 test("a rebuild fills the records that were written without the trigger", async () => {

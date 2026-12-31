@@ -143,7 +143,7 @@ test("finds and filters", async () => {
 });
 
 test("an archived ingredient shows only when someone asks for it", async () => {
-	const { member, workspaceId, add, names } = await setup();
+	const { t, owner, member, workspaceId, add, names } = await setup();
 	const ingredientId = await add(leek);
 	await add({ name: { en: "Milk" }, category: "dairy" });
 	await member.mutation(archive, { workspaceId, ingredientId });
@@ -151,11 +151,23 @@ test("an archived ingredient shows only when someone asks for it", async () => {
 	expect(await names("?search=leek")).toEqual([]);
 	expect(await names("?archived=eq.true")).toEqual(["Leek"]);
 	expect(await names("?search=leek&archived=eq.true")).toEqual(["Leek"]);
+	expect(await names("?search=milk&archived=eq.true")).toEqual([]);
+	expect(await names("?archived=eq.false")).toEqual(["Milk"]);
+	expect(
+		await names("?archived=eq.true&category=in.dairy&joinOperator=or"),
+	).toEqual(["Milk", "Leek"]);
 	const opened = await member.query(get, { workspaceId, id: ingredientId });
 	expect(opened?.archivedAt).toBeTypeOf("number");
 
-	await member.mutation(restore, { workspaceId, ingredientId });
+	const stored = () => t.run((ctx) => ctx.db.get(ingredientId));
+	const { id } = await member.query(api.users.me);
+	expect(await stored()).toMatchObject({ archivedBy: id, updatedBy: id });
+
+	await owner.mutation(restore, { workspaceId, ingredientId });
 	expect(await names()).toEqual(["Leek", "Milk"]);
+	expect(await stored()).not.toHaveProperty("archivedBy");
+	expect(await stored()).not.toHaveProperty("archivedAt");
+	expect((await stored())?.updatedBy).not.toBe(id);
 });
 
 test("tells when a name is taken, in any language", async () => {

@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { archivableSchema } from "./common/archivable";
 import { idField } from "./common/id";
 import { languageSchema, localized, localizedInput } from "./common/localized";
+import { namedSchema } from "./common/named";
 import { searchableSchema } from "./common/searchable";
 import { updateSchemaOf } from "./common/update";
-import { foodFieldsSchema, foodFormSchema, foodSortNameSchema } from "./food";
+import { foodFieldsSchema, foodFormSchema } from "./food";
 import { richTextCodec, richTextSchema } from "./rich-text";
 
 /** What people enter about an ingredient. */
@@ -14,12 +16,10 @@ export const updateIngredientSchema = updateSchemaOf(createIngredientSchema);
 
 export const ingredientSchema = searchableSchema
 	.extend(createIngredientSchema.shape)
+	.extend(namedSchema.shape)
+	.extend(archivableSchema.shape)
 	.extend({
 		workspaceId: idField("workspaces"),
-		/** Archived ones are hidden, but what points to them keeps working. */
-		archivedAt: z.number().optional(),
-		/** Filled by a trigger, right after the record is saved. See `convex/lib/search.ts`. */
-		sortName: foodSortNameSchema.optional(),
 	});
 
 /** An ingredient on its own page. */
