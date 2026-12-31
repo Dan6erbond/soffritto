@@ -5,6 +5,7 @@ import { type PropsWithChildren, type ReactNode, useState } from "react";
 import { IconTooltip } from "#/components/icon-tooltip";
 import { Button } from "#/components/ui/button";
 import { FieldError, FieldSet } from "#/components/ui/field";
+import { languageName } from "#/lib/language-name";
 import {
 	type Language,
 	type Localized,
@@ -27,8 +28,6 @@ export function LocalizedField({ label, children }: LocalizedFieldProps) {
 	const error = useFieldError();
 	const values = field.state.value ?? {};
 	const own = getLocale();
-	const names = new Intl.DisplayNames([own], { type: "language" });
-	const nameOf = (language: Language) => names.of(language) ?? language;
 
 	const isWritten = (language: Language) => values[language] !== undefined;
 	const [opened, setOpened] = useState<Language[]>(() =>
@@ -55,7 +54,10 @@ export function LocalizedField({ label, children }: LocalizedFieldProps) {
 			{shown.map((language) => {
 				const inputLabel = isOnlyOwn
 					? label
-					: m.field_in_language({ field: label, language: nameOf(language) });
+					: m.field_in_language({
+							field: label,
+							language: languageName(language),
+						});
 				return (
 					<div key={language} className="flex items-end gap-2">
 						<div className="min-w-0 flex-1" lang={language}>
@@ -68,7 +70,7 @@ export function LocalizedField({ label, children }: LocalizedFieldProps) {
 						</div>
 						{shown.length > 1 && (
 							<IconTooltip
-								label={m.language_remove({ language: nameOf(language) })}
+								label={m.language_remove({ language: languageName(language) })}
 							>
 								<Button
 									variant="ghost"
@@ -92,7 +94,7 @@ export function LocalizedField({ label, children }: LocalizedFieldProps) {
 					onClick={() => setOpened([...opened, language])}
 				>
 					<Languages />
-					{m.language_add({ language: nameOf(language) })}
+					{m.language_add({ language: languageName(language) })}
 				</Button>
 			))}
 		</FieldSet>

@@ -1,8 +1,7 @@
+import { ActionButtons } from "#/components/action-buttons";
 import { MappedBadge } from "#/components/choices/mapped-badge";
-import { ConfirmDialog } from "#/components/confirm-dialog";
 import { errorTexts } from "#/components/error-text";
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
 import {
 	Item,
 	ItemActions,
@@ -71,21 +70,7 @@ function MemberItem({ member, isLastOwner }: MemberItemProps) {
 				) : (
 					<MappedBadge labels={roleLabels} icons={roleIcons} value={role} />
 				)}
-				{actions.map(({ label, icon: Icon, title, description, run }) => (
-					<ConfirmDialog
-						key={label}
-						trigger={
-							<Button variant="ghost">
-								<Icon />
-								{label}
-							</Button>
-						}
-						title={title}
-						description={description}
-						confirm={label}
-						onConfirm={run}
-					/>
-				))}
+				<ActionButtons actions={actions} variant="ghost" />
 			</ItemActions>
 			{isMe && isLastOwner && (
 				<ItemFooter className="text-muted-foreground">

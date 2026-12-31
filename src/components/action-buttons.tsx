@@ -13,20 +13,26 @@ export type RecordAction = {
 	confirm?: { title: string; description: string };
 };
 
+type ActionButtonsProps = {
+	actions: RecordAction[];
+	/** For all of them, such as when this record can't be changed. */
+	disabled?: boolean;
+} & Pick<ComponentProps<typeof Button>, "variant" | "size">;
+
 /** A button for each action. */
 export function ActionButtons({
 	actions,
+	disabled,
 	variant = "outline",
-}: {
-	actions: RecordAction[];
-	variant?: ComponentProps<typeof Button>["variant"];
-}) {
+	size,
+}: ActionButtonsProps) {
 	return actions.map(({ label, icon: Icon, run, isPending, confirm }) => {
 		const button = (
 			<Button
 				key={label}
 				variant={variant}
-				disabled={isPending}
+				size={size}
+				disabled={disabled || isPending}
 				onClick={confirm ? undefined : run}
 			>
 				<Icon />
