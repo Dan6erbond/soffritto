@@ -2,7 +2,9 @@ import type { Page } from "@playwright/test";
 import { expect } from "./fixtures";
 
 export const lines = (page: Page) =>
-	page.getByRole("list", { name: "Ingredients", exact: true }).getByRole("listitem");
+	page
+		.getByRole("list", { name: "Ingredients", exact: true })
+		.getByRole("listitem");
 export const steps = (page: Page) =>
 	page.getByRole("textbox", { name: "What to do" });
 export const unsaved = (page: Page) =>
