@@ -25,6 +25,7 @@ test("takes a recipe as an ingredient, and never itself", async ({
 	await page.getByRole("option", { name: "Hollandaise" }).click();
 	await expect(item).toHaveValue("Hollandaise");
 	await page.getByRole("button", { name: "Done" }).click();
+	await expect(lines(page).nth(1)).toContainText("1 Portion Hollandaise");
 	await page.getByRole("button", { name: "Save" }).click();
 	const eggs = await waitForRecipe(page, "Eggs Benedict");
 

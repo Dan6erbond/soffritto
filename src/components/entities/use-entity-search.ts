@@ -1,6 +1,7 @@
 import { convexQuery } from "@convex-dev/react-query";
-import { keepPreviousData, useQueries } from "@tanstack/react-query";
-import { sortBy } from "es-toolkit";
+import { useQueries } from "@tanstack/react-query";
+import { isEqual, sortBy } from "es-toolkit";
+import { useState } from "react";
 import { useDebounceValue } from "usehooks-ts";
 import { useLocalized } from "#/hooks/use-localized";
 import { useWorkspace } from "#/hooks/use-workspace";
@@ -32,19 +33,17 @@ export function useEntitySearch(kinds: EntityKind[], typed: string) {
 	const text = typed.trim();
 	const [searched] = useDebounceValue(text, 150);
 	const results = useQueries({
-		queries: kinds.map((kind) => ({
-			...entitySearchQuery(kind, workspace, searched),
-			placeholderData: keepPreviousData,
-		})),
+		queries: kinds.map((kind) => entitySearchQuery(kind, workspace, searched)),
 	});
-	const data = results.flatMap(({ data = [] }, index) =>
+	const isPending = results.some((result) => result.isPending);
+	const current = results.flatMap(({ data = [] }, index) =>
 		data.map((entity) => ({ ...entity, kind: kinds[index] })),
 	);
-	const isSearching =
-		searched !== text ||
-		results.some(
-			({ isPending, isPlaceholderData }) => isPending || isPlaceholderData,
-		);
+	// `useQueries` can't keep previous data. Without it, the list would lose its highlight.
+	const [last, setLast] = useState(current);
+	if (!isPending && !isEqual(last, current)) setLast(current);
+	const data = isPending ? last : current;
+	const isSearching = isPending || searched !== text;
 
 	const nameOf = (entity: (typeof data)[number]) =>
 		foldText(localize(entity.name)?.value ?? "");

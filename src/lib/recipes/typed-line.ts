@@ -1,9 +1,5 @@
 import { upperFirst } from "es-toolkit";
-import {
-	measureChoice,
-	NEW_MEASURE,
-	pickedMeasure,
-} from "#/lib/schemas/common/amount";
+import { NEW_MEASURE, pickedMeasure } from "#/lib/schemas/common/amount";
 import type { Language, Localized } from "#/lib/schemas/common/localized";
 import { numberInput } from "#/lib/schemas/common/number";
 import type { EntityKind } from "#/lib/schemas/entity";
@@ -13,8 +9,8 @@ import type {
 	PreviewedIngredient,
 } from "#/lib/schemas/ingredient";
 import type { LineInput } from "#/lib/schemas/recipe-form";
-import { PORTION, portionOf } from "./as-food";
-import { countInWord } from "./measures";
+import { portionOf } from "./as-food";
+import { countInWord, unitOfOne } from "./measures";
 import type { ReadLine } from "./read-line";
 
 /** An ingredient or a recipe with the name that someone typed. */
@@ -22,16 +18,6 @@ export interface MatchedItem
 	extends Pick<MatchedIngredient, "name" | "measures"> {
 	kind: EntityKind;
 	_id: string;
-}
-
-/** What "1" means without a unit: a piece, or a portion of a recipe that makes no pieces. */
-function unitOfOne(measures: Measure[] | undefined) {
-	const portion = portionOf(measures);
-	const makesPieces =
-		portion?.amount && "unit" in portion.amount
-			? portion.amount.unit === "piece"
-			: !portion;
-	return makesPieces ? "piece" : measureChoice(PORTION);
 }
 
 /** The items that a read line can mean: under its name, and under that of its `split`. */
