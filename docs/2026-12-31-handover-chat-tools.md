@@ -20,13 +20,21 @@ Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
 
 **How**: Follow "Try it" in the pull request. `AI_KEY=… AI_MODEL=anthropic/claude-sonnet-5.6 npm run test:model` also asks a real model six questions through OpenRouter, including one with an instruction hidden in an ingredient. It costs a little and has never run.
 
+### 🟡 Move the scripted answers to aimock
+
+**Status**: open
+
+**Why**: The user decided that aimock (`@copilotkit/aimock`), a ready-made mock for AI providers, replaces `e2e/setup/ai-server.ts`. That happens on the lowest branch, in [Connect AI providers to a workspace](https://github.com/Dan6erbond/soffritto/pull/91).
+
+**How**: When that branch is merged up to here, move this branch's three answers: archiving (`archive_ingredients`), the question with choices (`ask_user`) and the suggestion (`suggest_reply`).
+
 ### 🟡 Test the list of sources in the browser
 
 **Status**: open
 
 **Why**: The function tests cover what each provider reports, but no browser test shows the list. The stand-in for AI providers, `e2e/setup/ai-server.ts`, speaks the general OpenAI-compatible format, which has no web search.
 
-**How**: Let the stand-in answer as OpenRouter too, with `url_citation` annotations, and check **Sources** below the answer.
+**How**: Wait for aimock, then see whether it can answer as a provider with web search, such as OpenRouter with its `url_citation` annotations. Check **Sources** below the answer.
 
 ### 🟡 Look at the cards and the faded suggestion
 
