@@ -24,17 +24,24 @@ Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
 
 **Status**: open
 
-**Why**: The user decided that aimock (`@copilotkit/aimock`), a ready-made mock for AI providers, replaces `e2e/setup/ai-server.ts`. That happens on the lowest branch, in [Connect AI providers to a workspace](https://github.com/Dan6erbond/soffritto/pull/91).
+**Why**: The user decided that aimock (`@copilotkit/aimock`), a ready-made mock for AI providers, replaces `e2e/setup/ai-server.ts`. It's in commit 36b7980 of [Connect AI providers to a workspace](https://github.com/Dan6erbond/soffritto/pull/91), the lowest branch. It isn't merged here, because there was no time left to test it.
 
-**How**: When that branch is merged up to here, move this branch's three answers: archiving (`archive_ingredients`), the question with choices (`ask_user`) and the suggestion (`suggest_reply`).
+**How**:
+
+1. Wait until the chat feedback session has merged it into `claude/ai-chat-79` and moved the shared answers. Then merge that branch into this one and run `npm install`.
+2. Move this branch's answers, and put them before the catch-all, because the first match wins:
+   - `Which leek`: `ai.on({ userMessage: "Which leek", hasToolResult: false }, { toolCalls: [{ name: "ask_user", arguments: { … } }] })`. Without `hasToolResult: false`, the same call repeats forever.
+   - `Suggest something`: a response with `content` and `toolCalls` together.
+   - `Archive <id>`: the id comes from the question, so the response is a function, `(request) => ({ toolCalls: [ … ] })`. Nobody has tried a function as a response yet.
+3. Run the chat's tests through the shared queue, then push once: `bash "$(git rev-parse --git-common-dir)/e2e-queue.sh" npm run test:e2e -- e2e/chat.spec.ts`
 
 ### 🟡 Test the list of sources in the browser
 
 **Status**: open
 
-**Why**: The function tests cover what each provider reports, but no browser test shows the list. The stand-in for AI providers, `e2e/setup/ai-server.ts`, speaks the general OpenAI-compatible format, which has no web search.
+**Why**: The function tests cover what each provider reports, but no browser test shows the list. The stand-in for AI providers has no web search.
 
-**How**: Wait for aimock, then see whether it can answer as a provider with web search, such as OpenRouter with its `url_citation` annotations. Check **Sources** below the answer.
+**How**: Once aimock is in, give a text response web citations (`FixtureUrlCitation` in its types), which nobody has tried yet. Then check **Sources** below the answer.
 
 ### 🟡 Look at the cards and the faded suggestion
 
