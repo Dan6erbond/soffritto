@@ -4,6 +4,7 @@ import { idField } from "./common/id";
 import { languageSchema } from "./common/localized";
 import { photoTypeSchema } from "./file";
 import { recipeFieldsSchema, recipeStepSchema, shortText } from "./recipe";
+import { tagNamesSchema } from "./tag";
 
 const { servings, source } = recipeFieldsSchema.shape;
 
@@ -66,6 +67,9 @@ export const recipeDraftSchema = z.object({
 			}),
 		)
 		.max(100),
+	tags: tagNamesSchema
+		.optional()
+		.describe("What kind of dish the source says it is, such as 'Vegetarian'."),
 	/** For the whole recipe, also if a step says some of it. */
 	minutes: z.object({
 		prep: recipeStepSchema.shape.minutes,

@@ -1,4 +1,5 @@
 import { useSelector } from "@tanstack/react-form";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
@@ -13,6 +14,7 @@ import { FieldError } from "#/components/ui/field";
 import { Spinner } from "#/components/ui/spinner";
 import { useFoodMatches, useItemMatches } from "#/hooks/use-item-matches";
 import { useReadRecipePage, useRecipeFrom } from "#/hooks/use-recipe-page";
+import { tagsQuery } from "#/hooks/use-tags";
 import { useWorkspace } from "#/hooks/use-workspace";
 import {
 	type ImportedRecipe,
@@ -20,11 +22,13 @@ import {
 	readDraftLines,
 	recipeFromDraft,
 } from "#/lib/recipes/from-draft";
+import { sortImportedTags } from "#/lib/recipes/import-tags";
 import { type RecipeDraft, recipeUrlInput } from "#/lib/schemas/recipe-draft";
 import { typedKeys } from "#/lib/typed-keys";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 import { recipeInput } from "./empty-recipe";
+import { ImportedTags } from "./imported-tags";
 import { ImportedUnits } from "./imported-units";
 
 const importSchema = z.object({ url: recipeUrlInput });
@@ -33,11 +37,13 @@ const importSchema = z.object({ url: recipeUrlInput });
 export const RecipeImport = withForm({
 	defaultValues: recipeInput,
 	render: function Render({ form }) {
-		const { measureRegion } = useWorkspace();
+		const workspace = useWorkspace();
+		const queryClient = useQueryClient();
 		const chosen = useFormLanguage();
 		const findItems = useItemMatches(undefined);
 		const findFoods = useFoodMatches();
 		const [imported, setImported] = useState<ImportedRecipe>();
+		const [suggestedTags, setSuggestedTags] = useState<string[]>([]);
 		const [toConfirm, setToConfirm] = useState<string>();
 
 		async function fill(draft: RecipeDraft) {
@@ -51,11 +57,19 @@ export const RecipeImport = withForm({
 				draft,
 				lines,
 				{ items, foods },
-				{ language, measureRegion },
+				{ language, measureRegion: workspace.measureRegion },
 			);
 			for (const field of typedKeys(recipe.values)) {
 				form.setFieldValue(field, recipe.values[field]);
 			}
+			const known = await queryClient.ensureQueryData(tagsQuery(workspace));
+			const tags = sortImportedTags(
+				draft.tags ?? [],
+				known.map(({ name }) => name),
+				workspace.importTags,
+			);
+			form.setFieldValue("tags", tags.applied);
+			setSuggestedTags(tags.suggested);
 			chosen?.setLanguage(language);
 			setImported(recipe);
 			// Where the page really is, to find the recipe again.
@@ -114,6 +128,7 @@ export const RecipeImport = withForm({
 						<EntityBadge kind="recipe" id={existing._id} />
 					</p>
 				)}
+				<ImportedTags form={form} suggested={suggestedTags} />
 				{imported?.versions && (
 					<ImportedUnits
 						// Starts over with the next recipe.

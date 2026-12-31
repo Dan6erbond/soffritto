@@ -17,6 +17,7 @@ test("the creator becomes the owner", async () => {
 			name: "Unsere Küche",
 			slug: "unsere-kueche",
 			measureRegion: "metric",
+			importTags: "existing",
 			role: "owner",
 			completedOnboardingAt: expect.any(Number),
 		},
@@ -81,6 +82,7 @@ test("owners can rename it, members can't, and the address stays", async () => {
 		name: "Casa Olga",
 		slug,
 		measureRegion: "metric",
+		importTags: "existing",
 		role: "member",
 		completedOnboardingAt: expect.any(Number),
 	});
@@ -159,4 +161,21 @@ test("every member sets the region of cups and spoons, outsiders can't", async (
 	const slug = await outsider.mutation(create, { name, measureRegion: "us" });
 	const created = await outsider.query(getBySlug, { slug });
 	expect(created?.measureRegion).toBe("us");
+});
+
+test("only owners choose which tags an import brings", async () => {
+	const t = setupConvex();
+	const { workspace, owner, member, outsider } = await seedWorkspace(t);
+	const { getBySlug, updateImportTags } = api.workspaces;
+	const change = { workspaceId: workspace._id, importTags: "all" as const };
+
+	await expect(member.mutation(updateImportTags, change)).rejects.toThrow(
+		"not_allowed",
+	);
+	for (const someone of [outsider, t]) {
+		await expect(someone.mutation(updateImportTags, change)).rejects.toThrow();
+	}
+	await owner.mutation(updateImportTags, change);
+	const changed = await member.query(getBySlug, { slug: workspace.slug });
+	expect(changed?.importTags).toBe("all");
 });
