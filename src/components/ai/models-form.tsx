@@ -56,6 +56,16 @@ export const ModelsForm = withForm({
 						const models = field.state.value;
 						return (
 							<>
+								{/* First, so that the list stays where it is while someone picks. */}
+								<ModelPicker
+									available={(available ?? []).filter(
+										({ id }) => !models.some((model) => model.id === id),
+									)}
+									onPick={(model) => {
+										if (models.some(({ id }) => id === model.id)) return;
+										field.pushValue(modelInput(type, model));
+									}}
+								/>
 								{models.map(({ id, kind }, index) => (
 									<fieldset
 										key={id}
@@ -120,15 +130,6 @@ export const ModelsForm = withForm({
 										</IconTooltip>
 									</fieldset>
 								))}
-								<ModelPicker
-									available={(available ?? []).filter(
-										({ id }) => !models.some((model) => model.id === id),
-									)}
-									onPick={(model) => {
-										if (models.some(({ id }) => id === model.id)) return;
-										field.pushValue(modelInput(type, model));
-									}}
-								/>
 							</>
 						);
 					}}
