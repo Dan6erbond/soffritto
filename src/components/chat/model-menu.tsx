@@ -1,10 +1,8 @@
-import { groupBy } from "es-toolkit";
 import { ChevronDown } from "lucide-react";
+import { ModelGroups } from "#/components/ai/model-groups";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
@@ -51,22 +49,17 @@ export function ModelMenu({
 						if (picked) onChange(picked);
 					}}
 				>
-					{Object.values(groupBy(models, ({ providerId }) => providerId)).map(
-						(group) => (
-							<DropdownMenuGroup key={group[0].providerId}>
-								<DropdownMenuLabel>{group[0].provider}</DropdownMenuLabel>
-								{group.map((model) => (
-									<DropdownMenuRadioItem
-										key={keyOf(model)}
-										value={keyOf(model)}
-										closeOnClick
-									>
-										<span className="wrap-anywhere">{model.model}</span>
-									</DropdownMenuRadioItem>
-								))}
-							</DropdownMenuGroup>
-						),
-					)}
+					<ModelGroups models={models}>
+						{(model) => (
+							<DropdownMenuRadioItem
+								key={keyOf(model)}
+								value={keyOf(model)}
+								closeOnClick
+							>
+								<span className="wrap-anywhere">{model.model}</span>
+							</DropdownMenuRadioItem>
+						)}
+					</ModelGroups>
 				</DropdownMenuRadioGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>

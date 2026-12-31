@@ -172,9 +172,8 @@ export const modelChoiceSchema = z.object({
 });
 export type ModelChoice = z.infer<typeof modelChoiceSchema>;
 
-/** A model as everyone in the workspace may see it. */
+/** A model for people to pick, with the name of its provider. */
 export const offeredModelSchema = modelChoiceSchema.extend({
-	/** The provider's name in this workspace. */
 	provider: z.string(),
 });
 export type OfferedModel = z.infer<typeof offeredModelSchema>;

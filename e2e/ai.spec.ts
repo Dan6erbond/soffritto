@@ -52,33 +52,35 @@ test("an owner connects a provider, picks its models and removes it", async ({
 	await expect(line).toContainText("Connected");
 
 	// Everything is off until it gets a model.
-	const chat = page.getByRole("combobox", { name: "Chat" });
-	const importer = page.getByRole("combobox", { name: "Recipe import" });
-	const option = (name: string) => page.getByRole("option", { name });
+	const chat = page.getByRole("button", { name: "Chat", exact: true });
+	const importer = page.getByRole("button", { name: "Recipe import" });
+	const several = (name: string) =>
+		page.getByRole("menuitemcheckbox", { name });
+	const one = (name: string) => page.getByRole("menuitemradio", { name });
 	await expect(chat).toContainText("Off");
 	await expect(importer).toContainText("Off");
 
 	// The chat takes several, the others take one.
-	await clickToOpen(chat, option("basil-large"));
-	await expect(option("whisper-1")).toBeHidden();
-	await option("basil-large").click();
-	await option("basil-small").click();
+	await clickToOpen(chat, several("basil-large"));
+	await expect(page.getByRole("menu")).toContainText("Herb server");
+	await expect(several("whisper-1")).toBeHidden();
+	await several("basil-large").click();
+	await several("basil-small").click();
 	await page.keyboard.press("Escape");
-	await expect(chat).toHaveText(/basil-large.*, basil-small/);
-	await clickToOpen(importer, option("basil-large"));
-	await option("basil-large").click();
-	await expect(importer).toHaveText(/basil-large/);
+	await expect(chat).toHaveText("basil-large, basil-small");
+	await clickToOpen(importer, one("basil-large"));
+	await one("basil-large").click();
+	await expect(importer).toHaveText("basil-large");
 
 	// A model that goes away is gone from its features, too.
 	await page.getByRole("link", { name: "Herb server" }).click();
 	await large.getByRole("button", { name: "Remove basil-large" }).click();
 	await drawer.getByRole("button", { name: "Save" }).click();
 	await expect(drawer).toBeHidden();
-	await expect(chat).toContainText("basil-small · Herb server");
-	await expect(chat).not.toContainText("basil-large");
+	await expect(chat).toHaveText("basil-small");
 	await expect(importer).toContainText("Off");
 	await page.reload();
-	await expect(chat).toContainText("basil-small · Herb server");
+	await expect(chat).toHaveText("basil-small");
 
 	await clickToOpen(page.getByRole("link", { name: "Herb server" }), drawer);
 	const question = page.getByRole("alertdialog");
