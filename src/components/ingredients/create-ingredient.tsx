@@ -1,9 +1,11 @@
+import { useState } from "react";
 import type { CreateEntityProps } from "#/components/entities/create-entity";
 import { parsedSubmit } from "#/components/form/submit";
 import { useAppForm } from "#/components/form/use-app-form";
 import { RouteDrawer } from "#/components/route-drawer";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
+import type { SuggestedFood } from "#/lib/schemas/food-data";
 import {
 	ingredientFormSchema,
 	type ShownIngredient,
@@ -24,19 +26,32 @@ export default function CreateIngredient({
 	}) {
 	const { _id: workspaceId } = useWorkspace();
 	const create = useSave(api.ingredients.create, { saved: m.ingredient_added });
+	const [food, setFood] = useState<SuggestedFood>();
 	const form = useAppForm({
 		defaultValues: name
 			? { ...emptyIngredient, name: { [getLocale()]: name } }
 			: emptyIngredient,
 		validators: { onChange: ingredientFormSchema },
 		onSubmit: parsedSubmit(ingredientFormSchema, async (values) => {
-			await onCreated(await create.mutateAsync({ workspaceId, ...values }));
+			const id = await create.mutateAsync({
+				workspaceId,
+				// The form doesn't show these two.
+				gramsPerMl: food?.gramsPerMl,
+				measures: food?.measures,
+				...values,
+				foodId: food?._id,
+			});
+			await onCreated(id);
 		}),
 	});
 
 	return (
 		<RouteDrawer title={m.ingredient_add()} leave={leave}>
-			<IngredientForm form={form} editing={undefined} />
+			<IngredientForm
+				form={form}
+				editing={undefined}
+				foodLink={{ food, onChange: setFood }}
+			/>
 		</RouteDrawer>
 	);
 }

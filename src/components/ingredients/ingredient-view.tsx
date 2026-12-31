@@ -1,5 +1,6 @@
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
+import { ExternalLink } from "#/components/external-link";
 import { FoodNutrition } from "#/components/foods/food-nutrition";
 import { FoodWeights } from "#/components/foods/food-weights";
 import { Photo } from "#/components/photo";
@@ -8,8 +9,10 @@ import { Section } from "#/components/section";
 import { useLocalized } from "#/hooks/use-localized";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
+import { foodSources } from "#/lib/food-sources";
 import { formatNumber } from "#/lib/format-number";
 import type { ShownIngredient } from "#/lib/schemas/ingredient";
+import { typedKeys } from "#/lib/typed-keys";
 import { m } from "#/paraglide/messages";
 import { ArchivedBadge } from "./archived-badge";
 
@@ -24,7 +27,7 @@ export function IngredientView({
 }) {
 	const localize = useLocalized();
 	const { measureRegion } = useWorkspace();
-	const { category, partOf, archivedAt } = ingredient;
+	const { category, partOf, archivedAt, foodIds } = ingredient;
 	const plural = localize(ingredient.pluralName);
 	const aliases = localize(ingredient.aliases);
 	const notes = localize(ingredient.notes);
@@ -63,6 +66,17 @@ export function IngredientView({
 			)}
 			<FoodNutrition food={ingredient} region={measureRegion} />
 			<FoodWeights food={ingredient} />
+			{foodIds && (
+				<Section title={m.food_source()}>
+					{typedKeys(foodIds).map((source) => (
+						<p key={source}>
+							<ExternalLink href={foodSources[source].link}>
+								{foodSources[source].name}
+							</ExternalLink>
+						</p>
+					))}
+				</Section>
+			)}
 			{notes && (
 				<Section title={m.ingredient_notes()}>
 					<RichText text={notes.value} lang={notes.language} />

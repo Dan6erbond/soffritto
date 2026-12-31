@@ -1,25 +1,46 @@
 import { stream } from "convex-helpers/server/stream";
+import { omitBy } from "es-toolkit";
 import type { z } from "zod";
+import { foldText } from "#/lib/fold-text";
 import { foodHasName } from "#/lib/food";
 import { ingredientList } from "#/lib/lists/ingredients";
 import { archivedScope } from "#/lib/lists/list-order";
 import { type InferListArgs, toListQuery } from "#/lib/lists/query";
-import type { Language } from "#/lib/schemas/common/localized";
+import { type Language, languageSchema } from "#/lib/schemas/common/localized";
+import { foodFieldsSchema } from "#/lib/schemas/food";
+import {
+	foodSourceSchema,
+	type SuggestedFood,
+	suggestedFoodSchema,
+} from "#/lib/schemas/food-data";
 import type {
-	createIngredientSchema,
+	EnteredIngredient,
 	findIngredientSchema,
 	updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
+import type { ActionCtx } from "../_generated/server";
 import schema from "../schema";
-import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
+import type {
+	ArchiveCtx,
+	AuthedMutationCtx,
+	FileReader,
+	Reader,
+	Writer,
+} from "./context";
 import { fail } from "./errors";
 import { savePhoto, withPhotoUrl } from "./files";
+import { countFoods, MAX_FOODS, readFoods, searchFoods } from "./foods";
 import { paginateList, searchWords } from "./lists";
 
 /** How many search results to compare with a name. */
 const MAX_SIMILAR = 50;
 
+const MAX_SUGGESTIONS = 5;
+/** Foods that the workspace has already are read, but not suggested. */
+const MAX_FOODS_READ = 30;
+const FOODS_PER_BATCH = 50;
 const MAX_OFFERED = 20;
 
 /** Null for an unknown address and for an ingredient of another workspace. */
@@ -177,15 +198,21 @@ export async function listIngredientsWithPhotos(
 	};
 }
 
+/** With the `food` it's made from, the ingredient is linked to that. */
 export async function createIngredient(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
-	values: z.output<typeof createIngredientSchema>,
+	values: EnteredIngredient,
+	food?: Doc<"foods">,
 ) {
+	if (food && (await getIngredientOfFood(ctx, workspace, food))) {
+		fail("food_already_linked");
+	}
 	await checkPartOf(ctx, workspace, values);
 	return ctx.db.insert("ingredients", {
 		workspaceId: workspace._id,
 		...(await savePhoto(ctx, workspace, values)),
+		foodIds: food && { [food.source]: food._id },
 	});
 }
 
@@ -215,4 +242,170 @@ export async function restoreIngredient(
 	ingredient: Doc<"ingredients">,
 ) {
 	await ctx.restore("ingredients", ingredient);
+}
+
+/** The ingredient that is linked to a food, also if it's archived. */
+function getIngredientOfFood(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	{ _id, source }: Pick<Doc<"foods">, "_id" | "source">,
+) {
+	return ctx.db
+		.query("ingredients")
+		.withIndex(`by_workspaceId_and_foodIds_${source}`, (q) =>
+			q.eq("workspaceId", workspace._id).eq(`foodIds.${source}`, _id),
+		)
+		.unique();
+}
+
+/**
+ * An ingredient that could be this food, because it has the same name in the same
+ * language. Across languages a name can mean two things: "Paprika" is a spice in
+ * English, and a vegetable in German.
+ */
+async function findNamesake(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	food: Doc<"foods">,
+) {
+	for (const language of languageSchema.options) {
+		const name = food.name[language];
+		if (!name) continue;
+		const namesakes = await ctx.db
+			.query("ingredients")
+			.withIndex(
+				`by_workspaceId_and_archivedAt_and_sortName_${language}`,
+				(q) =>
+					q
+						.eq("workspaceId", workspace._id)
+						.eq("archivedAt", undefined)
+						.eq(`sortName.${language}`, foldText(name)),
+			)
+			.take(MAX_SIMILAR);
+		const namesake = namesakes.find(
+			// Without a name in this language, `sortName` holds one in another.
+			(ingredient) =>
+				ingredient.name[language] && !ingredient.foodIds?.[food.source],
+		);
+		if (namesake) return namesake;
+	}
+	return null;
+}
+
+/** Links an ingredient to a food, which fills in only what is still missing. */
+async function linkFood(
+	ctx: Writer,
+	ingredient: Doc<"ingredients">,
+	food: Doc<"foods">,
+) {
+	const missing = omitBy(
+		foodFieldsSchema.parse(food),
+		(_, field) => ingredient[field] !== undefined,
+	);
+	await ctx.db.patch("ingredients", ingredient._id, {
+		...missing,
+		foodIds: { ...ingredient.foodIds, [food.source]: food._id },
+	});
+}
+
+/** Copies a food into the workspace, unless it has it already. */
+async function addFood(
+	ctx: Writer,
+	workspace: Doc<"workspaces">,
+	food: Doc<"foods">,
+) {
+	const linked = await getIngredientOfFood(ctx, workspace, food);
+	if (linked) return linked._id;
+	const namesake = await findNamesake(ctx, workspace, food);
+	if (namesake) {
+		await linkFood(ctx, namesake, food);
+		return namesake._id;
+	}
+	return createIngredient(ctx, workspace, foodFieldsSchema.parse(food), food);
+}
+
+/** The ingredient for a food that someone picked, which is also theirs to use again. */
+export async function pickFood(
+	ctx: Writer & ArchiveCtx,
+	workspace: Doc<"workspaces">,
+	food: Doc<"foods">,
+) {
+	const id = await addFood(ctx, workspace, food);
+	await restoreIngredient(ctx, await requireIngredient(ctx, workspace, id));
+	return id;
+}
+
+/** Foods that match a text and that the workspace doesn't have yet. */
+export async function suggestFoods(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	text: string,
+) {
+	const suggestions: SuggestedFood[] = [];
+	if (!text.trim()) return suggestions;
+	let read = 0;
+	for await (const food of searchFoods(ctx, text)) {
+		if (!(await getIngredientOfFood(ctx, workspace, food))) {
+			suggestions.push(suggestedFoodSchema.parse(food));
+		}
+		read += 1;
+		if (suggestions.length === MAX_SUGGESTIONS || read === MAX_FOODS_READ) {
+			break;
+		}
+	}
+	return suggestions;
+}
+
+/** How many foods aren't linked to an ingredient of the workspace. */
+export async function countNewFoods(ctx: Reader, workspace: Doc<"workspaces">) {
+	const linked = await Promise.all(
+		foodSourceSchema.options.map((source) =>
+			ctx.db
+				.query("ingredients")
+				.withIndex(`by_workspaceId_and_foodIds_${source}`, (q) =>
+					q.eq("workspaceId", workspace._id).gt(`foodIds.${source}`, undefined),
+				)
+				.take(MAX_FOODS),
+		),
+	);
+	return (await countFoods(ctx)) - linked.flat().length;
+}
+
+export async function startAddingFoods(
+	ctx: AuthedMutationCtx,
+	{ _id: workspaceId }: Doc<"workspaces">,
+) {
+	await ctx.scheduler.runAfter(0, internal.ingredients.runAddAllFoods, {
+		workspaceId,
+		startedBy: ctx.user.id,
+	});
+}
+
+/** Keeps no record of its progress: whoever starts it again adds only what is missing. */
+export async function runAddingFoods(
+	ctx: ActionCtx,
+	job: { workspaceId: Id<"workspaces">; startedBy: string },
+) {
+	let cursor: string | null = null;
+	do {
+		cursor = await ctx.runMutation(internal.ingredients.addFoodBatch, {
+			...job,
+			cursor,
+		});
+	} while (cursor !== null);
+}
+
+/** Adds one batch of all foods, and returns where the next one starts. */
+export async function addFoodBatch(
+	ctx: Writer,
+	workspace: Doc<"workspaces">,
+	cursor: string | null,
+): Promise<string | null> {
+	const { page, isDone, continueCursor } = await readFoods(ctx, {
+		cursor,
+		numItems: FOODS_PER_BATCH,
+	});
+	// One after the other, because two foods can have the same name.
+	for (const food of page) await addFood(ctx, workspace, food);
+	return isDone ? null : continueCursor;
 }

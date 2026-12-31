@@ -10,6 +10,7 @@ import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
 import { photoInput, uploadedPhotoSchema } from "./file";
 import { foodFieldsSchema, foodFormSchema } from "./food";
+import { foodIdsSchema } from "./food-data";
 import { richTextCodec, richTextSchema } from "./rich-text";
 
 /** The ingredient that this one comes from, as lemon juice comes from a lemon. */
@@ -28,10 +29,16 @@ const ingredientFieldsSchema = foodFieldsSchema.extend({
 });
 
 /** What people enter about an ingredient. */
-export const createIngredientSchema = ingredientFieldsSchema.extend({
+const enteredIngredientSchema = ingredientFieldsSchema.extend({
 	photo: uploadedPhotoSchema.optional(),
 });
-export const updateIngredientSchema = updateSchemaOf(createIngredientSchema);
+export type EnteredIngredient = z.infer<typeof enteredIngredientSchema>;
+
+export const createIngredientSchema = enteredIngredientSchema.extend({
+	/** The food that the ingredient is made from, to link them. */
+	foodId: idField("foods").optional(),
+});
+export const updateIngredientSchema = updateSchemaOf(enteredIngredientSchema);
 
 export const ingredientSchema = searchableSchema
 	.extend(ingredientFieldsSchema.shape)
@@ -39,12 +46,13 @@ export const ingredientSchema = searchableSchema
 	.extend(archivableSchema.shape)
 	.extend({
 		workspaceId: idField("workspaces"),
+		foodIds: foodIdsSchema.optional(),
 		photoId: idField("files").optional(),
 	});
 
 /** An ingredient on its own page. */
 export const shownIngredientSchema = ingredientFieldsSchema
-	.extend(ingredientSchema.pick({ archivedAt: true }).shape)
+	.extend(ingredientSchema.pick({ archivedAt: true, foodIds: true }).shape)
 	.extend({ _id: idField("ingredients"), photoUrl: z.string().optional() });
 export type ShownIngredient = z.infer<typeof shownIngredientSchema>;
 

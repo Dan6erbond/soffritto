@@ -3,12 +3,22 @@ import type { FunctionReference } from "convex/server";
 import { Carrot, type LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { IngredientPreview } from "#/components/ingredients/ingredient-preview";
+import { useFoodTemplates } from "#/hooks/use-food-templates";
 import { useIngredientPreview } from "#/hooks/use-ingredient";
 import { ingredientLink } from "#/lib/links";
 import type { Language } from "#/lib/schemas/common/localized";
 import type { Entity, EntityKind } from "#/lib/schemas/entity";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
 import { api } from "#convex/api";
+
+/** Records that others share. Picking one adds a copy of it to the workspace. */
+export interface EntityTemplates {
+	title: string;
+	found: Entity[];
+	isSearching: boolean;
+	/** Returns the id of the new record. */
+	add: (id: string) => Promise<string>;
+}
 
 interface EntityType {
 	icon: LucideIcon;
@@ -22,6 +32,7 @@ interface EntityType {
 		{ workspaceId: MemberWorkspace["_id"]; text: string; language: Language },
 		Entity[]
 	>;
+	useTemplates: (typed: string) => EntityTemplates;
 	/** A few facts about the record, without its name. */
 	Preview: ComponentType<{ id: string }>;
 }
@@ -35,6 +46,7 @@ export const entityTypes: Record<EntityKind, EntityType> = {
 			ingredientLink(workspace, { _id: id as never }),
 		useEntity: useIngredientPreview,
 		search: api.ingredients.search,
+		useTemplates: useFoodTemplates,
 		Preview: IngredientPreview,
 	},
 };

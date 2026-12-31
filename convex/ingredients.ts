@@ -3,6 +3,7 @@ import { ingredientList } from "#/lib/lists/ingredients";
 import { listArgsOf, pageOf } from "#/lib/lists/query";
 import { idField } from "#/lib/schemas/common/id";
 import { languageSchema } from "#/lib/schemas/common/localized";
+import { suggestedFoodSchema } from "#/lib/schemas/food-data";
 import {
 	createIngredientSchema,
 	findIngredientSchema,
@@ -12,18 +13,31 @@ import {
 	shownIngredientSchema,
 	updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
-import { workspaceMutation, workspaceQuery } from "./lib/functions";
+import { hasFoods as foodsExist, requireFood } from "./lib/foods";
+import {
+	internalAction,
+	jobMutation,
+	workspaceMutation,
+	workspaceQuery,
+} from "./lib/functions";
 import {
 	archiveIngredient,
+	countNewFoods as countFoodsToAdd,
 	createIngredient,
 	findIngredient,
 	listIngredientsWithPhotos,
+	suggestFoods as listSuggestedFoods,
 	offerIngredients,
+	pickFood,
 	requireIngredient,
 	restoreIngredient,
+	runAddingFoods,
+	addFoodBatch as saveFoodBatch,
 	showIngredient,
+	startAddingFoods,
 	updateIngredient,
 } from "./lib/ingredients";
+import { getWorkspace } from "./lib/workspaces";
 
 const ingredientId = idField("ingredients");
 const ingredientListArgs = listArgsOf(ingredientList);
@@ -63,7 +77,67 @@ export const find = workspaceQuery({
 export const create = workspaceMutation({
 	args: createIngredientSchema,
 	returns: ingredientId,
-	handler: (ctx, values) => createIngredient(ctx, ctx.workspace, values),
+	handler: async (ctx, { foodId, ...values }) =>
+		createIngredient(
+			ctx,
+			ctx.workspace,
+			values,
+			foodId && (await requireFood(ctx, foodId)),
+		),
+});
+
+export const suggestFoods = workspaceQuery({
+	args: { text: z.string().max(100) },
+	returns: suggestedFoodSchema.array(),
+	handler: (ctx, { text }) => listSuggestedFoods(ctx, ctx.workspace, text),
+});
+
+/** Picks a food as an ingredient, which copies it if the workspace doesn't have it. */
+export const addFood = workspaceMutation({
+	args: { foodId: idField("foods") },
+	returns: ingredientId,
+	handler: async (ctx, { foodId }) =>
+		pickFood(ctx, ctx.workspace, await requireFood(ctx, foodId)),
+});
+
+/** Whether there are foods to add at all. Cheap, unlike `countNewFoods`. */
+export const hasFoods = workspaceQuery({
+	args: {},
+	returns: z.boolean(),
+	handler: (ctx) => foodsExist(ctx),
+});
+
+export const countNewFoods = workspaceQuery({
+	args: {},
+	returns: z.number(),
+	handler: (ctx) => countFoodsToAdd(ctx, ctx.workspace),
+});
+
+export const addAllFoods = workspaceMutation({
+	args: {},
+	returns: z.null(),
+	handler: async (ctx) => {
+		await startAddingFoods(ctx, ctx.workspace);
+		return null;
+	},
+});
+
+const addFoodsArgs = z.object({ workspaceId: idField("workspaces") });
+
+export const runAddAllFoods = internalAction({
+	args: addFoodsArgs.extend({ startedBy: z.string() }),
+	returns: z.null(),
+	handler: async (ctx, job) => {
+		await runAddingFoods(ctx, job);
+		return null;
+	},
+});
+
+export const addFoodBatch = jobMutation({
+	args: addFoodsArgs.extend({ cursor: z.string().nullable() }),
+	returns: z.string().nullable(),
+	handler: async (ctx, { workspaceId, cursor }) =>
+		saveFoodBatch(ctx, await getWorkspace(ctx, workspaceId), cursor),
 });
 
 export const update = workspaceMutation({

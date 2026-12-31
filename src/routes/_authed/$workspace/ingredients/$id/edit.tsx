@@ -50,5 +50,7 @@ function EditIngredient() {
 		}),
 	});
 
-	return <IngredientForm form={form} editing={ingredientId} />;
+	return (
+		<IngredientForm form={form} editing={ingredientId} foodLink={undefined} />
+	);
 }
