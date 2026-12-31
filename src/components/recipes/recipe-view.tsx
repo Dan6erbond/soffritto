@@ -9,12 +9,13 @@ import { AmountText } from "#/components/foods/amount-text";
 import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
+import { Badge } from "#/components/ui/badge";
 import { ValueList } from "#/components/value-list";
 import { useCookieState } from "#/hooks/use-cookie-state";
 import { useLocalized } from "#/hooks/use-localized";
 import { formatMinutes } from "#/lib/format-minutes";
 import { formatNumber } from "#/lib/format-number";
-import { minutesByKind } from "#/lib/recipes/minutes";
+import { isWaiting, minutesByKind } from "#/lib/recipes/minutes";
 import { scaleAmount, scaleRecipe } from "#/lib/recipes/scale";
 import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
 import type { RecipeLine, RecipeStep, ShownRecipe } from "#/lib/schemas/recipe";
@@ -235,7 +236,7 @@ function Steps({
 }
 
 function Step({
-	step: { title: titles, text: texts, kind, minutes, uses = [] },
+	step: { title: titles, text: texts, kind, minutes, isHandsOff, uses = [] },
 	showsUses,
 }: {
 	step: RecipeStep;
@@ -279,6 +280,9 @@ function Step({
 					/>
 				)}
 				{minutes !== undefined && formatMinutes(minutes)}
+				{isHandsOff && !isWaiting(kind) && (
+					<Badge variant="outline">{m.recipe_step_hands_off()}</Badge>
+				)}
 			</div>
 		</div>
 	);

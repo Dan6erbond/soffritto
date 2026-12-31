@@ -133,6 +133,7 @@ const typedStepSchema = z
 		text: localizedInput(richTextCodec, recipeStepSchema.shape.text.optional()),
 		kind: stepKindSchema.optional(),
 		minutes: minutesInput,
+		isHandsOff: recipeStepSchema.shape.isHandsOff,
 		uses: z.array(typedUseSchema).optional(),
 	})
 	.superRefine(({ title, text, minutes, uses }, ctx) => {

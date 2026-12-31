@@ -81,6 +81,8 @@ export const recipeStepSchema = z.object({
 	text: localized(richTextSchema),
 	kind: stepKindSchema.optional(),
 	minutes: minutesSchema.optional(),
+	/** Nobody has to stay with it, as with a stew that simmers. */
+	isHandsOff: z.boolean().optional(),
 	uses: z.array(stepUseSchema).max(100).optional(),
 });
 export type RecipeStep = z.infer<typeof recipeStepSchema>;

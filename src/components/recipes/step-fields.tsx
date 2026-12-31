@@ -7,6 +7,7 @@ import { withForm } from "#/components/form/use-app-form";
 import { IconTooltip } from "#/components/icon-tooltip";
 import { Button } from "#/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group";
+import { isWaiting } from "#/lib/recipes/minutes";
 import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
 import { stepKindSchema } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
@@ -29,6 +30,11 @@ export const StepFields = withForm({
 			form.store,
 			({ values }) => !!values.steps[index]?.title,
 		);
+		/** Only a time in which someone would be busy otherwise can be hands-off. */
+		const canBeHandsOff = useSelector(form.store, ({ values }) => {
+			const step = values.steps[index];
+			return !!step?.minutes && !isWaiting(step.kind);
+		});
 		const hasTitle = isTitled || wantsTitle;
 		const number = index + 1;
 
@@ -137,6 +143,16 @@ export const StepFields = withForm({
 						)}
 					</form.AppField>
 				</div>
+				{canBeHandsOff && (
+					<form.AppField name={`steps[${index}].isHandsOff`}>
+						{(field) => (
+							<field.SwitchField
+								label={m.recipe_step_hands_off()}
+								description={m.recipe_step_hands_off_hint()}
+							/>
+						)}
+					</form.AppField>
+				)}
 			</div>
 		);
 	},

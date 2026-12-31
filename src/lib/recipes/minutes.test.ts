@@ -15,6 +15,18 @@ it("tells the active time from the waiting", () => {
 	});
 });
 
+it("counts a stew that simmers as waiting", () => {
+	const steps = [
+		{ kind: "cook", minutes: 15 },
+		{ kind: "cook", minutes: 180, isHandsOff: true },
+	] as const;
+	expect(timeOf({ steps: [...steps] })).toEqual({
+		totalMinutes: 195,
+		activeMinutes: 15,
+		startsAhead: false,
+	});
+});
+
 it("knows what has to start ahead", () => {
 	const startsAhead = (kind: "marinate" | "rest" | "bake", minutes: number) =>
 		timeOf({ steps: [{ kind, minutes }] }).startsAhead;
