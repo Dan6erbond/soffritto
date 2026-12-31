@@ -7,6 +7,7 @@ import {
 	hasFoodsQuery,
 } from "#/components/ingredients/add-all-foods";
 import { IngredientCard } from "#/components/ingredients/ingredient-card";
+import { JobBanner } from "#/components/jobs/job-banner";
 import { loadFirstPage } from "#/components/lists/first-page";
 import { ListToolbar } from "#/components/lists/list-toolbar";
 import { ListSkeleton, ListView } from "#/components/lists/list-view";
@@ -81,6 +82,7 @@ function Ingredients() {
 
 	return (
 		<Page title={m.ingredients_title()} actions={<AddButtons />}>
+			<JobBanner kind="addFoods" />
 			<ListToolbar table={table} />
 			<ListView list={list} empty={<NoIngredients />}>
 				{(ingredient) => <IngredientCard ingredient={ingredient} />}

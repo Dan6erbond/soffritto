@@ -4,6 +4,7 @@ import { EntityBadge } from "#/components/entities/entity-badge";
 import { ExternalLink } from "#/components/external-link";
 import { FoodNutrition } from "#/components/foods/food-nutrition";
 import { FoodWeights } from "#/components/foods/food-weights";
+import { SourceLicences } from "#/components/foods/source-licences";
 import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
@@ -85,11 +86,12 @@ export function IngredientView({
 			{foodIds && (
 				<Section title={m.food_source()}>
 					{typedKeys(foodIds).map((source) => (
-						<p key={source}>
+						<div key={source}>
 							<ExternalLink href={foodSources[source].link}>
 								{foodSources[source].name}
 							</ExternalLink>
-						</p>
+							<SourceLicences source={source} />
+						</div>
 					))}
 				</Section>
 			)}
