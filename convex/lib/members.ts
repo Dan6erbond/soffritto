@@ -1,4 +1,5 @@
 import { isLastOwner } from "#/lib/members";
+import type { ModelChoice } from "#/lib/schemas/ai-provider";
 import type { ListedMember, WorkspaceRole } from "#/lib/schemas/workspace";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { AuthedQueryCtx, Reader, Writer } from "./context";
@@ -83,6 +84,12 @@ export async function setMemberRole(
 	if (role !== "owner") await requireOtherOwner(ctx, member);
 	await ctx.db.patch("workspaceMembers", member._id, { role });
 }
+
+export const setChatModel = (
+	ctx: Writer,
+	member: Doc<"workspaceMembers">,
+	chatModel: ModelChoice,
+) => ctx.db.patch("workspaceMembers", member._id, { chatModel });
 
 /** What they added stays, and keeps showing their name. */
 export async function removeMember(

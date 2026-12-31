@@ -44,6 +44,7 @@ export function asSeenBy(
 		completedOnboardingAt,
 		aiFeatures: workspace.aiFeatures,
 		role: member.role,
+		chatModel: member.chatModel,
 	};
 }
 

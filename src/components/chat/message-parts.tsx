@@ -69,8 +69,8 @@ function Thinking({ text, isWriting }: { text: string; isWriting: boolean }) {
 		<Trace>
 			<TraceCollapsible>
 				<TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
-				<TraceCollapsibleContent className="whitespace-pre-wrap">
-					{text}
+				<TraceCollapsibleContent>
+					<Markdown isWriting={isWriting}>{text}</Markdown>
 				</TraceCollapsibleContent>
 			</TraceCollapsible>
 		</Trace>
