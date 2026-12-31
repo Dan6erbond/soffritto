@@ -30,6 +30,45 @@ export async function ingredientsOf(
 	return found.filter((ingredient) => ingredient !== null);
 }
 
+/** The recipes in a recipe, each once. */
+export async function recipesIn(
+	ctx: Reader,
+	recipe: Pick<Doc<"recipes">, "lines">,
+) {
+	const ids = itemsOf(recipe).flatMap((item) =>
+		"recipeId" in item ? [item.recipeId] : [],
+	);
+	const found = await Promise.all(ids.map((id) => ctx.db.get("recipes", id)));
+	return found.filter((recipe) => recipe !== null);
+}
+
+/**
+ * The way from one recipe down to another that is somewhere in it, with both ends.
+ * Undefined if it isn't. Follows archived ones too, because they can come back.
+ */
+export async function pathToRecipe(
+	ctx: Reader,
+	from: Id<"recipes">,
+	to: Id<"recipes">,
+	seen = new Set<Id<"recipes">>(),
+): Promise<Id<"recipes">[] | undefined> {
+	if (from === to) return [to];
+	if (seen.has(from)) return undefined;
+	seen.add(from);
+	const uses = await ctx.db
+		.query("recipeUses")
+		.withIndex("by_recipeId_and_recipe", (q) =>
+			q.eq("recipeId", from).gt("item.recipeId", undefined),
+		)
+		.take(MAX_ITEMS);
+	for (const { item } of uses) {
+		if (!("recipeId" in item)) continue;
+		const path = await pathToRecipe(ctx, item.recipeId, to, seen);
+		if (path) return [from, ...path];
+	}
+	return undefined;
+}
+
 /** Brings `recipeUses` in line with the recipe. */
 export async function syncRecipeUses(
 	db: DatabaseWriter,
@@ -39,7 +78,7 @@ export async function syncRecipeUses(
 	const items = itemsOf(recipe);
 	const uses = await db
 		.query("recipeUses")
-		.withIndex("by_recipeId", (q) => q.eq("recipeId", recipeId))
+		.withIndex("by_recipeId_and_recipe", (q) => q.eq("recipeId", recipeId))
 		.take(MAX_ITEMS);
 	const isSame = (a: { item: Item }, b: { item: Item }) =>
 		isEqual(a.item, b.item);

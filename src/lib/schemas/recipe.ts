@@ -7,7 +7,7 @@ import {
 import { archivableSchema } from "./common/archivable";
 import { atLeastOne } from "./common/filled";
 import { idField } from "./common/id";
-import { ingredientItemSchema, itemSchema } from "./common/item";
+import { itemSchema } from "./common/item";
 import { localized } from "./common/localized";
 import { namedSchema } from "./common/named";
 import { searchableSchema } from "./common/searchable";
@@ -39,7 +39,7 @@ export const minutesSchema = z
 export const recipeLineSchema = z.object({
 	/** Stays when the line is edited or moved, because steps point to it. */
 	id: z.string().min(1),
-	item: ingredientItemSchema,
+	item: itemSchema,
 	/** Missing for "salt to taste". */
 	amount: amountSchema.optional(),
 	note: localized(shortText).optional(),
@@ -101,6 +101,12 @@ export const recipeFieldsSchema = z.object({
 	).optional(),
 });
 
+/** How much a recipe makes, to know what an amount of it is. */
+export type RecipeSize = Pick<
+	z.infer<typeof recipeFieldsSchema>,
+	"servings" | "yield"
+>;
+
 /** An ingredient that is created together with the recipe, unless its name exists by then. */
 const newIngredientSchema = foodFieldsSchema.pick({
 	name: true,
@@ -110,7 +116,7 @@ const newIngredientSchema = foodFieldsSchema.pick({
 /** A line as people hand it in. What doesn't exist yet comes along with it. */
 export const writtenLineSchema = recipeLineSchema.extend({
 	item: z.union([
-		ingredientItemSchema,
+		itemSchema,
 		z.strictObject({ newIngredient: newIngredientSchema }),
 	]),
 	amount: z
@@ -178,12 +184,6 @@ export const recipeRowSchema = recipeSummarySchema.extend({
 });
 export type RecipeRow = z.infer<typeof recipeRowSchema>;
 
-/** A recipe on its own page, with the ingredients that its lines point to. */
-export const shownRecipeSchema = recipeSummarySchema
-	.extend(recipeFieldsSchema.shape)
-	.extend({ ingredients: z.array(previewedIngredientSchema) });
-export type ShownRecipe = z.infer<typeof shownRecipeSchema>;
-
 /** For pickers and links. `name` is its title, as with every kind of record. */
 export const recipeNameSchema = z.object({
 	_id: idField("recipes"),
@@ -193,4 +193,23 @@ export const recipeNameSchema = z.object({
 /** For the badge of a recipe and its preview. */
 export const previewedRecipeSchema = recipeSummarySchema
 	.omit({ title: true })
-	.extend(recipeNameSchema.shape);
+	.extend(recipeNameSchema.shape)
+	.extend(recipeFieldsSchema.pick({ yield: true }).shape);
+
+/** What a line needs to know about a recipe that it takes. */
+export const matchedRecipeSchema = previewedRecipeSchema.pick({
+	_id: true,
+	name: true,
+	servings: true,
+	yield: true,
+});
+export type MatchedRecipe = z.infer<typeof matchedRecipeSchema>;
+
+/** A recipe on its own page, with the ingredients and recipes that its lines point to. */
+export const shownRecipeSchema = recipeSummarySchema
+	.extend(recipeFieldsSchema.shape)
+	.extend({
+		ingredients: z.array(previewedIngredientSchema),
+		recipes: z.array(matchedRecipeSchema),
+	});
+export type ShownRecipe = z.infer<typeof shownRecipeSchema>;

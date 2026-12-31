@@ -29,8 +29,12 @@ import { StepList } from "./step-list";
 /** The page for writing a recipe, a new one or one that's there already. */
 export const RecipeForm = withForm({
 	defaultValues: recipeInput,
-	props: { title: "", draft: {} as Draft },
-	render: ({ form, title, draft }) => (
+	props: {
+		recipeId: undefined as string | undefined,
+		title: "",
+		draft: {} as Draft,
+	},
+	render: ({ form, recipeId, title, draft }) => (
 		<form.Subscribe selector={({ values }) => values.title}>
 			{(titles) => (
 				<FormLanguageProvider title={titles as Localized<string> | undefined}>
@@ -44,7 +48,7 @@ export const RecipeForm = withForm({
 						}
 					>
 						<FormRoot form={form}>
-							<FormParts form={form}>
+							<FormParts form={form} recipeId={recipeId}>
 								<form.AppField name="title">
 									{(field) => (
 										<field.LocalizedField label={m.recipe_title()}>

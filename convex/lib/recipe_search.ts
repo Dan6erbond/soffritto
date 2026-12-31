@@ -1,3 +1,4 @@
+import type { Item } from "#/lib/schemas/common/item";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -14,20 +15,16 @@ export async function refreshRecipeSearch(
 		...which
 	}: {
 		workspaceId: Id<"workspaces">;
-		ingredientId?: Id<"ingredients">;
+		item?: Item;
 		cursor?: string | null;
 	},
 ) {
-	const { workspaceId, ingredientId } = which;
+	const { workspaceId, item } = which;
 	const opts = { cursor, numItems: RECIPES_PER_BATCH };
 	let recipes: (Doc<"recipes"> | null)[];
 	let next: { isDone: boolean; continueCursor: string };
-	if (ingredientId) {
-		const uses = await usesOf(
-			ctx,
-			{ _id: workspaceId },
-			{ ingredientId },
-		).paginate(opts);
+	if (item) {
+		const uses = await usesOf(ctx, { _id: workspaceId }, item).paginate(opts);
 		recipes = await Promise.all(
 			uses.page.map(({ recipeId }) => ctx.db.get("recipes", recipeId)),
 		);

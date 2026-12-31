@@ -1,19 +1,42 @@
 import { upperFirst } from "es-toolkit";
-import { NEW_MEASURE, pickedMeasure } from "#/lib/schemas/common/amount";
+import {
+	measureChoice,
+	NEW_MEASURE,
+	pickedMeasure,
+} from "#/lib/schemas/common/amount";
 import type { Language, Localized } from "#/lib/schemas/common/localized";
 import { numberInput } from "#/lib/schemas/common/number";
+import type { EntityKind } from "#/lib/schemas/entity";
 import type { Measure } from "#/lib/schemas/food";
 import type {
 	MatchedIngredient,
 	PreviewedIngredient,
 } from "#/lib/schemas/ingredient";
 import type { LineInput } from "#/lib/schemas/recipe-form";
+import { PORTION, portionOf } from "./as-food";
 import { countInWord } from "./measures";
 import type { ReadLine } from "./read-line";
 
-/** The ingredients that a read line can mean: under its name, and under that of its `split`. */
+/** An ingredient or a recipe with the name that someone typed. */
+export interface MatchedItem
+	extends Pick<MatchedIngredient, "name" | "measures"> {
+	kind: EntityKind;
+	_id: string;
+}
+
+/** What "1" means without a unit: a piece, or a portion of a recipe that makes no pieces. */
+function unitOfOne(measures: Measure[] | undefined) {
+	const portion = portionOf(measures);
+	const makesPieces =
+		portion?.amount && "unit" in portion.amount
+			? portion.amount.unit === "piece"
+			: !portion;
+	return makesPieces ? "piece" : measureChoice(PORTION);
+}
+
+/** The items that a read line can mean: under its name, and under that of its `split`. */
 type Matches = Partial<
-	Record<"whole" | "split", MatchedIngredient | null | undefined>
+	Record<"whole" | "split", MatchedItem | null | undefined>
 >;
 
 /** A line for the form, from what someone typed and which ingredients there are. */
@@ -26,20 +49,25 @@ export function typedLine(
 	}: { id: string; language: Language; matches?: Matches },
 ): LineInput {
 	const isSplit = !!split && !!amount && !matches.whole;
-	const ingredient = isSplit ? matches.split : matches.whole;
+	const item = isSplit ? matches.split : matches.whole;
 	const measure = isSplit ? split.measure : amount?.measure;
 	const { unit, newMeasure } = measure
-		? countInWord(measure, ingredient?.measures)
+		? countInWord(measure, item?.measures)
 		: {
-				unit: amount ? (amount.unit ?? "piece") : "g",
+				unit:
+					amount?.unit ??
+					(amount || portionOf(item?.measures)
+						? unitOfOne(item?.measures)
+						: "g"),
 				newMeasure: undefined,
 			};
 
 	return {
 		id,
-		ingredient: {
-			id: ingredient?._id,
-			name: ingredient?.name ?? {
+		item: {
+			kind: item?.kind ?? "ingredient",
+			id: item?._id,
+			name: item?.name ?? {
 				[language]: upperFirst(isSplit ? split.name : name),
 			},
 			category: "other",
@@ -52,23 +80,23 @@ export function typedLine(
 }
 
 /** What saving a line creates, besides the line. */
-export function newInLine({ ingredient, amount, newMeasure }: LineInput) {
+export function newInLine({ item, amount, newMeasure }: LineInput) {
 	const isCountedNew =
 		amount.value.trim() !== "" && pickedMeasure(amount.unit) === NEW_MEASURE;
 	return {
-		ingredient: ingredient.id ? undefined : ingredient.name,
+		ingredient: item.id ? undefined : item.name,
 		measure: isCountedNew ? newMeasure?.name : undefined,
 	};
 }
 
 /** What a line in the form says about its food, together with what is stored about it. */
 export function foodOfLine(
-	{ ingredient, newMeasure }: LineInput,
+	{ item, newMeasure }: LineInput,
 	known: Partial<PreviewedIngredient> | null | undefined,
 ) {
 	const grams = newMeasure && numberInput.safeParse(newMeasure.grams).data;
 	return {
-		name: known?.name ?? (ingredient.name as Localized<string>),
+		name: known?.name ?? (item.name as Localized<string>),
 		pluralName: known?.pluralName,
 		gramsPerMl: known?.gramsPerMl,
 		measures: [

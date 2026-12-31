@@ -13,6 +13,7 @@ import {
 } from "#/components/rich-text/local-mentions";
 import { Badge } from "#/components/ui/badge";
 import { type Balance, shareLines } from "#/lib/recipes/uses";
+import type { EntityRef } from "#/lib/schemas/entity";
 import type { FoodFields } from "#/lib/schemas/food";
 import type { RecipeLine, StepUse } from "#/lib/schemas/recipe";
 import { LineText } from "./line-text";
@@ -23,11 +24,13 @@ export const USE_MENTION = "use";
 /** A line together with its food, as the recipe or the form knows them. */
 export interface RecipePart extends Pick<RecipeLine, "id" | "amount"> {
 	/** Missing for an ingredient that isn't saved yet. */
-	ingredientId?: string;
+	entity?: EntityRef;
 	food: Pick<FoodFields, "name" | "pluralName" | "gramsPerMl" | "measures">;
 }
 
 interface RecipeParts {
+	/** Missing for a recipe that isn't saved yet. */
+	recipeId: string | undefined;
 	parts: RecipePart[];
 	/** What a step takes, with the amount that it gets. Undefined if it's gone. */
 	partOfUse: (useId: string) => RecipePart | undefined;
@@ -46,10 +49,13 @@ export function useRecipeParts() {
 
 /** Knows what the steps of a recipe take from its lines. Its texts can mention that. */
 export function RecipePartsProvider({
+	recipeId,
 	parts,
 	steps,
 	children,
-}: PropsWithChildren<{ parts: RecipePart[]; steps: { uses?: StepUse[] }[] }>) {
+}: PropsWithChildren<
+	Pick<RecipeParts, "recipeId" | "parts"> & { steps: { uses?: StepUse[] }[] }
+>) {
 	const value = useMemo((): RecipeParts => {
 		const byLine = keyBy(parts, ({ id }) => id);
 		const uses = keyBy(
@@ -62,6 +68,7 @@ export function RecipePartsProvider({
 			(id) => byLine[id]?.food,
 		);
 		return {
+			recipeId,
 			parts,
 			partOfUse: (id) => {
 				const part = byLine[uses[id]?.lineId];
@@ -70,7 +77,7 @@ export function RecipePartsProvider({
 			isUsed: (id) => usedLines.has(id),
 			balanceOf: (id) => balances.get(id),
 		};
-	}, [parts, steps]);
+	}, [recipeId, parts, steps]);
 
 	const mentions = useMemo(
 		(): LocalMentions => ({
@@ -92,7 +99,7 @@ export function RecipePartsProvider({
 
 /** An ingredient with its amount in a sentence, such as "1 onion". */
 function PartText({
-	part: { ingredientId, food, amount },
+	part: { entity, food, amount },
 	isEdited,
 }: {
 	part: RecipePart;
@@ -102,8 +109,8 @@ function PartText({
 	return (
 		<LineText amount={amount} food={food}>
 			{(name) =>
-				ingredientId ? (
-					<Name kind="ingredient" id={ingredientId} text={name} />
+				entity ? (
+					<Name {...entity} text={name} />
 				) : (
 					<Badge variant="secondary" lang={name.language}>
 						{name.value}

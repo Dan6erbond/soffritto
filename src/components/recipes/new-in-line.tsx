@@ -23,7 +23,7 @@ export const NewInLineFields = withForm({
 					return (
 						<>
 							{created?.ingredient && (
-								<form.AppField name={`lines[${index}].ingredient.category`}>
+								<form.AppField name={`lines[${index}].item.category`}>
 									{(field) => (
 										<field.ChoiceField
 											label={m.food_category()}

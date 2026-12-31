@@ -15,7 +15,7 @@ const nameOf = (line: WrittenLine) =>
 		? Object.values(line.item.newIngredient.name)[0]
 		: "";
 
-/** The ingredient of each line. Creates those that the workspace doesn't have yet. */
+/** The ingredient of each line that has one. Creates those that the workspace doesn't have yet. */
 async function saveIngredients(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
@@ -32,12 +32,12 @@ async function saveIngredients(
 	});
 	const newIdOf = new Map(newLines.map(({ id }, index) => [id, newIds[index]]));
 	return new Map(
-		lines.map(({ id, item }): [string, Id<"ingredients">] => [
-			id,
-			"ingredientId" in item
-				? item.ingredientId
-				: (newIdOf.get(id) as Id<"ingredients">),
-		]),
+		lines.flatMap(({ id, item }): [string, Id<"ingredients">][] => {
+			if ("recipeId" in item) return [];
+			const ingredientId =
+				"ingredientId" in item ? item.ingredientId : newIdOf.get(id);
+			return ingredientId ? [[id, ingredientId]] : [];
+		}),
 	);
 }
 
@@ -53,7 +53,7 @@ export async function saveLines(
 	const ingredientOf = await saveIngredients(ctx, workspace, lines);
 	const measureOf = new Map<string, string>();
 	const byIngredient = groupBy(
-		lines,
+		lines.filter(({ id }) => ingredientOf.has(id)),
 		({ id }) => ingredientOf.get(id) as Id<"ingredients">,
 	);
 	for (const ingredientId of uniq([...ingredientOf.values()])) {
@@ -73,9 +73,12 @@ export async function saveLines(
 		}
 	}
 
-	return lines.map(({ item: _item, amount, ...line }) => ({
+	return lines.map(({ item, amount, ...line }) => ({
 		...line,
-		item: { ingredientId: ingredientOf.get(line.id) as Id<"ingredients"> },
+		item:
+			"recipeId" in item
+				? item
+				: { ingredientId: ingredientOf.get(line.id) as Id<"ingredients"> },
 		amount:
 			amount && "newMeasure" in amount
 				? {

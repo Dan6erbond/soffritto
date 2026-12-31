@@ -41,5 +41,12 @@ function EditRecipe() {
 		}),
 	});
 
-	return <RecipeForm form={form} title={m.edit()} draft={draft} />;
+	return (
+		<RecipeForm
+			form={form}
+			recipeId={recipeId}
+			title={m.edit()}
+			draft={draft}
+		/>
+	);
 }

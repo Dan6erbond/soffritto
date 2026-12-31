@@ -26,6 +26,12 @@ const recipe = {
 			isOptional: true,
 		},
 		{ id: "l3", item: { ingredientId: "i1" }, isOptional: false },
+		{
+			id: "l4",
+			item: { recipeId: "r2" },
+			amount: { value: 1, measureId: "portion" },
+			isOptional: false,
+		},
 	],
 	steps: [
 		{ id: "s1", text: { en: text }, kind: "cook", minutes: 20 },
@@ -41,12 +47,17 @@ const recipe = {
 	extraMinutes: { rest: 30 },
 	source: { url: "https://example.com/" },
 	tags: [{ _id: "t1", name: "Sweet" }],
+	recipes: [{ _id: "r2", name: { en: "Syrup" }, servings: 2 }],
 	ingredients: [{ _id: "i1", name: { en: "Flour" }, category: "other" }],
 } as unknown as ShownRecipe;
 
 it("fills the form with a recipe, and gets the same one back", () => {
 	const input = recipeInputOf(recipe);
-	expect(input.lines[0].ingredient.name).toEqual({ en: "Flour" });
+	expect(input.lines[0].item.name).toEqual({ en: "Flour" });
+	expect(input.lines[3].item).toMatchObject({
+		kind: "recipe",
+		name: { en: "Syrup" },
+	});
 	const { tags, photo, ...saved } = recipeFormSchema.parse(input);
 	expect(tags).toEqual(["Sweet"]);
 	expect(saved.lines).toEqual(recipe.lines);

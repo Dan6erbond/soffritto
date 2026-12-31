@@ -1,21 +1,23 @@
 import { keyBy, uniq } from "es-toolkit";
 import type { z } from "zod";
+import { foldText } from "#/lib/fold-text";
 import type { InferListArgs } from "#/lib/lists/query";
 import { toListQuery } from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
 import { totalMinutes } from "#/lib/recipes/minutes";
 import { withKnownUses } from "#/lib/recipes/uses";
-import type { Language } from "#/lib/schemas/common/localized";
+import { type Language, languageSchema } from "#/lib/schemas/common/localized";
 import type {
 	createRecipeSchema,
+	RecipeLine,
 	updateRecipeSchema,
 } from "#/lib/schemas/recipe";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
 import { fail } from "./errors";
 import { savePhoto, withPhotoUrl } from "./files";
 import { saveLines } from "./recipe_lines";
-import { ingredientsOf } from "./recipe_uses";
+import { ingredientsOf, pathToRecipe, recipesIn } from "./recipe_uses";
 import { getTags, saveTags } from "./tags";
 import { listOfWorkspace } from "./workspace_lists";
 
@@ -66,11 +68,12 @@ export async function showRecipe(
 ) {
 	const recipe = await getRecipe(ctx, workspace, address);
 	if (!recipe) return null;
-	const [[shown], ingredients] = await Promise.all([
+	const [[shown], ingredients, recipes] = await Promise.all([
 		enrichRecipes(ctx, [recipe]),
 		ingredientsOf(ctx, recipe),
+		recipesIn(ctx, recipe),
 	]);
-	return { ...shown, ingredients };
+	return { ...shown, ingredients, recipes: recipes.map(withName) };
 }
 
 export async function previewRecipe(
@@ -100,7 +103,9 @@ export async function listRecipes(
 		toRow: (recipe) => ({
 			...recipe,
 			totalMinutes: totalMinutes(recipe),
-			ingredientIds: recipe.lines.map(({ item }) => item.ingredientId),
+			ingredientIds: recipe.lines.flatMap(({ item }) =>
+				"ingredientId" in item ? [item.ingredientId] : [],
+			),
 		}),
 	});
 	return { ...paging, page: await enrichRecipes(ctx, page) };
@@ -121,12 +126,67 @@ export async function offerRecipes(
 	return page.map(withName);
 }
 
+/** The recipes that have a title, as someone typed it in any language. */
+async function matchRecipe(
+	ctx: Reader,
+	{ _id }: Doc<"workspaces">,
+	title: string,
+) {
+	const wanted = foldText(title.trim());
+	if (!wanted) return null;
+	for (const language of languageSchema.options) {
+		const recipe = await ctx.db
+			.query("recipes")
+			.withIndex(
+				`by_workspaceId_and_archivedAt_and_sortName_${language}`,
+				(q) =>
+					q
+						.eq("workspaceId", _id)
+						.eq("archivedAt", undefined)
+						// Which language it is makes no difference to the type.
+						.eq(`sortName.${language}` as "sortName.en", wanted),
+			)
+			.first();
+		if (recipe) return withName(recipe);
+	}
+	return null;
+}
+
+export const matchRecipes = (
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	titles: string[],
+) => Promise.all(titles.map((title) => matchRecipe(ctx, workspace, title)));
+
+/** Refuses recipes of other workspaces, and those that this one is in. */
+async function checkRecipesIn(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	lines: Pick<RecipeLine, "item">[],
+	recipeId?: Id<"recipes">,
+) {
+	for (const { item } of lines) {
+		if (!("recipeId" in item)) continue;
+		await requireRecipe(ctx, workspace, item.recipeId);
+		const path = recipeId && (await pathToRecipe(ctx, item.recipeId, recipeId));
+		if (!path) continue;
+		const between = await Promise.all(
+			path.slice(0, -1).map((id) => requireRecipe(ctx, workspace, id)),
+		);
+		fail(
+			"recipe_in_itself",
+			between.map(({ title }) => title),
+		);
+	}
+}
+
 export async function createRecipe(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
 	{ tags, lines, steps, ...values }: z.output<typeof createRecipeSchema>,
 ) {
 	const savedLines = await saveLines(ctx, workspace, lines);
+	await checkRecipesIn(ctx, workspace, savedLines);
 	return ctx.db.insert("recipes", {
 		workspaceId: workspace._id,
 		...(await savePhoto(ctx, workspace, values)),
@@ -144,6 +204,7 @@ export async function updateRecipe(
 ) {
 	const { _id, photoId } = recipe;
 	const savedLines = lines && (await saveLines(ctx, workspace, lines));
+	if (savedLines) await checkRecipesIn(ctx, workspace, savedLines, _id);
 	await ctx.db.patch("recipes", _id, {
 		...(await savePhoto(ctx, workspace, changes, photoId)),
 		...(tags && { tagIds: await saveTags(ctx, workspace, tags) }),

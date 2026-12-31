@@ -1,10 +1,13 @@
 import type { FunctionArgs } from "convex/server";
+import { round } from "es-toolkit";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toListQuery } from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
 import type { Language } from "#/lib/schemas/common/localized";
 import { plainToRichText } from "#/lib/schemas/rich-text";
 import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { resolveLines } from "./lib/recipe_contents";
 import { seedWorkspace, setupConvex } from "./test.setup";
 
 const {
@@ -31,6 +34,11 @@ const newLine = (
 	amount,
 	isOptional: false,
 });
+
+const recipeLine = (
+	recipeId: Id<"recipes">,
+	amount?: NewLine["amount"],
+): NewLine => ({ id: recipeId, item: { recipeId }, amount, isOptional: false });
 
 const soup = {
 	title: { en: "Leek soup", de: "Lauchsuppe" },
@@ -221,6 +229,7 @@ test("outsiders can neither see nor change recipes", async () => {
 			() => user.query(preview, { workspaceId, id: recipeId }),
 			() => user.query(search, text),
 			() => user.query(listWith, { workspaceId, item: { ingredientId } }),
+			() => user.query(api.recipes.match, { workspaceId, names: ["A"] }),
 			() => user.query(api.ingredients.listUsed, { workspaceId }),
 			() => user.query(api.ingredients.match, { workspaceId, names: ["Leek"] }),
 			() => user.query(api.tags.list, { workspaceId }),
@@ -263,6 +272,13 @@ test("another workspace of theirs opens neither the recipe nor its parts", async
 			lines: [{ id: "a", item: { ingredientId }, isOptional: false }],
 		}),
 	).rejects.toThrow("ingredient_not_found");
+	await expect(
+		outsider.mutation(create, {
+			...there,
+			...soup,
+			lines: [{ id: "a", item: { recipeId }, isOptional: false }],
+		}),
+	).rejects.toThrow("recipe_not_found");
 	await expect(
 		outsider.mutation(api.tags.rename, { ...there, tagId, name: "Mine" }),
 	).rejects.toThrow("tag_not_found");
@@ -388,4 +404,140 @@ test("matches pasted names in any language and in the plural", async () => {
 		undefined,
 		undefined,
 	]);
+});
+
+test("refuses a recipe that would contain itself, and names those in between", async () => {
+	const { add, member, workspaceId } = await setup();
+	const named = (en: string, lines: NewLine[] = []) =>
+		add({ title: { en }, lines });
+	const butter = await named("Clarified butter");
+	const sauce = await named("Hollandaise", [recipeLine(butter)]);
+	const eggs = await named("Eggs Benedict", [recipeLine(sauce)]);
+	const put = (recipeId: Id<"recipes">, into: Id<"recipes">) =>
+		member.mutation(update, {
+			workspaceId,
+			recipeId: into,
+			lines: [recipeLine(recipeId)],
+		});
+	const refusal = (...names: string[]) => ({
+		data: { code: "recipe_in_itself", names: names.map((en) => ({ en })) },
+	});
+
+	await expect(put(butter, butter)).rejects.toMatchObject(refusal());
+	await expect(put(sauce, butter)).rejects.toMatchObject(
+		refusal("Hollandaise"),
+	);
+	await expect(put(eggs, butter)).rejects.toMatchObject(
+		refusal("Eggs Benedict", "Hollandaise"),
+	);
+	// It can come back, so it still counts.
+	await member.mutation(archive, { workspaceId, recipeId: sauce });
+	await expect(put(eggs, butter)).rejects.toThrow("recipe_in_itself");
+	await member.mutation(update, { workspaceId, recipeId: sauce, lines: [] });
+	await put(eggs, butter);
+});
+
+test("a recipe shows and finds those in it, also archived ones", async () => {
+	const { add, show, member, workspaceId, titles, finishJobs } = await setup();
+	const recipeId = await add({
+		title: { en: "Hollandaise" },
+		yield: { value: 400, unit: "ml" },
+	});
+	const eggs = await add({
+		title: { en: "Eggs Benedict" },
+		lines: [recipeLine(recipeId, { value: 200, unit: "ml" })],
+	});
+	expect(await titles("?search=hollandaise")).toEqual([
+		"Hollandaise",
+		"Eggs Benedict",
+	]);
+	const used = await member.query(listWith, {
+		workspaceId,
+		item: { recipeId },
+	});
+	expect(used.map(({ _id }) => _id)).toEqual([eggs]);
+
+	await member.mutation(update, {
+		workspaceId,
+		recipeId,
+		title: { en: "Butter sauce" },
+	});
+	await member.mutation(archive, { workspaceId, recipeId });
+	await finishJobs();
+	expect(await titles("?search=butter")).toEqual(["Eggs Benedict"]);
+	expect((await show(eggs)).recipes).toEqual([
+		{
+			_id: recipeId,
+			name: { en: "Butter sauce" },
+			servings: 4,
+			yield: { value: 400, unit: "ml" },
+		},
+	]);
+});
+
+test("a typed title finds its recipe in any language", async () => {
+	const { add, member, workspaceId } = await setup();
+	const recipeId = await add();
+	const match = () =>
+		member.query(api.recipes.match, {
+			workspaceId,
+			names: ["LAUCHSUPPE", " leek soup", "Leek", ""],
+		});
+	const ids = async () => (await match()).map((recipe) => recipe?._id ?? null);
+	expect(await ids()).toEqual([recipeId, recipeId, null, null]);
+	await member.mutation(archive, { workspaceId, recipeId });
+	expect(await ids()).toEqual([null, null, null, null]);
+});
+
+test("follows recipes down to their ingredients", async () => {
+	const { t, add } = await setup();
+	const grams = (value: number) => ({ value, unit: "g" }) as const;
+	const butter = await add({
+		title: { en: "Clarified butter" },
+		yield: { value: 0.5, unit: "kg" },
+		lines: [newLine("a", "Butter", grams(600)), newLine("b", "Salt")],
+	});
+	const sauce = await add({
+		title: { en: "Hollandaise" },
+		servings: 4,
+		yield: { value: 400, unit: "ml" },
+		lines: [
+			recipeLine(butter, grams(250)),
+			newLine("a", "Egg", { value: 4, unit: "piece" }),
+		],
+	});
+	const resolved = async (amount?: NewLine["amount"]) => {
+		const id = await add({
+			title: { en: "Eggs Benedict" },
+			lines: [recipeLine(sauce, amount)],
+		});
+		return t.run(async (ctx) => {
+			const recipe = await ctx.db.get("recipes", id);
+			const { lines, unclear } = await resolveLines(
+				ctx,
+				recipe ?? { lines: [] },
+			);
+			return {
+				lines: lines.map(({ ingredient: { name }, amount }) => [
+					name.en,
+					amount ? round(amount.value, 6) : null,
+				]),
+				unclear: unclear.map(({ title }) => title.en),
+			};
+		});
+	};
+	const half = {
+		lines: [
+			["Butter", 150],
+			["Salt", null],
+			["Egg", 2],
+		],
+		unclear: [],
+	};
+	expect(await resolved({ value: 2, measureId: "portion" })).toEqual(half);
+	expect(await resolved({ value: 2, unit: "dl" })).toEqual(half);
+	// Nobody knows what 200 ml of it weigh, or how much "some" is.
+	const unclear = { lines: [], unclear: ["Hollandaise"] };
+	expect(await resolved(grams(200))).toEqual(unclear);
+	expect(await resolved()).toEqual(unclear);
 });

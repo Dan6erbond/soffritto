@@ -12,6 +12,7 @@ import { useCookieState } from "#/hooks/use-cookie-state";
 import { useLocalized } from "#/hooks/use-localized";
 import { formatMinutes } from "#/lib/format-minutes";
 import { formatNumber } from "#/lib/format-number";
+import { recipeAsFood } from "#/lib/recipes/as-food";
 import { minutesByKind } from "#/lib/recipes/minutes";
 import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
 import type { RecipeLine, RecipeStep, ShownRecipe } from "#/lib/schemas/recipe";
@@ -29,14 +30,25 @@ export function RecipeView({ recipe }: { recipe: ShownRecipe }) {
 	const description = useLocalized()(recipe.description);
 	const parts = useMemo(() => {
 		const foods = keyBy(recipe.ingredients, ({ _id }) => _id);
-		return recipe.lines.flatMap(({ id, amount, item: { ingredientId } }) => {
-			const food = foods[ingredientId];
-			return food ? [{ id, amount, ingredientId, food }] : [];
+		const recipes = keyBy(recipe.recipes, ({ _id }) => _id);
+		return recipe.lines.flatMap(({ id, amount, item }): RecipePart[] => {
+			if ("recipeId" in item) {
+				const found = recipes[item.recipeId];
+				const entity = { kind: "recipe", id: item.recipeId } as const;
+				return found ? [{ id, amount, entity, food: recipeAsFood(found) }] : [];
+			}
+			const food = foods[item.ingredientId];
+			const entity = { kind: "ingredient", id: item.ingredientId } as const;
+			return food ? [{ id, amount, entity, food }] : [];
 		});
 	}, [recipe]);
 
 	return (
-		<RecipePartsProvider parts={parts} steps={recipe.steps}>
+		<RecipePartsProvider
+			recipeId={recipe._id}
+			parts={parts}
+			steps={recipe.steps}
+		>
 			<div className="@container flex flex-col gap-6">
 				<Photo
 					url={recipe.photoUrl}
@@ -141,11 +153,11 @@ function PartLine({
 }: { part: RecipePart | undefined } & Partial<
 	Pick<RecipeLine, "note" | "isOptional">
 >) {
-	const id = part?.ingredientId;
-	if (!id) return null;
+	const entity = part?.entity;
+	if (!entity) return null;
 	return (
 		<LineText {...line} amount={part.amount} food={part.food}>
-			{(name) => <EntityBadge kind="ingredient" id={id} text={name} />}
+			{(name) => <EntityBadge {...entity} text={name} />}
 		</LineText>
 	);
 }

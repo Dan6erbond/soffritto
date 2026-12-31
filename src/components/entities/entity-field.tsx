@@ -2,12 +2,13 @@ import { Suspense, useContext, useState } from "react";
 import { useFieldContext } from "#/components/form/form-context";
 import { FormField, type FormFieldProps } from "#/components/form/form-field";
 import { useLocalized } from "#/hooks/use-localized";
+import type { EntityKind } from "#/lib/schemas/entity";
 import { CreateEntityContext } from "./create-entity";
 import { EntityPicker, type EntityPickerProps } from "./entity-picker";
 import { entityTypes } from "./entity-types";
 
 type EntityFieldProps = FormFieldProps &
-	Pick<EntityPickerProps, "kind" | "except">;
+	Pick<EntityPickerProps, "except"> & { kind: EntityKind };
 
 /**
  * Picks a record by searching for its name, and stores its id. What isn't there yet can
@@ -25,9 +26,11 @@ export function EntityField({ kind, except, ...props }: EntityFieldProps) {
 			<FormField {...props}>
 				{(control) => (
 					<EntityPicker
-						kind={kind}
+						kinds={[kind]}
 						except={except}
-						value={field.state.value}
+						value={
+							field.state.value ? { kind, id: field.state.value } : undefined
+						}
 						name={name?.value ?? ""}
 						onPick={(next) => field.handleChange(next?._id)}
 						onCreate={Create && setNewName}

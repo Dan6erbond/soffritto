@@ -1,4 +1,3 @@
-import { convexQuery } from "@convex-dev/react-query";
 import { useSelector } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { round } from "es-toolkit";
@@ -22,8 +21,8 @@ import type { Entity } from "#/lib/schemas/entity";
 import type { LineInput, UseInput } from "#/lib/schemas/recipe-form";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
-import { api } from "#convex/api";
 import { recipeInput } from "./empty-recipe";
+import { foodOfItem, itemQuery } from "./item-food";
 import { LineBalance } from "./line-balance";
 import { LineText } from "./line-text";
 import { NewInLineBadge, NewInLineFields } from "./new-in-line";
@@ -127,12 +126,14 @@ export const LineFields = withForm({
 							({ id }) => id !== NEW_MEASURE,
 						)}
 						newMeasure={
-							localize(line.newMeasure?.name as Entity["name"] | undefined)
-								?.value || m.recipe_measure_new()
+							line.item.kind === "recipe"
+								? undefined
+								: localize(line.newMeasure?.name as Entity["name"] | undefined)
+										?.value || m.recipe_measure_new()
 						}
 						autoFocus={isOpen}
 					/>
-					<LineIngredientField form={form} index={index} />
+					<LineItemField form={form} index={index} />
 				</div>
 				<NewInLineFields form={form} index={index} />
 				<form.AppField name={`lines[${index}].note`}>
@@ -189,29 +190,30 @@ function RemoveButton({
 	);
 }
 
-/** Picks the ingredient of a line, or takes what is typed as a new one. */
-const LineIngredientField = withForm({
+/** Picks the ingredient or recipe of a line, or takes what is typed as a new one. */
+const LineItemField = withForm({
 	defaultValues: recipeInput,
 	props: { index: 0 },
 	render: function Render({ form, index }) {
 		const language = useFormLanguage()?.language ?? getLocale();
 		const localize = useLocalized();
 		const queryClient = useQueryClient();
-		const { _id: workspaceId } = useWorkspace();
+		const workspace = useWorkspace();
+		const { recipeId } = useRecipeParts();
 
 		/** Each ingredient has its own measures, so the line has to count in the right one. */
-		async function change(ingredient: LineInput["ingredient"]) {
+		async function change(item: LineInput["item"]) {
 			const before = form.getFieldValue(`lines[${index}]`);
-			form.setFieldValue(`lines[${index}].ingredient`, ingredient);
-			const measuresOf = async (id: string | undefined) => {
+			form.setFieldValue(`lines[${index}].item`, item);
+			const measuresOf = async ({ kind, id }: LineInput["item"]) => {
 				if (!id) return [];
 				const found = await queryClient.fetchQuery(
-					convexQuery(api.ingredients.preview, { workspaceId, id }),
+					itemQuery(workspace, { kind, id }),
 				);
-				return found?.measures ?? [];
+				return foodOfItem({ kind }, found)?.measures ?? [];
 			};
-			const measuresBefore = await measuresOf(before.ingredient.id);
-			const measures = await measuresOf(ingredient.id);
+			const measuresBefore = await measuresOf(before.item);
+			const measures = await measuresOf(item);
 			const { unit, newMeasure } = carryMeasureOver(
 				before,
 				measuresBefore,
@@ -219,7 +221,7 @@ const LineIngredientField = withForm({
 			);
 			form.setFieldValue("lines", (lines) =>
 				lines.map((line) =>
-					line.ingredient === ingredient
+					line.item === item
 						? { ...line, amount: { ...line.amount, unit }, newMeasure }
 						: line,
 				),
@@ -241,21 +243,25 @@ const LineIngredientField = withForm({
 		}
 
 		return (
-			<form.AppField name={`lines[${index}].ingredient`}>
+			<form.AppField name={`lines[${index}].item`}>
 				{(field) => {
 					const { value } = field.state;
 					return (
-						<FormField label={m.recipe_line_ingredient()}>
+						<FormField label={m.recipe_line_item()}>
 							{(control) => (
 								<EntityPicker
-									kind="ingredient"
-									value={value?.id}
+									kinds={["ingredient", "recipe"]}
+									except={recipeId}
+									value={
+										value?.id ? { kind: value.kind, id: value.id } : undefined
+									}
 									name={
 										localize(value?.name as Entity["name"] | undefined)
 											?.value ?? ""
 									}
 									onPick={(picked) =>
 										change({
+											kind: picked?.kind ?? "ingredient",
 											id: picked?._id,
 											name: picked?.name ?? {},
 											category: "other",
@@ -263,6 +269,7 @@ const LineIngredientField = withForm({
 									}
 									onCreate={(name) =>
 										change({
+											kind: "ingredient",
 											id: undefined,
 											name: { [language]: name },
 											category: "other",

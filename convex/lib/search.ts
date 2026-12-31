@@ -15,7 +15,7 @@ import { sortNameOf } from "#/lib/sort-name";
 import { typedKeys } from "#/lib/typed-keys";
 import type { DataModel, Doc } from "../_generated/dataModel";
 import type { DatabaseReader } from "../_generated/server";
-import { ingredientsOf } from "./recipe_uses";
+import { ingredientsOf, recipesIn } from "./recipe_uses";
 import { getTags } from "./tags";
 
 const ROWS_PER_REBUILD = 100;
@@ -80,11 +80,12 @@ export function createSearch<Model extends GenericDataModel>(
 }
 
 async function textOfRecipe(recipe: Doc<"recipes">, db: DatabaseReader) {
-	const [tags, ingredients] = await Promise.all([
+	const [tags, ingredients, recipes] = await Promise.all([
 		getTags({ db }, recipe.tagIds),
 		ingredientsOf({ db }, recipe),
+		recipesIn({ db }, recipe),
 	]);
-	return recipeSearchText({ ...recipe, tags, ingredients });
+	return recipeSearchText({ ...recipe, tags, ingredients, recipes });
 }
 
 /** Every table that people can search, with its functions from `src/lib/`. */

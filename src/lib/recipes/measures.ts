@@ -8,11 +8,15 @@ import {
 import type { Localized } from "#/lib/schemas/common/localized";
 import type { Measure } from "#/lib/schemas/food";
 import type { LineInput } from "#/lib/schemas/recipe-form";
+import { portionOf } from "./as-food";
 import { type MeasureWordId, measureNameOf } from "./measure-words";
 
 type CountedIn = Pick<LineInput, "newMeasure"> & { unit: AmountInput["unit"] };
 
-/** Counts in the food's own measure if it has one with this name, or else in a new one. */
+/**
+ * Counts in the food's own measure if it has one with this name, or else in a new one. A
+ * recipe gets no new ones, so it's counted in portions.
+ */
 export function countIn(
 	name: Localized<string>,
 	measures: Measure[] = [],
@@ -20,8 +24,9 @@ export function countIn(
 	const known = measures.find((measure) =>
 		Object.values(name).some((wanted) => isCalled(measure.name, wanted)),
 	);
-	return known
-		? { unit: measureChoice(known.id), newMeasure: undefined }
+	const counted = known ?? portionOf(measures);
+	return counted
+		? { unit: measureChoice(counted.id), newMeasure: undefined }
 		: {
 				unit: measureChoice(NEW_MEASURE),
 				newMeasure: { name, grams: "" },
