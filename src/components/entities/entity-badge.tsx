@@ -29,6 +29,7 @@ interface EntityBadgeProps {
 	name?: string;
 	/** Shown instead of the name, such as its plural. */
 	text?: { value: string; language: Language };
+	className?: string;
 }
 
 function useEntityName({ kind, id, name, text }: EntityBadgeProps) {

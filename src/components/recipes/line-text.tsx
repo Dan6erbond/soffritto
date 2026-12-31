@@ -23,6 +23,9 @@ type LineTextProps = Partial<
 	children?: (name: { value: string; language: Language }) => ReactNode;
 };
 
+/** Makes a badge with the name of the food as large as the amount before it. */
+export const lineBadge = "h-auto py-0 text-[1em] [&>svg]:size-[1em]!";
+
 /** A line as people read it, such as "2 onions, sliced". */
 export function LineText({
 	amount,
@@ -48,16 +51,18 @@ export function LineText({
 		<>
 			{amount && (
 				<>
-					<span className="font-medium">
-						<AmountText amount={amount} measures={measures} withoutPiece />
-					</span>{" "}
+					<AmountText amount={amount} measures={measures} withoutPiece />{" "}
 					{pieces !== undefined && (
 						<>({m.recipe_line_pieces({ count: formatNumber(pieces) })}) </>
 					)}
 				</>
 			)}
 			{shown &&
-				(children?.(shown) ?? <span lang={shown.language}>{shown.value}</span>)}
+				(children?.(shown) ?? (
+					<span className="font-medium" lang={shown.language}>
+						{shown.value}
+					</span>
+				))}
 			{note && (
 				<span className="text-muted-foreground" lang={note.language}>
 					, {note.value}
