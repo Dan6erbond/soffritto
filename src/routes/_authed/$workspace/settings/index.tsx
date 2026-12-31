@@ -11,12 +11,12 @@ import { WorkspaceFields } from "#/components/workspaces/workspace-fields";
 import { membersQuery } from "#/hooks/use-members";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
-import { membersLink } from "#/lib/links";
+import { categoriesLink, membersLink } from "#/lib/links";
 import { can } from "#/lib/permissions";
 import { createWorkspaceSchema } from "#/lib/schemas/workspace";
 import { roleIcons, roleLabels } from "#/lib/workspace";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export const Route = createFileRoute("/_authed/$workspace/settings/")({
 	loader: async ({ context: { queryClient, workspace } }) => {
@@ -46,6 +46,16 @@ function Settings() {
 						</StretchedLink>
 					</CardTitle>
 					<CardDescription>{m.members_hint()}</CardDescription>
+				</CardHeader>
+			</LinkCard>
+			<LinkCard>
+				<CardHeader>
+					<CardTitle>
+						<StretchedLink {...categoriesLink(workspace)}>
+							{m.categories_title()}
+						</StretchedLink>
+					</CardTitle>
+					<CardDescription>{m.categories_hint()}</CardDescription>
 				</CardHeader>
 			</LinkCard>
 			<LeaveWorkspace />

@@ -1,5 +1,6 @@
 import { useConvexMutation } from "@convex-dev/react-query";
 import { useMutation } from "@tanstack/react-query";
+import type { OptimisticUpdate } from "convex/browser";
 import type {
 	FunctionArgs,
 	FunctionReference,
@@ -14,9 +15,17 @@ import { errorText } from "#/components/error-text";
  */
 export function useSave<Mutation extends FunctionReference<"mutation">>(
 	mutation: Mutation,
-	{ saved }: { saved: () => string },
+	{
+		saved,
+		optimistic,
+	}: {
+		saved: () => string;
+		/** Shows the change at once, by changing the queries that will show it. */
+		optimistic?: OptimisticUpdate<FunctionArgs<Mutation>>;
+	},
 ) {
-	const run = useConvexMutation(mutation);
+	const mutate = useConvexMutation(mutation);
+	const run = optimistic ? mutate.withOptimisticUpdate(optimistic) : mutate;
 	return useMutation({
 		mutationFn: (args: FunctionArgs<Mutation>) =>
 			run(...([args] as OptionalRestArgs<Mutation>)),

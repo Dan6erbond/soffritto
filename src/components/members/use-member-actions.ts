@@ -5,7 +5,7 @@ import { useWorkspace } from "#/hooks/use-workspace";
 import { can, type Permission } from "#/lib/permissions";
 import type { ListedMember } from "#/lib/schemas/workspace";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 type MemberAction = {
 	label: string;

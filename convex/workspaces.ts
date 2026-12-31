@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
 	createWorkspaceSchema,
 	memberWorkspaceSchema,
+	updateCategoryOrderSchema,
 	updateWorkspaceSchema,
 	workspaceSchema,
 } from "#/lib/schemas/workspace";
@@ -38,6 +39,15 @@ export const create = authedMutation({
 export const update = workspaceMutation({
 	allow: "workspace.rename",
 	args: updateWorkspaceSchema,
+	returns: z.null(),
+	handler: async (ctx, changes) => {
+		await updateWorkspace(ctx, ctx.workspace, changes);
+		return null;
+	},
+});
+
+export const updateCategoryOrder = workspaceMutation({
+	args: updateCategoryOrderSchema,
 	returns: z.null(),
 	handler: async (ctx, changes) => {
 		await updateWorkspace(ctx, ctx.workspace, changes);

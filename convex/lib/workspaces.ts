@@ -3,6 +3,7 @@ import { can, type Permission } from "#/lib/permissions";
 import type {
 	createWorkspaceSchema,
 	MemberWorkspace,
+	updateCategoryOrderSchema,
 	updateWorkspaceSchema,
 } from "#/lib/schemas/workspace";
 import { workspaceSlugs } from "#/lib/slugs";
@@ -30,9 +31,9 @@ function getWorkspaceBySlug(ctx: Reader, slug: string) {
 
 function asSeenBy(
 	member: Doc<"workspaceMembers">,
-	{ _id, name, slug }: Doc<"workspaces">,
+	{ _id, name, slug, categoryOrder }: Doc<"workspaces">,
 ): MemberWorkspace {
-	return { _id, name, slug, role: member.role };
+	return { _id, name, slug, categoryOrder, role: member.role };
 }
 
 /**
@@ -88,7 +89,9 @@ export async function createWorkspace(
 export async function updateWorkspace(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
-	changes: z.output<typeof updateWorkspaceSchema>,
+	changes:
+		| z.output<typeof updateWorkspaceSchema>
+		| z.output<typeof updateCategoryOrderSchema>,
 ) {
 	await ctx.db.patch("workspaces", workspace._id, changes);
 }

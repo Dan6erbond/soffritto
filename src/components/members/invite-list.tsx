@@ -13,7 +13,7 @@ import { useOpenInvites } from "#/hooks/use-invites";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 import { CopyInviteButton } from "./copy-invite-button";
 
 export function InviteList() {

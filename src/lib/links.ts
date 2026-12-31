@@ -19,6 +19,12 @@ export const membersLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
 		params: { workspace: slug },
 	});
 
+export const categoriesLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({
+		to: "/$workspace/settings/categories",
+		params: { workspace: slug },
+	});
+
 export const newInviteLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
 	linkOptions({
 		to: "/$workspace/settings/members/invite",

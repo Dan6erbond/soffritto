@@ -33,7 +33,7 @@ const texts = {
 	name: { header: m.field_name },
 	category: {
 		header: m.food_category,
-		options: () => choiceItems(foodCategorySchema, foodCategoryLabels),
+		options: () => choiceItems(foodCategorySchema.options, foodCategoryLabels),
 	},
 	kcal: { header: m.nutrition_kcal },
 	protein: { header: m.nutrition_protein },
@@ -41,7 +41,7 @@ const texts = {
 	carbs: { header: m.nutrition_carbs },
 	source: {
 		header: m.food_source,
-		options: () => choiceItems(foodSourceSchema, foodSourceLabels),
+		options: () => choiceItems(foodSourceSchema.options, foodSourceLabels),
 	},
 	updatedAt: { header: m.food_updated },
 };

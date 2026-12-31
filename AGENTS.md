@@ -42,6 +42,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
 - Names of people come from `getUser` when a record is read. Never copy them into a record.
+- What people sort by hand is a `SortableList`. It hands over all items in their new order, which is saved as a whole.
+- Food categories always come from `useFoodCategories`, in the order of the workspace, never straight from the schema.
 - What people can do with a record is one list of actions, such as `useIngredientActions`, with label, icon and handler. `ActionButtons` shows them, and asks first if an action has a `confirm`.
 - Show the parts of a record with `Section`, and short values with `ValueList`.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`. Show a moment as a day with `useFormatDate`.
@@ -56,7 +58,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`, and picked with `field.ChoiceField` in a form, or in a `Select` with `choiceItems` elsewhere. Call a label only while rendering, so that it's in the right language.
 - Content that people translate is `localized(schema)`, whatever the schema is. Components read it with `useLocalized` and pass the language on as `lang`, everything else uses `pickLanguage`. It's edited with `field.LocalizedField`, which takes a function for the input of one language.
 - In a form's schema, a localized field is `localizedInput(typed, stored)`, and another group of optional fields is `filledInput(typed, stored)`. Both drop what was left empty. A number is typed into a `TextField` and read by `numberInput`, which also takes "1,5" and "1½". Fill the form with `z.encode`.
-- Save through `useSave`. It shows what was saved and what failed.
+- Save through `useSave`. It shows what was saved and what failed. What someone drags or ticks has to stay where they put it, so give it an `optimistic` update.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
 
 ## Lists

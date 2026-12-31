@@ -14,7 +14,7 @@ import {
 } from "#/lib/schemas/workspace";
 import { roleLabels } from "#/lib/workspace";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 type RoleSelectProps = { member: ListedMember; disabled: boolean };
 
@@ -22,7 +22,7 @@ type RoleSelectProps = { member: ListedMember; disabled: boolean };
 export function RoleSelect({ member, disabled }: RoleSelectProps) {
 	const { _id: workspaceId } = useWorkspace();
 	const setRole = useSave(api.members.setRole, { saved: m.saved });
-	const items = choiceItems(workspaceRoleSchema, roleLabels);
+	const items = choiceItems(workspaceRoleSchema.options, roleLabels);
 
 	return (
 		<Select

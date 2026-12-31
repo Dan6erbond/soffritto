@@ -1,8 +1,9 @@
 import type { z } from "zod";
 import { withFieldGroup } from "#/components/form/use-app-form";
 import { FieldLegend, FieldSet } from "#/components/ui/field";
+import { useFoodCategories } from "#/hooks/use-food-categories";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
-import { foodCategorySchema, type foodFormSchema } from "#/lib/schemas/food";
+import type { foodFormSchema } from "#/lib/schemas/food";
 import { m } from "#/paraglide/messages";
 
 /** What `foodFormSchema` needs in a new form. */
@@ -33,7 +34,7 @@ export const FoodFields = withFieldGroup({
 				{(field) => (
 					<field.ChoiceField
 						label={m.food_category()}
-						choices={foodCategorySchema.options}
+						choices={useFoodCategories()}
 						labels={foodCategoryLabels}
 						icons={foodCategoryIcons}
 					/>

@@ -20,7 +20,7 @@ import { membersLink } from "#/lib/links";
 import { can } from "#/lib/permissions";
 import type { ListedInvite } from "#/lib/schemas/invite";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export const Route = createFileRoute(
 	"/_authed/$workspace/settings/members/invite",

@@ -12,7 +12,7 @@ import { workspaceLink } from "#/lib/links";
 import { createWorkspaceSchema } from "#/lib/schemas/workspace";
 import { workspaceSlugs } from "#/lib/slugs";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export const Route = createFileRoute("/_authed/workspaces/new")({
 	loader: async ({ context }) => {

@@ -1,6 +1,7 @@
+import { uniq } from "es-toolkit";
 import type { IconName } from "lucide-react/dynamic";
 import { m } from "#/paraglide/messages";
-import type { FoodCategory } from "./schemas/food";
+import { type FoodCategory, foodCategorySchema } from "./schemas/food";
 
 export const foodCategoryLabels: Record<FoodCategory, () => string> = {
 	produce: m.category_produce,
@@ -52,3 +53,17 @@ export const foodCategoryIcons: Record<FoodCategory, IconName> = {
 	alcohol: "wine",
 	other: "shopping-basket",
 };
+
+/**
+ * All categories in the order of a workspace, or in ours if it has none. One that the
+ * saved order doesn't know yet comes after the category it follows by default.
+ */
+export function orderFoodCategories(saved: readonly FoodCategory[] = []) {
+	const ordered = uniq(saved);
+	foodCategorySchema.options.forEach((category, index, defaults) => {
+		if (ordered.includes(category)) return;
+		const before = defaults[index - 1];
+		ordered.splice(before ? ordered.indexOf(before) + 1 : 0, 0, category);
+	});
+	return ordered;
+}
