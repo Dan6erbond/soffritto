@@ -256,7 +256,7 @@ function KnownProducts({
 	onPick,
 }: {
 	name: string;
-	productId: ShownProduct["_id"] | undefined;
+	productId: string | undefined;
 	onPick: (product: ShownProduct) => void;
 }) {
 	const { _id: workspaceId } = useWorkspace();

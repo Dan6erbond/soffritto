@@ -2,9 +2,9 @@
 
 **Goal**: Let a workspace record what is in the freezer and find it again with its age and preparation, such as the jalapeño poppers from ALDI.
 
-**State**: The epic [Products and stock (#123)](https://github.com/Dan6erbond/soffritto/issues/123) and its seven issues are filed. Nothing is built.
+**State**: The epic [Products and stock (#123)](https://github.com/Dan6erbond/soffritto/issues/123) and its seven issues are filed. A first version of [Put products in the freezer and find them again (#124)](https://github.com/Dan6erbond/soffritto/issues/124) is on the branch `claude/products-stock-124`. It has never been opened in the app.
 
-**Next**: Build [Put products in the freezer and find them again (#124)](https://github.com/Dan6erbond/soffritto/issues/124), which is the whole popper case. The other issues follow as stacked pull requests.
+**Next**: Try the first version in the app, and add what is missing: access tests, editing a product, managing places in the settings, typing an exact amount that is left, and undo in the message after "Used up".
 
 **Needs you**: Look over the details that were filled in without asking you, under "Tasks".
 
