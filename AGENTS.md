@@ -119,7 +119,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A tool that asks first also needs an entry in `toolSubjects` in `src/lib/ai/tool-subjects.ts`, which names the records on its card.
 - An answer that asks something ends there, and its tool call has no result yet. `convex/lib/chat_questions.ts` is the only place that gives such a call a result, or starts the run that goes on after a yes. That run points to the one that asked with `continues`.
 - A tool without a function of ours, such as `ask_user`, goes into `talkingTools`.
-- Search is the provider's own, in `convex/lib/ai/search.ts`, and only for models with the ability `search`. `withEarlierSearches` turns old searches into plain tool calls for providers that can't read them. Read what a search found with `sourcesOf`.
+- Search is the provider's own, in `convex/lib/ai/search.ts`, and only for models with the ability `search`. `withEarlierSearches` turns old searches into plain tool calls for providers that can't read them. `sourcesOf` reads what a search found, and `AnswerSources` lists it below the answer.
 - Every field of a schema that a tool uses has a `.describe()`. An id takes its description as the second argument of `idField`.
 - A mutation of a tool gets a `toolCall`. Then `withUndo` keeps the old version of every record it changes in `chatActions`, and the audit fields name the model. A table whose records can be undone has an entry in `undoable` in `convex/lib/undo.ts`, which says when one is still used.
 - An error of a provider becomes one of our codes in `convex/lib/ai/failures.ts`, which the chat shows with a button to go on.

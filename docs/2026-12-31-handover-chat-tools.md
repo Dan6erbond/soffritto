@@ -20,6 +20,14 @@ Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
 
 **How**: Follow "Try it" in the pull request. `AI_KEY=… AI_MODEL=anthropic/claude-sonnet-5.6 npm run test:model` also asks a real model six questions through OpenRouter, including one with an instruction hidden in an ingredient. It costs a little and has never run.
 
+### 🟡 Test the list of sources in the browser
+
+**Status**: open
+
+**Why**: The function tests cover what each provider reports, but no browser test shows the list. The stand-in for AI providers, `e2e/setup/ai-server.ts`, speaks the general OpenAI-compatible format, which has no web search.
+
+**How**: Let the stand-in answer as OpenRouter too, with `url_citation` annotations, and check **Sources** below the answer.
+
 ### 🟡 Look at the cards and the faded suggestion
 
 **Status**: open
@@ -86,9 +94,15 @@ The tool is `suggest_reply`, and the answer ends with it, so it needs no further
 <details>
 <summary>How it works</summary>
 
-[`convex/lib/ai/search.ts`](../convex/lib/ai/search.ts) turns on the provider's own search for models with the ability `search`. The same file rewrites old searches for providers that can't read them.
+[`convex/lib/ai/search.ts`](../convex/lib/ai/search.ts) turns on the provider's own search for models with the ability `search`. The same file rewrites old searches for providers that can't read them. [`answer-sources.tsx`](../src/components/chat/answer-sources.tsx) lists the pages below the answer, with the `Sources` component of AI Elements.
 
 </details>
+
+## Decided by the user
+
+- **Suggestions** are faded text in the message box, and only when there's an obvious next step.
+- **Web search** is ticked by an owner for each model. There's no switch in the chat.
+- **Sources** are listed below the answer, with the component of AI Elements and only a small mapper of our own.
 
 ## Files shared with the chat feedback work
 

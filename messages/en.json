@@ -532,7 +532,7 @@
 	"ai_ability_search": "Search the web, which can cost extra",
 	"chat_searched": "Searched the web",
 	"chat_searched_for": "Searched the web for “{query}”",
-	"chat_sources": "Sources",
+	"chat_sources": "Sources ({count})",
 	"chat_approve_question": "Should the AI do this?",
 	"chat_approve": "Yes, do it",
 	"chat_decline": "No",
