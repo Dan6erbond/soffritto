@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StepInput } from "#/lib/schemas/recipe-form";
-import { assignUses, suggestedAmount } from "./assign-uses";
+import { addUses, assignUses, suggestedAmount, takeUses } from "./assign-uses";
 
 const step = (id: string, uses?: StepInput["uses"]): StepInput => ({
 	id,
@@ -34,6 +34,29 @@ it("leaves alone what someone assigned", () => {
 	expect(added).toHaveLength(2);
 });
 
+it("goes back and forth, and keeps what someone changed since", () => {
+	const lines = [flour, eggs];
+	const suggested = [[{ lineId: "flour" }, { lineId: "eggs" }], []];
+	const before = [step("a"), step("b")];
+	const { steps, added } = assignUses(before, suggested, lines);
+	const [a, b] = steps;
+	const note = { en: "beaten" };
+	const edited = [
+		{ ...a, uses: a.uses?.map((use) => ({ ...use, note })), minutes: "5" },
+		b,
+	];
+	const undone = takeUses(edited, added);
+	expect(undone.steps).toEqual([
+		{ ...before[0], uses: [], minutes: "5" },
+		before[1],
+	]);
+	expect(addUses(undone.steps, undone.taken, lines)).toEqual(edited);
+
+	const byHand = { ...added[0].use, id: "u" };
+	const again = addUses([step("a"), step("b", [byHand])], added, lines);
+	expect(again[0].uses).toEqual([added[1].use]);
+});
+
 describe("the amount of a step", () => {
 	it("is what its text says", () => {
 		const some = { value: 50, unit: "g" } as const;
@@ -41,7 +64,7 @@ describe("the amount of a step", () => {
 			value: "50",
 			unit: "g",
 		});
-		expect(suggestedAmount({ isHalf: true }, flour).value).toBe("100");
+		expect(suggestedAmount({ share: 0.5 }, flour).value).toBe("100");
 		expect(suggestedAmount({ amount: { value: 2 } }, eggs)).toEqual({
 			value: "2",
 			unit: "piece",

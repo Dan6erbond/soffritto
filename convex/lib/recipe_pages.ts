@@ -16,6 +16,7 @@ import {
 import { guessMeasureRegion } from "#/lib/units";
 import { fail } from "./errors";
 import { fetchPublic } from "./fetch_page";
+import { readPageUses } from "./recipe_page_uses";
 
 const MAX_PAGE_BYTES = 5 * 1024 * 1024;
 /** The library wants a photo. This stands for a page without one. */
@@ -75,6 +76,20 @@ function draftOf(recipe: RecipeObject, url: string) {
 	});
 }
 
+function withUses(draft: RecipeDraft, html: string): RecipeDraft {
+	const { lines, steps } = draft;
+	const uses = readPageUses(html, {
+		lines: lines.length,
+		steps: steps.length,
+	});
+	return {
+		...draft,
+		steps: steps.map((step, index) =>
+			uses[index]?.length ? { ...step, uses: uses[index] } : step,
+		),
+	};
+}
+
 async function loadPhoto(address: string) {
 	const photo = await fetchPublic(address, {
 		maxBytes: MAX_PHOTO_BYTES,
@@ -100,12 +115,11 @@ export async function readRecipePage(address: string): Promise<RecipePage> {
 		fallbackImage: NO_PHOTO,
 		schema: anyRecipe,
 	});
-	const draft = result.success
-		? draftOf(result.data, page.url).data
-		: undefined;
-	if (!result.success || !draft || isEmptyDraft(draft)) {
+	const read = result.success ? draftOf(result.data, page.url).data : undefined;
+	if (!result.success || !read || isEmptyDraft(read)) {
 		return fail("page_without_recipe");
 	}
+	const draft = withUses(read, page.html);
 	if (result.data.image === NO_PHOTO) return { draft };
 	try {
 		return { draft, photo: await loadPhoto(result.data.image) };

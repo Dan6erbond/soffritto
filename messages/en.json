@@ -509,8 +509,9 @@
 	"recipe_line_remove_title": "Remove {line} from the steps too?",
 	"recipe_line_remove_description": "Some steps use this ingredient. Where a text mentions it, only its name stays.",
 	"recipe_line_remove_confirm": "Remove",
-	"undo": "Undo",
 	"recipe_auto_sort": "Auto-sort ingredients",
+	"recipe_auto_sort_undo": "Undo sorting",
+	"recipe_auto_sort_redo": "Redo sorting",
 	"recipe_auto_sort_none": "No step names any of the ingredients that are left.",
 	"recipe_auto_sort_done": [
 		{

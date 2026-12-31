@@ -57,7 +57,8 @@ export interface SuggestedUse {
 	lineId: string;
 	/** Only if the text says one of these. Otherwise the step takes what the others leave. */
 	amount?: ReadLine["amount"];
-	isHalf?: boolean;
+	/** The part of the whole amount, such as 0.5. */
+	share?: number;
 }
 
 /**
@@ -117,7 +118,8 @@ export function suggestUses(
 			const amount = readAmount(text, start, name);
 			if (amount) return [{ lineId: id, amount }];
 			const before = words.slice(Math.max(0, place - 3), place);
-			return [{ lineId: id, isHalf: before.some((word) => half.test(word)) }];
+			const isHalf = before.some((word) => half.test(word));
+			return [{ lineId: id, share: isHalf ? 0.5 : undefined }];
 		});
 	});
 }

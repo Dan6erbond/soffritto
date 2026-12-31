@@ -70,6 +70,18 @@ test("reads a recipe in German, also if its photo is gone", async () => {
 	expect(draft.photo).toBeUndefined();
 });
 
+test("takes over which ingredients a page gives to its steps", async () => {
+	const { read } = await setup();
+	const { steps } = await read("/risotto.html");
+	expect(steps.map(({ uses }) => uses)).toEqual([
+		[{ line: 1 }, { line: 2, share: 0.5 }],
+		undefined,
+		[{ line: 2 }],
+	]);
+	const { steps: plain } = await read("/pancakes.html");
+	expect(plain.some(({ uses }) => uses)).toBe(false);
+});
+
 test("says why a page can't be read", async () => {
 	const { codeOf } = await setup();
 	expect(await codeOf("/no-recipe.html")).toBe("page_without_recipe");

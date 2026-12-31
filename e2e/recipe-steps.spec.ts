@@ -1,11 +1,16 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { lines, openForm, paste, steps, waitForRecipe } from "./recipe-page";
+import {
+	lines,
+	openForm,
+	paste,
+	steps,
+	usesOf,
+	waitForRecipe,
+} from "./recipe-page";
 
 const picker = (page: Page) =>
 	page.getByRole("combobox", { name: "Add an ingredient to this step" });
-const usesOf = (page: Page, step: number) =>
-	page.getByRole("list", { name: "Ingredients of this step" }).nth(step - 1);
 
 /** Types into the picker of a step, and takes what it offers first. */
 async function use(page: Page, step: number, typed: string, offered: RegExp) {
@@ -89,10 +94,13 @@ test("assigns the ingredients that the steps name, and takes it back", async ({
 	await expect(usesOf(page, 2)).toContainText("50 g Flour");
 	await expect(usesOf(page, 2)).not.toContainText("Onion");
 
-	await page.getByRole("button", { name: "Undo" }).click();
+	await page.getByRole("button", { name: "Undo sorting" }).click();
 	await expect(usesOf(page, 1).getByRole("listitem")).toHaveCount(1);
 	await expect(usesOf(page, 1)).toContainText("1 Onion");
 	await expect(sort).toBeVisible();
+	await page.getByRole("button", { name: "Redo sorting" }).click();
+	await expect(usesOf(page, 1)).toContainText("150 g Flour");
+	await expect(usesOf(page, 2)).toContainText("50 g Flour");
 });
 
 test("mentions an ingredient with an amount that follows the step", async ({

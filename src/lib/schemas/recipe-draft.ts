@@ -41,7 +41,30 @@ export const recipeDraftSchema = z.object({
 		)
 		.max(200),
 	steps: z
-		.array(z.object({ title: shortText.optional(), text: draftText }))
+		.array(
+			z.object({
+				title: shortText.optional(),
+				text: draftText,
+				uses: z
+					.array(
+						z.object({
+							line: z
+								.int()
+								.min(0)
+								.describe("The place of the ingredient in `lines`, from 0."),
+							share: z
+								.number()
+								.gt(0)
+								.lt(1)
+								.optional()
+								.describe("0.5 for half. Missing for what other steps leave."),
+						}),
+					)
+					.max(200)
+					.optional()
+					.describe("Only what the source itself assigns, never a guess."),
+			}),
+		)
 		.max(100),
 	/** For the whole recipe, also if a step says some of it. */
 	minutes: z.object({
