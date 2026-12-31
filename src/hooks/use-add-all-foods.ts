@@ -5,10 +5,12 @@ import { api } from "#convex/api";
 import { useSave } from "./use-save";
 import { useWorkspace } from "./use-workspace";
 
-/** Adds all foods to the open workspace. `count` is how many of them are new. */
+/**
+ * Adds all foods to the open workspace. `count` is how many of them are new, or
+ * null while an admin is still importing them.
+ */
 export function useAddAllFoods() {
 	const { _id: workspaceId } = useWorkspace();
-	// Counting reads all foods, so use this only where someone sees the number.
 	const { data: count } = useQuery(
 		convexQuery(api.ingredients.countNewFoods, { workspaceId }),
 	);
