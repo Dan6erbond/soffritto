@@ -15,11 +15,9 @@ import {
 import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
 import type { Reader, Writer } from "./context";
+import { type Counter, foodCount } from "./counts";
 import { fail } from "./errors";
 import { paginateList, searchWords } from "./lists";
-
-/** More than all sources have together, and few enough to read at once. */
-export const MAX_FOODS = 5000;
 
 /** One page of all foods. `language` is the one to sort names in. */
 export function listFoods(
@@ -71,8 +69,8 @@ export function readFoods(ctx: Reader, paginationOpts: PaginationOptions) {
 	return ctx.db.query("foods").paginate(paginationOpts);
 }
 
-export async function countFoods(ctx: Reader) {
-	return (await ctx.db.query("foods").take(MAX_FOODS)).length;
+export function countFoods(ctx: Counter) {
+	return foodCount.count(ctx);
 }
 
 export async function hasFoods(ctx: Reader) {

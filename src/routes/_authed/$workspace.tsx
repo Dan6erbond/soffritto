@@ -69,6 +69,7 @@ function WorkspaceLayout() {
 		<AppFrame
 			switcher={<WorkspaceSwitcher />}
 			items={workspaceItems(workspace)}
+			jobs={{ workspaceId: workspace._id }}
 		>
 			<CreateEntityContext value={createEntity}>
 				<Outlet />

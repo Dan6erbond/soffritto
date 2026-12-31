@@ -50,6 +50,10 @@ function Confirmation({ close }: { close: () => void }) {
 	const { count, addAll, isPending } = useAddAllFoods();
 	if (count === undefined) return <Spinner className="mx-auto" />;
 
+	if (count === null) {
+		return <DialogDescription>{m.foods_still_importing()}</DialogDescription>;
+	}
+
 	return (
 		<>
 			<DialogDescription>

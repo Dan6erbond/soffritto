@@ -18,10 +18,12 @@ import type * as http from "../http.js";
 import type * as ingredients from "../ingredients.js";
 import type * as instance from "../instance.js";
 import type * as invites from "../invites.js";
+import type * as jobs from "../jobs.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
 import type * as lib_context from "../lib/context.js";
+import type * as lib_counts from "../lib/counts.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_files from "../lib/files.js";
 import type * as lib_food_imports from "../lib/food_imports.js";
@@ -32,6 +34,7 @@ import type * as lib_functions from "../lib/functions.js";
 import type * as lib_ingredients from "../lib/ingredients.js";
 import type * as lib_instance from "../lib/instance.js";
 import type * as lib_invites from "../lib/invites.js";
+import type * as lib_jobs from "../lib/jobs.js";
 import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_named from "../lib/named.js";
@@ -70,10 +73,12 @@ declare const fullApi: ApiFromModules<{
   ingredients: typeof ingredients;
   instance: typeof instance;
   invites: typeof invites;
+  jobs: typeof jobs;
   "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/auth_config": typeof lib_auth_config;
   "lib/context": typeof lib_context;
+  "lib/counts": typeof lib_counts;
   "lib/errors": typeof lib_errors;
   "lib/files": typeof lib_files;
   "lib/food_imports": typeof lib_food_imports;
@@ -84,6 +89,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ingredients": typeof lib_ingredients;
   "lib/instance": typeof lib_instance;
   "lib/invites": typeof lib_invites;
+  "lib/jobs": typeof lib_jobs;
   "lib/lists": typeof lib_lists;
   "lib/members": typeof lib_members;
   "lib/named": typeof lib_named;
@@ -134,4 +140,6 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   betterAuth: import("../betterAuth/_generated/component.js").ComponentApi<"betterAuth">;
+  workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
+  aggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"aggregate">;
 };
