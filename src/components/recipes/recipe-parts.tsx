@@ -19,7 +19,7 @@ import type { EntityRef } from "#/lib/schemas/entity";
 import type { FoodFields } from "#/lib/schemas/food";
 import type { PreviewedIngredient } from "#/lib/schemas/ingredient";
 import type { RecipeLine, ShownRecipe, StepUse } from "#/lib/schemas/recipe";
-import { LineText } from "./line-text";
+import { LineText, lineBadge } from "./line-text";
 
 /** The kind of a mention that points to what a step uses. */
 export const USE_MENTION = "use";
@@ -136,9 +136,9 @@ function PartText({
 		<LineText amount={amount} food={food}>
 			{(name) =>
 				entity ? (
-					<Name {...entity} text={name} />
+					<Name {...entity} text={name} className={lineBadge} />
 				) : (
-					<Badge variant="secondary" lang={name.language}>
+					<Badge variant="secondary" className={lineBadge} lang={name.language}>
 						{name.value}
 					</Badge>
 				)
