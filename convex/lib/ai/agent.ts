@@ -95,7 +95,7 @@ type ClaimedRun = {
 export async function answerChat(
 	ctx: WorkspaceActionCtx,
 	{ runId }: { runId: Id<"chatRuns"> },
-) {
+): Promise<void> {
 	const { workspace } = ctx;
 	const ids = { workspaceId: workspace._id, runId };
 	const run: ClaimedRun | null = await ctx.runMutation(

@@ -10,7 +10,7 @@ import { workspaceAction } from "./lib/functions";
 export const write = workspaceAction({
 	args: chatRunIdSchema,
 	returns: z.null(),
-	handler: async (ctx, args) => {
+	handler: async (ctx, args): Promise<null> => {
 		await answerChat(ctx, args);
 		return null;
 	},

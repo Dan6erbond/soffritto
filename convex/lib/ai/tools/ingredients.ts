@@ -12,7 +12,7 @@ import {
 } from "#/lib/schemas/ingredient";
 import { richTextToPlain } from "#/lib/schemas/rich-text";
 import { api } from "../../../_generated/api";
-import { convexTool } from "../convex_tool";
+import { type ConvexTool, convexTool } from "../convex_tool";
 
 const ingredientId = idField(
 	"ingredients",
@@ -24,7 +24,8 @@ const notForAi = { photo: true, notes: true } as const;
 
 const listArgs = listArgsOf(ingredientList);
 
-export const ingredientTools = [
+// Typed by hand, because `api` holds the types of this file, too.
+export const ingredientTools: ConvexTool[] = [
 	convexTool({
 		name: "list_ingredients",
 		description: `Search, filter and sort the ingredients of the workspace. Returns up to ${PAGE_SIZE}, and whether there are more. Use find_ingredients to look up names that you know.`,
