@@ -28,19 +28,19 @@ export function setupConvex() {
 
 type TestConvex = ReturnType<typeof setupConvex>;
 
-/**
- * Signs a new user up through our auth, as the app does, and returns a client that
- * acts as them. Tests create their data this way: by calling our functions, never by
- * writing to tables.
- */
-export async function signUp(t: TestConvex, username: string) {
-	const body = signUpRequestSchema.parse({
-		username,
-		email: `${username}@example.com`,
-		password: "correct-horse-battery",
-	});
+const password = "correct-horse-battery";
+
+/** A client that acts as whoever `enter` signs in. */
+async function clientOf(
+	t: TestConvex,
+	enter: (
+		api: ReturnType<typeof createAuth>["api"],
+	) => Promise<{ user: { id: string }; token: string | null } | null>,
+) {
 	const identity = await t.action(async (ctx) => {
-		const { user, token } = await createAuth(ctx).api.signUpEmail({ body });
+		const entered = await enter(createAuth(ctx).api);
+		if (!entered) throw new Error("Nobody signed in");
+		const { user, token } = entered;
 		const session = await ctx.runQuery(components.betterAuth.adapter.findOne, {
 			model: "session",
 			where: [{ field: "token", value: token }],
@@ -49,6 +49,23 @@ export async function signUp(t: TestConvex, username: string) {
 		return { subject: user.id, sessionId: session._id };
 	});
 	return t.withIdentity(identity);
+}
+
+/**
+ * Signs a new user up through our auth, as the app does, and returns a client that
+ * acts as them. Tests create their data this way: by calling our functions, never by
+ * writing to tables.
+ */
+export function signUp(t: TestConvex, username: string) {
+	const email = `${username}@example.com`;
+	const body = signUpRequestSchema.parse({ username, email, password });
+	return clientOf(t, (api) => api.signUpEmail({ body }));
+}
+
+/** For tests that let so much time pass that everyone is signed out. */
+export function signIn(t: TestConvex, username: string) {
+	const body = { username, password };
+	return clientOf(t, (api) => api.signInUsername({ body }));
 }
 
 /** A workspace with an owner and a member, and someone who doesn't belong to it. */

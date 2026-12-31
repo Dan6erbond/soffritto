@@ -1,11 +1,11 @@
 import type { FunctionArgs } from "convex/server";
-import { millisecondsInDay } from "date-fns/constants";
+import { addDays } from "date-fns";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { errorCodeOf } from "#/lib/errors";
 import { plainToRichText } from "#/lib/schemas/rich-text";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { finishJob, seedWorkspace, setupConvex } from "./test.setup";
+import { finishJob, seedWorkspace, setupConvex, signIn } from "./test.setup";
 
 const {
 	archive,
@@ -173,14 +173,14 @@ test("an old photo comes back until it's deleted", async () => {
 	});
 
 	const [, { id: withSecond }] = (await versions()).page;
-	const now = Date.now();
-	vi.setSystemTime(now + 31 * millisecondsInDay);
+	vi.setSystemTime(addDays(Date.now(), 31));
 	await t.mutation(internal.files.deleteRemoved, {});
-	// Or everyone would have to sign in again.
-	vi.setSystemTime(now);
-	await member.mutation(restoreVersion, { ...recipe, version: withSecond });
+	const later = await signIn(t, "milo");
+	await later.mutation(restoreVersion, { ...recipe, version: withSecond });
 	expect(second).not.toBe(first);
-	expect((await show()).photoId).toBe(first);
+	const { workspaceId, recipeId: id } = recipe;
+	const shown = await later.query(get, { workspaceId, id });
+	expect(shown?.photoId).toBe(first);
 });
 
 test("a version is refused if the recipe would contain itself", async () => {
