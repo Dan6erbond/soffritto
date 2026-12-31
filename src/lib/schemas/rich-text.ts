@@ -103,7 +103,7 @@ export const textFormats = {
 } as const;
 
 // A function, because the editor may change what it gets.
-function emptyState(): EditorState {
+export function emptyRichText(): EditorState {
 	return {
 		root: {
 			type: "root",
@@ -167,6 +167,6 @@ export const richTextCodec = z.codec(
 			stateToPlain(state) === "" ? undefined : JSON.stringify(state),
 		encode: (stored) =>
 			(stored === undefined ? undefined : parseRichText(stored)) ??
-			emptyState(),
+			emptyRichText(),
 	},
 );

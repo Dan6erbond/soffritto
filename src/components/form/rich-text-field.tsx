@@ -1,23 +1,25 @@
 import { ClientOnly } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { RichTextNodes } from "#/components/rich-text/rich-text";
 import { type EditorSize, editorArea } from "#/components/rich-text/theme";
-import type { EditorState } from "#/lib/schemas/rich-text";
+import { type EditorState, emptyRichText } from "#/lib/schemas/rich-text";
 import { useFieldContext } from "./form-context";
 import { FormField, type FormFieldProps } from "./form-field";
 
 const Editor = lazy(() => import("#/components/rich-text/editor"));
 
 /**
- * Formatted text in a form whose schema uses `richTextCodec`. `small` suits a step or a
+ * Formatted text in a form whose schema uses `emptyRichText`. `small` suits a step or a
  * comment, `full` a longer text with headings.
  */
 export function RichTextField({
 	size = "full",
 	...props
 }: FormFieldProps & { size?: EditorSize }) {
-	const field = useFieldContext<EditorState>();
-	const { value } = field.state;
+	const field = useFieldContext<EditorState | undefined>();
+	// Has to stay the same one, or the editor would start over on every render.
+	const [empty] = useState(emptyRichText);
+	const { value = empty } = field.state;
 	const loading = (
 		<>
 			<div className="h-9 border-b" />

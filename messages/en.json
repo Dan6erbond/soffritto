@@ -173,6 +173,86 @@
 	"member_leave_description": "You lose access at once. What you added stays. To come back, you need a new invite.",
 	"member_left": "You left {workspace}",
 	"close": "Close",
+	"field_in_language": "{field} ({language})",
+	"language_add": "Add {language}",
+	"language_remove": "Remove {language}",
+	"tags_hint": "Separate several with a comma or Enter.",
+	"remove": "Remove",
+	"unit_g": "g",
+	"unit_kg": "kg",
+	"unit_ml": "ml",
+	"unit_cl": "cl",
+	"unit_dl": "dl",
+	"unit_l": "l",
+	"unit_tsp": "tsp",
+	"unit_tbsp": "tbsp",
+	"unit_cup": [
+		{
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
+			"match": {
+				"form=one": "cup",
+				"form=other": "cups"
+			}
+		}
+	],
+	"unit_oz": "oz",
+	"unit_lb": "lb",
+	"unit_fl_oz": "fl oz",
+	"unit_pinch": [
+		{
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
+			"match": {
+				"form=one": "pinch",
+				"form=other": "pinches"
+			}
+		}
+	],
+	"unit_piece": [
+		{
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
+			"match": {
+				"form=one": "piece",
+				"form=other": "pieces"
+			}
+		}
+	],
+	"validation_number_invalid": "Enter a number, such as 1.5.",
+	"validation_food_name_length": "Use up to 100 characters.",
+	"validation_nutrition_too_high": "This is too much for 100 g.",
+	"field_name": "Name",
+	"food_category": "Category",
+	"food_plural_name": "Plural",
+	"food_aliases": "Other names",
+	"food_nutrition": "Nutrition per 100 g",
+	"nutrition_kcal": "Calories (kcal)",
+	"nutrition_protein": "Protein (g)",
+	"nutrition_fat": "Fat (g)",
+	"nutrition_carbs": "Carbs (g)",
+	"category_produce": "Fruit and vegetables",
+	"category_herbs_and_spices": "Herbs and spices",
+	"category_meat": "Meat",
+	"category_deli": "Deli",
+	"category_fish_and_seafood": "Fish and seafood",
+	"category_dairy": "Dairy and eggs",
+	"category_cheese": "Cheese",
+	"category_bakery": "Bakery",
+	"category_noodles": "Pasta and noodles",
+	"category_dry_goods": "Rice, grains and pulses",
+	"category_cereal": "Cereal",
+	"category_baking": "Baking",
+	"category_canned": "Canned food",
+	"category_condiments_and_sauces": "Condiments and sauces",
+	"category_oil_and_vinegar": "Oil and vinegar",
+	"category_spreads": "Spreads",
+	"category_sweets": "Sweets and snacks",
+	"category_frozen": "Frozen food",
+	"category_juices_and_soft_drinks": "Juices and soft drinks",
+	"category_coffee_and_tea": "Coffee and tea",
+	"category_alcohol": "Alcohol",
+	"category_other": "Other",
 	"instance_role_admin": "Admin",
 	"instance_role_user": "User",
 	"error_not_admin": "Only admins can do this.",
