@@ -109,6 +109,7 @@ export async function listMessages(
 	const rows = page.map(
 		async ({
 			_id,
+			_creationTime,
 			position,
 			message,
 			runId,
@@ -119,6 +120,7 @@ export async function listMessages(
 				_id,
 				position,
 				message,
+				sentAt: _creationTime,
 				author: runId ? undefined : await authorOf(createdBy),
 				run: run ? listedRun(run) : undefined,
 			};

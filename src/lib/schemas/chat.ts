@@ -167,6 +167,7 @@ export const listedMessageSchema = chatMessageSchema
 	.pick({ position: true, message: true })
 	.extend({
 		_id: idField("chatMessages"),
+		sentAt: z.number(),
 		/** Missing for what the AI wrote. */
 		author: publicUserSchema.optional(),
 		run: listedRunSchema.optional(),

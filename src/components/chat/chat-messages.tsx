@@ -18,6 +18,7 @@ import {
 import { MessageScrollerItem } from "#/components/ui/message-scroller";
 import { Trace, TraceLine, TraceTitle } from "#/components/ui/trace";
 import { type ChatEntry, useRunningAnswer } from "#/hooks/use-chat";
+import { useFormatTime } from "#/hooks/use-format-date";
 import { runState } from "#/lib/chats";
 import { withoutMentionLinks } from "#/lib/mentions";
 import type { ListedRun } from "#/lib/schemas/chat";
@@ -52,6 +53,7 @@ export function ChatMessages({
 			{entry.type === "question" ? (
 				<Question
 					author={entry.author.username}
+					sentAt={entry.sentAt}
 					text={textOf([entry.message])}
 				/>
 			) : (
@@ -67,11 +69,34 @@ export function ChatMessages({
 	));
 }
 
-function Question({ author, text }: { author: string; text: string }) {
+function SentAt({ moment }: { moment: number }) {
+	const formatTime = useFormatTime();
+	return (
+		<time
+			dateTime={new Date(moment).toISOString()}
+			className="text-xs font-normal text-muted-foreground"
+		>
+			{formatTime(moment)}
+		</time>
+	);
+}
+
+function Question({
+	author,
+	sentAt,
+	text,
+}: {
+	author: string;
+	sentAt: number;
+	text: string;
+}) {
 	return (
 		<Message align="end">
 			<MessageContent>
-				<MessageHeader>{author}</MessageHeader>
+				<MessageHeader className="gap-2">
+					{author}
+					<SentAt moment={sentAt} />
+				</MessageHeader>
 				<Bubble align="end" variant="secondary">
 					<BubbleContent className="whitespace-pre-wrap">
 						<MentionedText text={text} />
@@ -92,13 +117,14 @@ function Answer({ entry: { run, messages } }: { entry: AnswerEntry }) {
 					<MessageParts key={id} runId={run._id} parts={parts} />
 				))}
 				{text && (
-					<div className="-ms-2">
+					<div className="-ms-2 flex items-center gap-1">
 						<CopyButton
 							variant="ghost"
 							size="sm"
 							aria-label={m.chat_copy()}
 							text={withoutMentionLinks(text)}
 						/>
+						{run.finishedAt !== undefined && <SentAt moment={run.finishedAt} />}
 					</div>
 				)}
 			</MessageContent>
