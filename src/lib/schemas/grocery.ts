@@ -10,19 +10,9 @@ import { namedSchema } from "./common/named";
 import { searchableSchema } from "./common/searchable";
 import { shoppingFieldsSchema } from "./common/shopping";
 import { updateSchemaOf } from "./common/update";
-import { foodCategorySchema } from "./food";
+import { groceryCategorySchema } from "./grocery-category";
 import { partOfSchema, previewedIngredientSchema } from "./ingredient";
 import { shortText } from "./recipe";
-
-/** The aisles of a shop: those of food, and then the others. */
-export const groceryCategorySchema = z.enum([
-	...foodCategorySchema.options,
-	"cleaning",
-	"personal_care",
-	"household",
-	"pets",
-]);
-export type GroceryCategory = z.infer<typeof groceryCategorySchema>;
 
 const articleFieldsSchema = shoppingFieldsSchema.extend({
 	name: shortText,

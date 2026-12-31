@@ -8,6 +8,7 @@ import type {
 } from "convex/server";
 import { toast } from "sonner";
 import { errorText } from "#/components/error-text";
+import { m } from "#/paraglide/messages";
 
 /**
  * Every change to our data goes through this hook. It says when something is saved
@@ -18,18 +19,29 @@ export function useSave<Mutation extends FunctionReference<"mutation">>(
 	{
 		saved,
 		optimistic,
+		undo,
 	}: {
-		saved: () => string;
+		saved: (args: FunctionArgs<Mutation>) => string;
 		/** Shows the change at once, by changing the queries that will show it. */
 		optimistic?: OptimisticUpdate<FunctionArgs<Mutation>>;
+		/** The same change with these arguments takes it back, which the message offers. */
+		undo?: (args: FunctionArgs<Mutation>) => FunctionArgs<Mutation> | false;
 	},
 ) {
 	const mutate = useConvexMutation(mutation);
 	const run = optimistic ? mutate.withOptimisticUpdate(optimistic) : mutate;
-	return useMutation({
+	const save = useMutation({
 		mutationFn: (args: FunctionArgs<Mutation>) =>
 			run(...([args] as OptionalRestArgs<Mutation>)),
-		onSuccess: () => toast.success(saved()),
+		onSuccess: (_, args: FunctionArgs<Mutation>) => {
+			const back = undo?.(args);
+			const action = back && {
+				label: m.undo(),
+				onClick: () => save.mutate(back),
+			};
+			toast.success(saved(args), action ? { action } : undefined);
+		},
 		onError: (error) => toast.error(errorText(error)),
 	});
+	return save;
 }

@@ -49,6 +49,7 @@ import type * as lib_recipe_contents from "../lib/recipe_contents.js";
 import type * as lib_recipe_drafts from "../lib/recipe_drafts.js";
 import type * as lib_recipe_history from "../lib/recipe_history.js";
 import type * as lib_recipe_lines from "../lib/recipe_lines.js";
+import type * as lib_recipe_page_uses from "../lib/recipe_page_uses.js";
 import type * as lib_recipe_pages from "../lib/recipe_pages.js";
 import type * as lib_recipe_search from "../lib/recipe_search.js";
 import type * as lib_recipe_uses from "../lib/recipe_uses.js";
@@ -115,6 +116,7 @@ declare const fullApi: ApiFromModules<{
   "lib/recipe_drafts": typeof lib_recipe_drafts;
   "lib/recipe_history": typeof lib_recipe_history;
   "lib/recipe_lines": typeof lib_recipe_lines;
+  "lib/recipe_page_uses": typeof lib_recipe_page_uses;
   "lib/recipe_pages": typeof lib_recipe_pages;
   "lib/recipe_search": typeof lib_recipe_search;
   "lib/recipe_uses": typeof lib_recipe_uses;

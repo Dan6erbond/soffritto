@@ -8,10 +8,10 @@ import { Button } from "#/components/ui/button";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import {
-	foodCategoryIcons,
-	foodCategoryLabels,
-	orderFoodCategories,
-} from "#/lib/food-categories";
+	groceryCategoryIcons,
+	groceryCategoryLabels,
+	orderGroceryCategories,
+} from "#/lib/grocery-categories";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
 
@@ -58,17 +58,17 @@ function Categories() {
 			<p className="text-muted-foreground">{m.categories_help()}</p>
 			<SortableList
 				label={m.categories_title()}
-				items={orderFoodCategories(categoryOrder)}
+				items={orderGroceryCategories(categoryOrder)}
 				getId={(category) => category}
-				getLabel={(category) => foodCategoryLabels[category]()}
+				getLabel={(category) => groceryCategoryLabels[category]()}
 				onReorder={(order) =>
 					save.mutate({ workspaceId, categoryOrder: order })
 				}
 			>
 				{(category) => (
 					<span className="flex items-center gap-2">
-						<MappedIcon icons={foodCategoryIcons} value={category} />
-						{foodCategoryLabels[category]()}
+						<MappedIcon icons={groceryCategoryIcons} value={category} />
+						{groceryCategoryLabels[category]()}
 					</span>
 				)}
 			</SortableList>

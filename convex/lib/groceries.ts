@@ -282,26 +282,28 @@ export async function addGroceries(
 
 	// One after the other, because two can be the same thing.
 	for (const { clientId, item: wanted, listId, details, need } of added) {
-		if (await findCard(ctx, workspace, clientId)) continue;
-		const item =
-			"name" in wanted
-				? await thingCalled(ctx, workspace, wanted.name)
-				: wanted;
-		const { usualListId } = await requireThing(ctx, workspace, item);
-		const list = listId
-			? (lists[listId] ?? fail("grocery_list_not_found"))
-			: ((usualListId && lists[usualListId]) ?? defaultList);
-		const place = { listId: list._id, item, details };
-		const same = await findSame(ctx, place);
+		let same = await findCard(ctx, workspace, clientId);
 		if (!same) {
-			countOneMore();
-			await ctx.db.insert("groceryItems", {
-				...place,
-				workspaceId: workspace._id,
-				clientId,
-				needs: [need],
-			});
-			continue;
+			const item =
+				"name" in wanted
+					? await thingCalled(ctx, workspace, wanted.name)
+					: wanted;
+			const { usualListId } = await requireThing(ctx, workspace, item);
+			const list = listId
+				? (lists[listId] ?? fail("grocery_list_not_found"))
+				: ((usualListId && lists[usualListId]) ?? defaultList);
+			const place = { listId: list._id, item, details };
+			same = (await findSame(ctx, place)) ?? null;
+			if (!same) {
+				countOneMore();
+				await ctx.db.insert("groceryItems", {
+					...place,
+					workspaceId: workspace._id,
+					clientId,
+					needs: [need],
+				});
+				continue;
+			}
 		}
 		if (same.needs.some(({ id }) => id === need.id)) continue;
 		const isBought = same.boughtAt !== undefined;

@@ -1,5 +1,6 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { ListedFood } from "./schemas/food-data";
+import type { ShownGrocery } from "./schemas/grocery";
 import type { Version } from "./schemas/history";
 import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
@@ -140,4 +141,36 @@ export const editRecipeLink = (
 	linkOptions({
 		to: "/$workspace/recipes/$id/edit",
 		params: { workspace: slug, id: _id },
+	});
+
+export const groceriesLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({ to: "/$workspace/groceries", params: { workspace: slug } });
+
+export const groceryListLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: { _id: string },
+) =>
+	linkOptions({
+		to: "/$workspace/groceries/$list",
+		params: { workspace: slug, list: _id },
+	});
+
+/** Opens over a list, which stays behind the drawer. */
+export const newGroceryListLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: { _id: string },
+) =>
+	linkOptions({
+		to: "/$workspace/groceries/$list/create",
+		params: { workspace: slug, list: _id },
+	});
+
+/** The details of a card on its list. */
+export const groceryLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ listId, clientId }: Pick<ShownGrocery, "listId" | "clientId">,
+) =>
+	linkOptions({
+		to: "/$workspace/groceries/$list/$card",
+		params: { workspace: slug, list: listId, card: clientId },
 	});

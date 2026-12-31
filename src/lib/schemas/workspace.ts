@@ -4,7 +4,7 @@ import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
-import { foodCategorySchema } from "./food";
+import { groceryCategorySchema } from "./grocery-category";
 import { currentUserSchema, publicUserSchema } from "./user";
 
 export const workspaceSchema = auditableSchema.extend({
@@ -15,8 +15,8 @@ export const workspaceSchema = auditableSchema.extend({
 		.max(60, validationKey("workspace_name_length")),
 	/** The address, made from the first name. Stays when the name changes. */
 	slug: z.string(),
-	/** Missing until someone changes it. Read it with `orderFoodCategories`. */
-	categoryOrder: z.array(foodCategorySchema).optional(),
+	/** Missing until someone changes it. Read it with `orderGroceryCategories`. */
+	categoryOrder: z.array(groceryCategorySchema).optional(),
 	/** Missing in the oldest workspaces. Read it with `measureRegionOf`. */
 	measureRegion: measureRegionSchema.optional(),
 	/** Missing until its owner has been through the onboarding. */

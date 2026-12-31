@@ -126,3 +126,16 @@ export const test = base.extend<Fixtures>({
 		await context.close();
 	},
 });
+
+/** Lets a second person join the workspace through an invite. */
+export async function joinWorkspace(
+	owner: Page,
+	guest: Page,
+	workspace: { path: string },
+) {
+	await guest.goto(await createInvite(owner, workspace));
+	await clickToOpen(
+		guest.getByRole("button", { name: "Join" }),
+		guest.getByRole("heading", { name: /^Hello/ }),
+	);
+}

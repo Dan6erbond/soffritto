@@ -221,6 +221,11 @@ test("a bought card keeps its needs until it's used again", async () => {
 	await put(card(item, { need: { id: "new" } }));
 	expect(await bought()).toEqual([]);
 	expect(await open()).toMatchObject([{ clientId, needs: [{ id: "new" }] }]);
+
+	// The app puts a card back under the id that it knows.
+	await tick(true);
+	await put({ ...old, need: { id: "again" } });
+	expect(await open()).toMatchObject([{ clientId, needs: [{ id: "again" }] }]);
 });
 
 test("a card goes to its usual list, unless that one is archived", async () => {

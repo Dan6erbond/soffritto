@@ -63,6 +63,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - What people buy that isn't an ingredient is an article, in `convex/lib/articles.ts`. Everything that can go on a grocery list has a row in `groceryChoices`, which only triggers write. Pick, search and sort things to buy there. A new kind of thing adds its id to `groceryThingSchema`, a trigger and an index, in `groceryChoices` and in `groceryItems`.
 - Groceries go on a list only through `addGroceries` in `convex/lib/groceries.ts`, so that the same thing with the same details is one card. Its needs keep their exact amounts. What to buy comes from `totalOf` in `src/lib/groceries/total.ts`, which is the only place that rounds, and is never stored.
 - Open groceries are counted by reading them, at most 500 in a workspace. Leave out aggregates until something has thousands of rows.
+- A category of something to buy is a `groceryCategorySchema`, in the order of `orderGroceryCategories`. Ingredients only know those of food.
+- A change that people can take back gives `useSave` an `undo`, which the message then offers. What the sidebar shows below a place, such as the grocery lists, is its `Below` in `items.ts`.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`.
 - Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`. How long ago something happened is a `RelativeTime`.
 
