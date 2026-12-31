@@ -4,7 +4,7 @@ import type { Item } from "#/lib/schemas/common/item";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { foodCount, linkedFoodCount } from "./counts";
+import { answerCount, foodCount, linkedFoodCount, starCount } from "./counts";
 import { recipeHistory } from "./recipe_history";
 import { syncRecipeUses } from "./recipe_uses";
 import { triggers } from "./search";
@@ -12,6 +12,8 @@ import { triggers } from "./search";
 // Idempotent, so that `search:rebuild` can count the records from before the count.
 triggers.register("foods", foodCount.idempotentTrigger());
 triggers.register("ingredients", linkedFoodCount.idempotentTrigger());
+triggers.register("comments", starCount.idempotentTrigger());
+triggers.register("comments", answerCount.idempotentTrigger());
 
 type Renamed = {
 	workspaceId: Id<"workspaces">;

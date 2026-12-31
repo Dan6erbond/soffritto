@@ -624,5 +624,48 @@
 	"recipe_units_converted": "Umgerechnet",
 	"recipe_units_original": "Original",
 	"recipe_units_temperature": "Temperatur",
-	"recipe_units_hint": "Gerundet. Was du selbst änderst, bleibt beim Umschalten."
+	"recipe_units_hint": "Gerundet. Was du selbst änderst, bleibt beim Umschalten.",
+	"comments": "Kommentare",
+	"comment_text": "Kommentar schreiben",
+	"comment_send": "Kommentieren",
+	"comment_added": "Kommentar gespeichert",
+	"comment_changed": "Kommentar geändert",
+	"comment_deleted": "Kommentar gelöscht",
+	"comment_delete": "Löschen",
+	"comment_delete_title": "Diesen Kommentar löschen?",
+	"comment_delete_description": "Auch die Sterne und alle Antworten darauf werden gelöscht. Das lässt sich nicht rückgängig machen.",
+	"comment_edited": "bearbeitet",
+	"comment_answer": "Antworten",
+	"comment_hide_answers": "Antworten ausblenden",
+	"comment_more": "Weitere Kommentare laden",
+	"comment_more_answers": "Weitere Antworten laden",
+	"comment_idea": "Fürs nächste Mal",
+	"comment_idea_done": "Ausprobiert",
+	"comment_idea_finish": "Als ausprobiert markieren",
+	"comment_idea_reopen": "Fürs nächste Mal merken",
+	"stars_give": "Sterne vergeben",
+	"stars_of_five": "{stars} von 5 Sternen",
+	"comment_show_answers": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Antwort anzeigen",
+				"countPlural=other": "{count} Antworten anzeigen"
+			}
+		}
+	],
+	"comment_ratings": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Bewertung",
+				"countPlural=other": "{count} Bewertungen"
+			}
+		}
+	],
+	"error_comment_not_found": "Diesen Kommentar gibt es nicht mehr.",
+	"error_comment_empty": "Schreib etwas oder vergib Sterne.",
+	"error_comment_answer_invalid": "Eine Antwort kann nur Text enthalten."
 }

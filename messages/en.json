@@ -624,5 +624,48 @@
 	"recipe_units_converted": "Converted",
 	"recipe_units_original": "Original",
 	"recipe_units_temperature": "Temperature",
-	"recipe_units_hint": "Rounded. What you change yourself stays when you switch."
+	"recipe_units_hint": "Rounded. What you change yourself stays when you switch.",
+	"comments": "Comments",
+	"comment_text": "Write a comment",
+	"comment_send": "Comment",
+	"comment_added": "Comment saved",
+	"comment_changed": "Comment changed",
+	"comment_deleted": "Comment deleted",
+	"comment_delete": "Delete",
+	"comment_delete_title": "Delete this comment?",
+	"comment_delete_description": "Its stars and all answers to it are deleted too. This can't be undone.",
+	"comment_edited": "edited",
+	"comment_answer": "Answer",
+	"comment_hide_answers": "Hide answers",
+	"comment_more": "Load more comments",
+	"comment_more_answers": "Load more answers",
+	"comment_idea": "For next time",
+	"comment_idea_done": "Tried",
+	"comment_idea_finish": "Mark as tried",
+	"comment_idea_reopen": "Keep for next time",
+	"stars_give": "Give stars",
+	"stars_of_five": "{stars} of 5 stars",
+	"comment_show_answers": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Show {count} answer",
+				"countPlural=other": "Show {count} answers"
+			}
+		}
+	],
+	"comment_ratings": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} rating",
+				"countPlural=other": "{count} ratings"
+			}
+		}
+	],
+	"error_comment_not_found": "This comment no longer exists.",
+	"error_comment_empty": "Write something or give stars.",
+	"error_comment_answer_invalid": "An answer can only have a text."
 }
