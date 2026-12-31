@@ -63,8 +63,11 @@ export function createSearch<Model extends GenericDataModel>(
 		});
 	}
 
-	/** Fills one batch of a table, and returns where the next one starts. */
-	async function rebuildSearchText(
+	/**
+	 * Runs the triggers again for one batch of a table, and returns where the next one
+	 * starts. Needs a `db` with triggers.
+	 */
+	async function rebuildTable(
 		{ db }: Pick<GenericMutationCtx<Model>, "db">,
 		table: Table,
 		cursor: string | null,
@@ -72,11 +75,11 @@ export function createSearch<Model extends GenericDataModel>(
 		const { page, isDone, continueCursor } = await db
 			.query(table)
 			.paginate({ cursor, numItems: ROWS_PER_REBUILD });
-		for (const doc of page) await fillTexts(db, table, doc);
+		for (const doc of page) await db.patch(table, doc._id as never, {});
 		return isDone ? null : continueCursor;
 	}
 
-	return { tables, triggers, fillTexts, rebuildSearchText };
+	return { tables, triggers, fillTexts, rebuildTable };
 }
 
 async function textOfRecipe(recipe: Doc<"recipes">, db: DatabaseReader) {
@@ -88,7 +91,7 @@ async function textOfRecipe(recipe: Doc<"recipes">, db: DatabaseReader) {
 }
 
 /** Every table that people can search, with its functions from `src/lib/`. */
-export const { tables, triggers, fillTexts, rebuildSearchText } =
+export const { tables, triggers, fillTexts, rebuildTable } =
 	createSearch<DataModel>({
 		foods: { searchText: foodSearchText, sortName: foodSortName },
 		ingredients: { searchText: foodSearchText, sortName: foodSortName },

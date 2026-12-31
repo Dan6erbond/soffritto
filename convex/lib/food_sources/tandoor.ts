@@ -19,6 +19,9 @@ import { env } from "../../_generated/server";
 const DEFAULT_URL =
 	"https://raw.githubusercontent.com/TandoorRecipes/open-tandoor-data/main/build";
 
+/** Tells the source who downloads, and where to reach us. */
+const USER_AGENT = "Soffritto (+https://github.com/Dan6erbond/soffritto)";
+
 /** The source has one file per language, each with all foods that have a name in it. */
 const fileOf = (language: Language) =>
 	`${env.OPEN_TANDOOR_DATA_URL ?? DEFAULT_URL}/${language}.json`;
@@ -199,7 +202,9 @@ export function toFoods(files: Record<Language, File>): SourceFood[] {
 }
 
 async function download(language: Language) {
-	const response = await fetch(fileOf(language));
+	const response = await fetch(fileOf(language), {
+		headers: { "User-Agent": USER_AGENT },
+	});
 	if (!response.ok) {
 		throw new Error(`${response.url} answered with ${response.status}`);
 	}
