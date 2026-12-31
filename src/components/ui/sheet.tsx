@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import * as React from "react";
 import { Button } from "#/components/ui/button.tsx";
+import { m } from "#/paraglide/messages";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
 	return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -68,7 +69,7 @@ function SheetContent({
 						}
 					>
 						<XIcon />
-						<span className="sr-only">Close</span>
+						<span className="sr-only">{m.close()}</span>
 					</SheetPrimitive.Close>
 				)}
 			</SheetPrimitive.Popup>

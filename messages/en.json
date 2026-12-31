@@ -168,8 +168,9 @@
 	"member_remove_title": "Remove {username}?",
 	"member_remove_description": "They lose access at once. What they added stays. To come back, they need a new invite.",
 	"member_removed": "{username} removed",
-	"member_leave": "Leave",
+	"member_leave": "Leave workspace",
 	"member_leave_title": "Leave {workspace}?",
 	"member_leave_description": "You lose access at once. What you added stays. To come back, you need a new invite.",
-	"member_left": "You left {workspace}"
+	"member_left": "You left {workspace}",
+	"close": "Close"
 }
