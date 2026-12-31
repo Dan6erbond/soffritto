@@ -67,15 +67,17 @@ type Fixtures = {
 	user: ReturnType<typeof newAccount>;
 	/** A new workspace of `user`, open on `page`. */
 	workspace: { name: string; path: string };
+	/** The browser of the admin, already signed in. */
+	adminPage: Page;
 	/** The browser of another new user, already signed in. */
 	other: ReturnType<typeof newAccount> & { page: Page };
 };
 
-async function signUp(context: BrowserContext, baseURL = "") {
+export async function signUp(context: BrowserContext, baseURL = "") {
 	const account = newAccount();
 	// The context shares its cookies with its pages, so this signs them in.
 	const response = await context.request.post("/api/auth/sign-up/email", {
-		headers: { Origin: baseURL },
+		headers: { Origin: baseURL ?? "" },
 		data: { ...account, name: account.username },
 	});
 	expect(response.ok(), await response.text()).toBe(true);
@@ -91,6 +93,16 @@ export const test = base.extend<Fixtures>({
 		const name = `Kitchen ${user.username.replace("_", " ")}`;
 		await createWorkspace(page, name);
 		await use({ name, path: new URL(page.url()).pathname });
+	},
+	adminPage: async ({ browser, contextOptions, baseURL }, use) => {
+		const context = await browser.newContext({ ...contextOptions, baseURL });
+		const response = await context.request.post("/api/auth/sign-in/username", {
+			headers: { Origin: baseURL ?? "" },
+			data: { username: admin.username, password: admin.password },
+		});
+		expect(response.ok(), await response.text()).toBe(true);
+		await use(await context.newPage());
+		await context.close();
 	},
 	other: async ({ browser, contextOptions, baseURL }, use) => {
 		const context = await browser.newContext({ ...contextOptions, baseURL });

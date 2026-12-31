@@ -33,7 +33,7 @@ To use another Convex, choose it before the first `npm run dev`, or clear the Co
 | `npm run dev` | Starts Convex and the app, and reloads on changes. Sets up a local Convex if none is chosen yet. |
 | `npm run build` | Builds the app. `VITE_CONVEX_URL` and `VITE_CONVEX_SITE_URL` must be set, in `.env.local` or the environment. |
 | `npm run deploy` | Builds the app and deploys the Convex functions. See [Deploying](#deploying). |
-| `npm run auth:schema` | Writes the tables that sign-in needs to `convex/betterAuth/schema.ts`, after a change to the options of Better Auth |
+| `npm run auth:schema` | Writes the tables that sign-in needs to `convex/betterAuth/generatedSchema.ts`, after a change to the options of Better Auth |
 | `npm run check` | Checks formatting, lint rules and import order. Add `-- --write` to fix what it can. |
 | `npm run duplicates` | Lists copied code, and fails if there is more than 3% |
 | `npm run typecheck` | Checks the types of the app and the Convex functions |

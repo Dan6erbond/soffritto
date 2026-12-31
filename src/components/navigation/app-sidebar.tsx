@@ -41,7 +41,7 @@ export function AppSidebar({ switcher, items }: AppSidebarProps) {
 									render={
 										<Link
 											{...link}
-											activeOptions={{ exact: true }}
+											activeOptions={{ exact: true, includeSearch: false }}
 											activeProps={{ "data-active": true }}
 										/>
 									}
