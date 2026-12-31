@@ -106,6 +106,15 @@ export const aiConnectionSchema = z.discriminatedUnion("type", [
 	ownServerSchema.extend({ apiKey: keySchema.optional() }),
 ]);
 export type AiConnection = z.infer<typeof aiConnectionSchema>;
+/** The connection for one type. `Extract` finds none, because several types share one. */
+export type ConnectionFor<
+	Type extends AiProviderType,
+	Connection extends AiConnection = AiConnection,
+> = Connection extends unknown
+	? Type extends Connection["type"]
+		? Connection
+		: never
+	: never;
 
 const encryptedKeySchema = z.object({
 	encryptedKey: z.string(),
@@ -123,6 +132,13 @@ export const savedConnectionSchema = z.discriminatedUnion("type", [
 	savedOwnServerSchema,
 ]);
 export type SavedConnection = z.infer<typeof savedConnectionSchema>;
+
+/** What it takes to call a model. */
+export const connectedModelSchema = z.object({
+	connection: savedConnectionSchema,
+	model: aiModelSchema,
+});
+export type ConnectedModel = z.infer<typeof connectedModelSchema>;
 
 const providerFieldsSchema = z.object({
 	/** Tells two of the same type apart, such as "Home server". */

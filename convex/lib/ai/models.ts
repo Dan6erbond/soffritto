@@ -9,6 +9,7 @@ import {
 	type AiProviderType,
 	type AvailableModel,
 	aiModelKindSchema,
+	type ConnectionFor,
 } from "#/lib/schemas/ai-provider";
 import { fail } from "../errors";
 
@@ -128,8 +129,7 @@ const readOpenRouter = (answer: unknown): AvailableModel[] =>
 						? []
 						: abilitiesOf({
 								photos: input_modalities.includes("image"),
-								// OpenRouter turns them into text for models that can't read them.
-								pdfs: true,
+								pdfs: input_modalities.includes("file"),
 								tools: !!supported_parameters?.includes("tools"),
 							}),
 				kind,
@@ -141,7 +141,7 @@ const OPENROUTER = "https://openrouter.ai/api/v1/models";
 /** One provider can have several lists. The first one has to refuse a wrong key. */
 const modelLists: {
 	[Type in AiProviderType]: (
-		connection: Extract<AiConnection, { type: Type }>,
+		connection: ConnectionFor<Type>,
 	) => [ModelList, ...ModelList[]];
 } = {
 	openai: ({ apiKey }) => [

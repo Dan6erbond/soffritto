@@ -11,6 +11,8 @@ interface AiProviderInfo {
 	/** What its models can do, as far as the provider doesn't say it itself. */
 	usualAbilities: AiAbility[];
 	canTranscribe: boolean;
+	/** Turns PDFs into text for models that can't read them, for free. */
+	convertsPdfs?: true;
 	/** Picked for a new connection, if the provider has them. */
 	suggested: {
 		id: string;
@@ -28,8 +30,9 @@ export const aiProviders: Record<AiProviderType, AiProviderInfo> = {
 		name: "OpenRouter",
 		icon: "route",
 		link: "https://openrouter.ai/settings/keys",
-		usualAbilities: ["pdfs"],
+		usualAbilities: [],
 		canTranscribe: true,
+		convertsPdfs: true,
 		suggested: [
 			{ id: "anthropic/claude-sonnet-5.6" },
 			{ id: "google/gemini-4-hydrogen" },

@@ -1,3 +1,5 @@
+import { type AnyTextAdapter, chat } from "@tanstack/ai";
+import { webSearchTool } from "@tanstack/ai-openrouter/tools";
 import { afterEach, expect, test, vi } from "vitest";
 import {
 	type AiConnection,
@@ -7,6 +9,7 @@ import {
 } from "#/lib/schemas/ai-provider";
 import { api, internal } from "./_generated/api";
 import { adapterFor } from "./lib/ai/adapters";
+import { OpenRouterAdapter } from "./lib/ai/openrouter";
 import { seedWorkspace, setupConvex } from "./test.setup";
 
 const {
@@ -98,12 +101,57 @@ test.each(
 	});
 	expect(adapter.model).toBe("small");
 	await expect(
-		member.query(internal.aiProviders.getConnection, {
+		member.query(internal.aiProviders.getModel, {
 			workspaceId,
 			providerId: provider._id,
 			model: "removed",
 		}),
 	).rejects.toThrow("ai_model_not_found");
+});
+
+test.each([
+	[["pdfs"], "native"],
+	[[], "cloudflare-ai"],
+] as const)("OpenRouter gets a PDF and a web search, and never charges for reading (%s)", async (abilities, engine) => {
+	const sent: { messages: unknown[]; plugins: unknown; tools: unknown[] }[] =
+		[];
+	vi.stubGlobal("fetch", async (request: Request) => {
+		sent.push(await request.json());
+		return new Response("data: [DONE]\n\n", {
+			headers: { "content-type": "text/event-stream" },
+		});
+	});
+	const adapter = new OpenRouterAdapter("x/a", {
+		apiKey: KEY,
+		readsPdfs: (abilities as readonly string[]).includes("pdfs"),
+	});
+	const pdf = { mimeType: "application/pdf", value: "JVBERi0=" };
+	const answer = chat({
+		adapter: adapter as AnyTextAdapter,
+		threadId: "a",
+		tools: [webSearchTool()],
+		messages: [
+			{
+				role: "user",
+				content: [{ type: "document", source: { type: "data", ...pdf } }],
+			},
+		],
+	});
+	for await (const _ of answer);
+	expect(sent[0]).toMatchObject({
+		plugins: [{ id: "file-parser", pdf: { engine } }],
+		tools: [{ type: "openrouter:web_search" }],
+		messages: [
+			{
+				content: [
+					{
+						type: "file",
+						file: { file_data: "data:application/pdf;base64,JVBERi0=" },
+					},
+				],
+			},
+		],
+	});
 });
 
 test("no query returns a key, not even an encrypted one", async () => {
@@ -305,7 +353,7 @@ test("each provider's list turns into the same shape", async () => {
 		await modelsOf("openrouter", (url) => ({
 			data: url.endsWith("/user")
 				? [
-						listed("x/a", ["text", "image"], "text"),
+						listed("x/a", ["text", "image", "file"], "text"),
 						listed("x/a:batch", ["text"], "text"),
 						listed("x/draw", ["text"], "image"),
 					]

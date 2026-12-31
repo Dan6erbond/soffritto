@@ -7,6 +7,7 @@ import {
 	type AiFeatures,
 	type AvailableModel,
 	aiFeatureSchema,
+	type ConnectedModel,
 	type createAiProviderSchema,
 	type ListedAiProvider,
 	type ModelChoice,
@@ -70,14 +71,14 @@ export async function requireProvider(
 }
 
 /** For an action, which opens the key. A model that isn't picked any more fails. */
-export function connectionOf(
+/** A model with the connection to its provider. */
+export function connectedModelOf(
 	provider: Doc<"aiProviders">,
-	model?: string,
-): SavedConnection {
-	if (model && !provider.models.some(({ id }) => id === model)) {
-		fail("ai_model_not_found");
-	}
-	return provider;
+	id: string,
+): ConnectedModel {
+	const model = provider.models.find((model) => model.id === id);
+	if (!model) fail("ai_model_not_found");
+	return { connection: provider, model };
 }
 
 export function insertProvider(
