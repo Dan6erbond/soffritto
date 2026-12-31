@@ -6,12 +6,12 @@
 
 **Next**: Check that GitHub's end-to-end tests pass on the pull request. Then build the remaining parts of #99, which are listed below, in the order in which they stand there.
 
-**Needs you**: Say whether the recently added things belong to each list or to the whole workspace, because the two answers so far differ. Review and merge the pull request. After that, run `npx convex run groceries:prepare` once in each Convex that has data, so that existing workspaces get their first list. Until then, "Groceries" shows "not found" in those workspaces, also in a preview with existing data.
+**Needs you**: Review and merge the pull request. After that, run `npx convex run groceries:prepare` once in each Convex that has data, so that existing workspaces get their first list. Until then, "Groceries" shows "not found" in those workspaces, also in a preview with existing data.
 
 ## Decided
 
 - **One table to pick from**: `groceryChoices` has a row for each ingredient and article, and later for each product.
-- **"Recently used" is that of the whole workspace**, not of one person. A later message asks for it per list, which is open again.
+- **Recently added things belong to each list**, and mix all kinds in one order. This replaces the choice of the whole workspace, and is still to be built.
 - **Shopping trips are a plain table**, without Convex's presence component, which signs people off as soon as their phone is locked.
 - **TanStack DB comes with the offline work in #101**. The list page uses TanStack Query.
 - ~~**No aggregates**: open cards are counted by reading them, at most 500 in a workspace.~~ The user wants aggregates from the start, which is still to be built.
@@ -31,15 +31,17 @@ The reasons are in [the proposal](2026-12-31-groceries-proposal.md), which descr
 
 The coordinating session passed on these wishes of the user. They reached this session at 19:49, too late to build them. The first two differ from what the pull request does.
 
-### 🔴 Show the recently added things per list, not per workspace
+### 🟡 Show the recently added things per list, not per workspace
 
-**Status**: needs decision
+**Status**: open
 
-**Wish**: Like in Bring, each grocery list shows what was recently added to it, of every kind in one order. When asked in this session, the user had chosen the recently used things of the whole workspace. It isn't known which of the two answers is the later one.
+**Decision**: The user chose "Each list" on 2026-12-31, after seeing both options again. This replaces the earlier answer.
+
+**Wish**: Like in Bring, each grocery list shows what was recently added to it, of every kind in one order. When asked in this session, the user had chosen the recently used things of the whole workspace.
 
 **What there is**: Each list already shows "Recently bought". `groceryChoices.lastAddedAt` keeps the time for the whole workspace, and only the adding sheet of #100 will show it, so nothing that people see now has to change.
 
-**Recommendation**: Give `groceryItems` a `lastAddedAt` and an index on `listId` and that time. A bought card is already used again, so one paginated query then gives the recent things of a list. Keep `groceryChoices` for the search, the shelves and the staples.
+**What to do**: Give `groceryItems` a `lastAddedAt` and an index on `listId` and that time. A bought card is already used again, so one paginated query then gives the recent things of a list. Keep `groceryChoices` for the search, the shelves and the staples.
 
 **To solve first**: `removeGrocery` and the merging of two equal cards delete rows, so a removed thing would vanish from the recent ones. It needs a mark such as `removedAt` instead, which every query of open cards leaves out. A card that moves to another list takes its time along, and so leaves the recent things of the old list. The query has to leave out archived ingredients. Existing cards need the time filled in once.
 
