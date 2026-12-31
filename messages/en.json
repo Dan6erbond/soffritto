@@ -188,13 +188,8 @@
 	"unit_tbsp": "tbsp",
 	"unit_cup": [
 		{
-			"declarations": [
-				"input count",
-				"local form = count: plural"
-			],
-			"selectors": [
-				"form"
-			],
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
 			"match": {
 				"form=one": "cup",
 				"form=other": "cups"
@@ -206,13 +201,8 @@
 	"unit_fl_oz": "fl oz",
 	"unit_pinch": [
 		{
-			"declarations": [
-				"input count",
-				"local form = count: plural"
-			],
-			"selectors": [
-				"form"
-			],
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
 			"match": {
 				"form=one": "pinch",
 				"form=other": "pinches"
@@ -221,13 +211,8 @@
 	],
 	"unit_piece": [
 		{
-			"declarations": [
-				"input count",
-				"local form = count: plural"
-			],
-			"selectors": [
-				"form"
-			],
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
 			"match": {
 				"form=one": "piece",
 				"form=other": "pieces"
