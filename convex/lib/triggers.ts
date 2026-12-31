@@ -4,6 +4,7 @@ import type { Item } from "#/lib/schemas/common/item";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { foodCount, linkedFoodCount } from "./counts";
 import {
 	choiceOfArticle,
 	choiceOfIngredient,
@@ -13,6 +14,10 @@ import {
 import { recipeHistory } from "./recipe_history";
 import { syncRecipeUses } from "./recipe_uses";
 import { triggers } from "./search";
+
+// Idempotent, so that `search:rebuild` can count the records from before the count.
+triggers.register("foods", foodCount.idempotentTrigger());
+triggers.register("ingredients", linkedFoodCount.idempotentTrigger());
 
 type Renamed = {
 	workspaceId: Id<"workspaces">;
@@ -62,5 +67,5 @@ triggers.register("groceryItems", async ({ innerDb }, { oldDoc, newDoc }) => {
 
 recipeHistory.register(triggers);
 
-/** Everything that happens by itself after a write, for the builders in functions.ts. */
+/** Everything that follows from a write. `functions.ts` adds it to each `ctx.db`. */
 export { triggers };

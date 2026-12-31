@@ -2,7 +2,7 @@
 
 **Goal**: Refine the epic [Groceries (#98)](https://github.com/Dan6erbond/soffritto/issues/98), and build [Share grocery lists in a workspace (#99)](https://github.com/Dan6erbond/soffritto/issues/99).
 
-**State**: The epic and its issues #99, #100, #101 and #104 say what was decided. The first usable part of #99 is in the pull request [Share grocery lists in a workspace (#107)](https://github.com/Dan6erbond/soffritto/pull/107), on the branch `claude/groceries-99-813d3d`, against `claude/project-thread-x4thv6-step-kinds`.
+**State**: The epic and its issues #99, #100, #101 and #104 say what was decided. The first usable part of #99 is in the pull request [Share grocery lists in a workspace (#107)](https://github.com/Dan6erbond/soffritto/pull/107), on the branch `claude/groceries-99-813d3d`, against `claude/project-thread-x4thv6-step-kinds`. The base branch, with its background jobs and counters, was merged into it on 2026-12-31 at 19:48. After that merge the lint, the type check, the search for duplicates and all 457 function tests passed on this machine. The browser tests were not run again after it.
 
 **Next**: Check that GitHub's end-to-end tests pass on the pull request. Then build the remaining parts of #99, which are listed below, in the order in which they stand there.
 
