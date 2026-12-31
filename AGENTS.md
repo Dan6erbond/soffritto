@@ -121,6 +121,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - An error of a provider becomes one of our codes in `convex/lib/ai/failures.ts`, which the chat shows with a button to go on.
 - `MessageParts` shows what the AI wrote, with one component per type of part. A new type is one more case in it.
 - A mention in a message is a Markdown link such as `[Garlic](soffritto://ingredients/<id>)`, which only `src/lib/mentions.ts` writes and reads. A new kind of record adds its path there, and to `factsOf` in `convex/lib/mentions.ts` what the AI should know of it.
+- A message holds the ids of its files in `fileIds`. `readFiles` in `convex/lib/ai/files.ts` adds them for the call only, the newest first up to a limit, and names those that the model can't read. `readableTypes` in `src/lib/ai/features.ts` is the only place that says what a model can read.
 - Text of the AI is shown with `Markdown`, which loads no pictures, because their address could carry what was said to another server.
 - A page that fills the screen has `data-fills-screen` on its `main`.
 - Tests never call a real model: `serveAi` in `convex/test.setup.ts` writes scripted answers, and in end-to-end tests the question decides about the answer, in `e2e/setup/ai-server.ts`.

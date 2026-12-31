@@ -4,6 +4,7 @@ import {
 	askInChat,
 	convexAs,
 	createInvite,
+	drawPhoto,
 	expect,
 	messageBox,
 	test,
@@ -209,4 +210,34 @@ test("a message mentions an ingredient, which opens from the chat", async ({
 	const badge = page.getByRole("main").getByRole("link", { name: "Garlic" });
 	await badge.click();
 	await expect(page.getByRole("dialog", { name: "Garlic" })).toBeVisible();
+});
+
+test("the AI sees a photo, and gets only the name of a file it can't read", async ({
+	page,
+	chat,
+}) => {
+	await page.goto(chat);
+	const files = page.getByRole("list", { name: "Files" });
+	const pdf = { mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") };
+	await expect(async () => {
+		await page
+			.locator("input[type=file]")
+			.setInputFiles({ name: "bill.pdf", ...pdf });
+		await expect(files.getByText("bill.pdf")).toBeVisible({ timeout: 3000 });
+	}).toPass();
+	const warning = page.getByText("This model can't read these files");
+	await expect(warning).toBeVisible();
+	await page.getByRole("button", { name: "Remove bill.pdf" }).first().click();
+	await expect(warning).toBeHidden();
+
+	await page
+		.locator("input[type=file]")
+		.setInputFiles(await drawPhoto(page, "pot.png"));
+	await expect(files.getByText("pot.png")).toBeVisible();
+	await messageBox(page).fill("What do you see?");
+	const send = page.getByRole("button", { name: "Send" });
+	await expect(send).toBeEnabled();
+	await send.click();
+	await expectSoon(page.getByText("I see a pot.")).toBeVisible();
+	await expect(page.getByRole("img", { name: "pot.png" })).toBeVisible();
 });

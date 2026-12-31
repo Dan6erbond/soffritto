@@ -94,6 +94,8 @@ async function writeAnswer(messages: string, response: ServerResponse) {
 			category: "herbs_and_spices",
 		});
 		finish_reason = "tool_calls";
+	} else if (asked("data:image/")) {
+		write("I see a pot.");
 	} else {
 		write("Toast it with **butter**.");
 	}

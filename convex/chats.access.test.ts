@@ -103,7 +103,7 @@ test("only the models for chats can be picked", async () => {
 		workspaceId,
 		feature: "chat",
 	});
-	expect(offered).toEqual([{ ...model, provider: "Mine" }]);
+	expect(offered).toEqual([{ ...model, provider: "Mine", readable: [] }]);
 	await expect(
 		member.mutation(send, {
 			workspaceId,
