@@ -108,7 +108,7 @@ export function foodOfLine(
 
 /** What "1 onion" means in a step whose recipe already has a line for onions. */
 export function typedUseAmount(
-	{ amount }: ReadLine,
+	{ amount }: Pick<ReadLine, "amount">,
 	line: Pick<LineInput, "amount">,
 	measures: Measure[],
 ): LineInput["amount"] {

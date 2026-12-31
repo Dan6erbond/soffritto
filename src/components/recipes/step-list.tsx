@@ -9,6 +9,7 @@ import type { StepInput } from "#/lib/schemas/recipe-form";
 import { plainToRichText } from "#/lib/schemas/rich-text";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
+import { AutoSort } from "./auto-sort";
 import { emptyStep, recipeInput } from "./empty-recipe";
 import { StepFields } from "./step-fields";
 
@@ -56,18 +57,20 @@ export const StepList = withForm({
 						</field.SortedListField>
 					)}
 				</form.AppField>
-				<Button
-					variant="outline"
-					className="self-start"
-					onClick={() => {
-						const step = emptyStep();
-						form.setFieldValue("steps", (current) => [...current, step]);
-						setAdded(step.id);
-					}}
-				>
-					<Plus />
-					{m.recipe_step_add()}
-				</Button>
+				<div className="flex flex-wrap gap-2">
+					<Button
+						variant="outline"
+						onClick={() => {
+							const step = emptyStep();
+							form.setFieldValue("steps", (current) => [...current, step]);
+							setAdded(step.id);
+						}}
+					>
+						<Plus />
+						{m.recipe_step_add()}
+					</Button>
+					<AutoSort form={form} />
+				</div>
 				<FieldDescription>{m.recipe_steps_hint()}</FieldDescription>
 			</>
 		);

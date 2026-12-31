@@ -509,6 +509,19 @@
 	"recipe_line_remove_title": "{line} auch aus den Schritten entfernen?",
 	"recipe_line_remove_description": "Einige Schritte verwenden diese Zutat. Wo ein Text sie erwähnt, bleibt nur ihr Name.",
 	"recipe_line_remove_confirm": "Entfernen",
+	"undo": "Rückgängig",
+	"recipe_auto_sort": "Zutaten zuordnen",
+	"recipe_auto_sort_none": "Kein Schritt nennt eine der übrigen Zutaten.",
+	"recipe_auto_sort_done": [
+		{
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
+			"match": {
+				"form=one": "1 Zutat den Schritten zugeordnet",
+				"form=other": "{count} Zutaten den Schritten zugeordnet"
+			}
+		}
+	],
 	"recipe_step_uses": "Zutaten für diesen Schritt",
 	"recipe_step_uses_add": "Zutat zu diesem Schritt hinzufügen",
 	"recipe_step_uses_example": "1 Zwiebel",

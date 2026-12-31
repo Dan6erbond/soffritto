@@ -1,7 +1,11 @@
-import { compact, isEqual, round, sumBy, uniq } from "es-toolkit";
+import { compact, isEqual, keyBy, sumBy, uniq } from "es-toolkit";
 import { generateId } from "#/lib/id";
 import type { MeasureRegion } from "#/lib/schemas/common/amount";
-import { type Amount, amountInput } from "#/lib/schemas/common/amount";
+import {
+	type Amount,
+	type AmountInput,
+	amountInput,
+} from "#/lib/schemas/common/amount";
 import type { Language, Localized } from "#/lib/schemas/common/localized";
 import type { MatchedFood } from "#/lib/schemas/ingredient";
 import type { StepKind } from "#/lib/schemas/recipe";
@@ -11,11 +15,12 @@ import type {
 	RecipeInput,
 	StepInput,
 } from "#/lib/schemas/recipe-form";
-import { plainToRichText, richTextToPlain } from "#/lib/schemas/rich-text";
+import { plainToRichText } from "#/lib/schemas/rich-text";
+import { stepTexts, suggestedAmount } from "./assign-uses";
 import { guessNames } from "./guess-names";
 import { type ReadLine, readLine } from "./read-line";
 import { stepTime } from "./step-time";
-import { suggestUses } from "./suggest-uses";
+import { type SuggestedUse, suggestUses } from "./suggest-uses";
 import { printedMetric, toMetric, withCelsius } from "./to-metric";
 import { type MatchedItem, typedLine } from "./typed-line";
 
@@ -48,6 +53,8 @@ export interface KnownNames {
 	foods: Map<string, MatchedFood | undefined>;
 }
 
+type FoodOfLine = Partial<MatchedItem>;
+
 /** The line for the form, and what is known about its food. */
 function lineOf(
 	{ id, text, readings }: DraftLine,
@@ -71,7 +78,7 @@ function lineOf(
 	const food = whole ?? split;
 	const category = foods.get((whole ? reading : reading.split)?.name ?? "");
 	return {
-		food: food ?? {},
+		food: (food ?? {}) as FoodOfLine,
 		names: uniq(compact([...Object.values(line.item.name), reading.name])),
 		line: {
 			...line,
@@ -158,42 +165,47 @@ export function recipeFromDraft(
 	);
 	const stepIds = texts.map(() => generateId());
 
-	const stepsWith = (texts: string[], lines: LineInput[]): StepInput[] =>
+	const stepsWith = (
+		texts: string[],
+		amountOf: (use: SuggestedUse) => AmountInput,
+	): StepInput[] =>
 		draft.steps.map(({ title }, index) => ({
 			id: stepIds[index],
 			title: title ? inLanguage(title) : undefined,
 			text: inLanguage(plainToRichText(texts[index])),
 			kind: times[index]?.kind,
 			minutes: String(times[index]?.minutes ?? ""),
-			uses: suggested[index].map(({ id, lineId, isHalf }) => {
-				const { value = "", unit = "g" } =
-					lines.find((line) => line.id === lineId)?.amount ?? {};
-				const isCounted = isHalf && !!value;
-				return {
-					id,
-					lineId,
-					note: undefined,
-					amount: {
-						value: isCounted ? String(round(Number(value) / 2, 3)) : "",
-						unit,
-					},
-				};
-			}),
+			uses: suggested[index].map(({ id, ...use }) => ({
+				id,
+				lineId: use.lineId,
+				note: undefined,
+				amount: amountOf(use),
+			})),
 		}));
 
+	const byLine = keyBy(read, ({ line }) => line.id);
+	const originalAmount = ({ lineId, ...use }: SuggestedUse) => {
+		const { line, food } = byLine[lineId];
+		return suggestedAmount(use, {
+			amount: line.amount,
+			measures: food.measures,
+		});
+	};
 	const originalLines = read.map(({ line }) => line);
 	const original = {
 		lines: originalLines,
-		steps: stepsWith(texts, originalLines),
+		steps: stepsWith(texts, originalAmount),
 	};
 
-	const convertedLines = read.map(({ line, food }) => {
-		const amount = amountInput.safeParse(line.amount).data as
-			| Amount
-			| undefined;
+	const inMetric = (typed: AmountInput, food: FoodOfLine) => {
+		const amount = amountInput.safeParse(typed).data as Amount | undefined;
 		const metric = amount && toMetric(amount, food, regions);
-		if (!metric) return line;
-		const converted = { ...line, amount: amountInput.encode(metric) };
+		return metric && amountInput.encode(metric);
+	};
+	const convertedLines = read.map(({ line, food }) => {
+		const amount = inMetric(line.amount, food);
+		if (!amount) return line;
+		const converted = { ...line, amount };
 		const printed = printedMetric(line.note?.[language] ?? "");
 		if (!printed) return converted;
 		return {
@@ -202,13 +214,24 @@ export function recipeFromDraft(
 			note: printed.note ? inLanguage(printed.note) : undefined,
 		};
 	});
+	const convertedAmounts = new Map(
+		convertedLines.map(({ id, amount }) => [id, amount]),
+	);
+	const convertedAmount = (use: SuggestedUse) => {
+		const { line, food } = byLine[use.lineId];
+		const amount = convertedAmounts.get(use.lineId) ?? line.amount;
+		if (use.isHalf) return suggestedAmount(use, { amount });
+		const taken = originalAmount(use);
+		if (!taken.value) return { ...taken, unit: amount.unit };
+		return inMetric(taken, food) ?? taken;
+	};
 	const inCelsius = texts.map((text) => withCelsius(text, regions));
 	const temperatures = inCelsius.flatMap(({ changes }) => changes);
 	const converted = {
 		lines: convertedLines,
 		steps: stepsWith(
 			inCelsius.map(({ text }) => text),
-			convertedLines,
+			convertedAmount,
 		),
 	};
 	const isDifferent =
@@ -231,12 +254,6 @@ export function recipeFromDraft(
 		temperatures,
 	};
 }
-
-/** The editor adds more to its texts than people see. */
-const plain = (text: StepInput["text"]) =>
-	Object.values(text ?? {}).map((state) =>
-		richTextToPlain(JSON.stringify(state)),
-	);
 
 /**
  * Shows the other version of an imported recipe. What someone has changed since the
@@ -274,7 +291,7 @@ export function switchVersion(
 			const [before, after] = [from.steps[index], to.steps[index]];
 			return {
 				...step,
-				text: isEqual(plain(step.text), plain(before.text))
+				text: isEqual(stepTexts(step), stepTexts(before))
 					? after.text
 					: step.text,
 				uses: step.uses && withAmounts(step.uses, before.uses, after.uses),

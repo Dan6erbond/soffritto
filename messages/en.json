@@ -509,6 +509,19 @@
 	"recipe_line_remove_title": "Remove {line} from the steps too?",
 	"recipe_line_remove_description": "Some steps use this ingredient. Where a text mentions it, only its name stays.",
 	"recipe_line_remove_confirm": "Remove",
+	"undo": "Undo",
+	"recipe_auto_sort": "Auto-sort ingredients",
+	"recipe_auto_sort_none": "No step names any of the ingredients that are left.",
+	"recipe_auto_sort_done": [
+		{
+			"declarations": ["input count", "local form = count: plural"],
+			"selectors": ["form"],
+			"match": {
+				"form=one": "1 ingredient assigned to steps",
+				"form=other": "{count} ingredients assigned to steps"
+			}
+		}
+	],
 	"recipe_step_uses": "Ingredients of this step",
 	"recipe_step_uses_add": "Add an ingredient to this step",
 	"recipe_step_uses_example": "1 onion",
