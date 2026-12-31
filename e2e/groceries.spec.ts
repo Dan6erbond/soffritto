@@ -65,6 +65,6 @@ test("a second list has its own address and its own things", async ({
 	const remove = page.getByRole("button", { name: "Remove" });
 	await clickToOpen(details, remove);
 	await remove.click();
-	await expect(chopsticks).toBeHidden();
+	await expect(chopsticks).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByText("Nothing to buy")).toBeVisible();
 });

@@ -59,7 +59,7 @@ The coordinating session passed on these wishes of the user. They reached this s
 
 **Status**: open
 
-**Notes**: The state of the cards and the aggregate were built between 19:55 and 19:59. The function tests of the groceries, the lint and the type check of Convex passed. The browser tests and the search for duplicates were not run after it. In `groceryChoices`, `lastAddedAt` still sorts by workspace. Decide with #100 whether the adding sheet uses `groceryItems` instead.
+**Notes**: The state of the cards and the aggregate were built between 19:55 and 19:59. All 458 function tests, the lint, both type checks and the search for duplicates passed. The browser tests were not run after it, and the one for removing a card was adapted without running it. In `groceryChoices`, `lastAddedAt` still sorts by workspace. Decide with #100 whether the adding sheet uses `groceryItems` instead.
 
 ### 🟡 Run the browser tests in Edge
 
