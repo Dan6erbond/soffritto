@@ -17,7 +17,7 @@ import { Button } from "#/components/ui/button";
 import { useSave } from "#/hooks/use-save";
 import { type ListedUser, suspendSchema } from "#/lib/schemas/user";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 type SuspendDialogProps = { user: Pick<ListedUser, "_id" | "username"> };
 

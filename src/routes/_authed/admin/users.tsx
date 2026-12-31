@@ -12,7 +12,7 @@ import { userList } from "#/lib/lists/users";
 import { instanceRoleSchema } from "#/lib/schemas/user";
 import { instanceRoleLabels } from "#/lib/user";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export const Route = createFileRoute("/_authed/admin/users")({
 	loader: async ({ context: { queryClient }, location }) => {

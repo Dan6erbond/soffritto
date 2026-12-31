@@ -4,7 +4,7 @@ import { useMe } from "#/hooks/use-me";
 import { useSave } from "#/hooks/use-save";
 import type { ListedUser } from "#/lib/schemas/user";
 import { m } from "#/paraglide/messages";
-import { api } from "../../../convex/_generated/api";
+import { api } from "#convex/api";
 
 export type UserAction = {
 	label: string;
