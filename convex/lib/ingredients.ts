@@ -29,6 +29,7 @@ import type {
 import { type Counter, linkedFoodCount } from "./counts";
 import { fail } from "./errors";
 import { savePhoto, withPhotoUrl } from "./files";
+import { isImportingFoods } from "./food_imports";
 import { countFoods, readFoods, searchFoods } from "./foods";
 import { advanceJob, startJob } from "./jobs";
 import { paginateList, searchWords } from "./lists";
@@ -356,11 +357,15 @@ export async function suggestFoods(
 	return suggestions;
 }
 
-/** How many foods aren't linked to an ingredient of the workspace. */
+/**
+ * How many foods aren't linked to an ingredient of the workspace. Null while foods are
+ * being imported, because the number would keep rising.
+ */
 export async function countNewFoods(
-	ctx: Counter,
+	ctx: Counter & Reader,
 	{ _id: namespace }: Doc<"workspaces">,
 ) {
+	if (await isImportingFoods(ctx)) return null;
 	const [all, linked] = await Promise.all([
 		countFoods(ctx),
 		linkedFoodCount.sum(ctx, { namespace }),
@@ -372,6 +377,7 @@ export async function startAddingFoods(
 	ctx: AuthedMutationCtx,
 	{ _id: workspaceId }: Doc<"workspaces">,
 ) {
+	if (await isImportingFoods(ctx)) fail("job_running");
 	const total = await countFoods(ctx);
 	await startJob(ctx, { kind: "addFoods", workspaceId, total });
 }

@@ -413,5 +413,7 @@
 	"validation_photo_uploading": "The photo is still uploading. Save again when it's done.",
 	"error_photo_invalid": "This photo can't be used. Upload it again.",
 	"photo_progress_percent": "Uploading: {percent}%",
-	"photo_uploaded": "Uploaded"
+	"photo_uploaded": "Uploaded",
+	"foods_still_importing": "The starter foods are still being imported. You can add them here as soon as that's done.",
+	"admin_first_workspace_hint": "A place for your own recipes and ingredients, alone or with others."
 }

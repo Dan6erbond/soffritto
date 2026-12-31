@@ -1,4 +1,5 @@
 import { chunk, countBy } from "es-toolkit";
+import { jobState } from "#/lib/jobs";
 import {
 	type FoodSource,
 	foodSourceSchema,
@@ -28,6 +29,14 @@ export function listFoodSources(ctx: Reader): Promise<FoodSourceStatus[]> {
 				latestFinished: listed.parse(await latestFinishedJob(ctx, target)),
 			};
 		}),
+	);
+}
+
+/** While this is true, the foods are incomplete. */
+export async function isImportingFoods(ctx: Reader) {
+	const sources = await listFoodSources(ctx);
+	return sources.some(
+		({ latest }) => latest !== null && jobState(latest) === "running",
 	);
 }
 

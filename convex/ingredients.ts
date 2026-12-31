@@ -108,7 +108,7 @@ export const hasFoods = workspaceQuery({
 
 export const countNewFoods = workspaceQuery({
 	args: {},
-	returns: z.number(),
+	returns: z.number().nullable(),
 	handler: (ctx) => countFoodsToAdd(ctx, ctx.workspace),
 });
 

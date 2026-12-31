@@ -74,6 +74,7 @@ async function setup({ withFoods = true } = {}) {
 	};
 	return {
 		t,
+		admin,
 		...seed,
 		workspaceId,
 		add,
@@ -273,8 +274,20 @@ test("a rebuild counts nothing twice", async () => {
 	await pick((await food("Honey"))._id);
 	expect(await count()).toBe(FOODS - 1);
 	for (const table of ["foods", "ingredients"] as const) {
-		await t.mutation(internal.search.rebuild, { table });
+		await t.action(internal.search.rebuild, { table });
 	}
-	await finishJob(t);
 	expect(await count()).toBe(FOODS - 1);
+});
+
+test("offers no foods while they are being imported", async () => {
+	const { t, admin, count, member, workspaceId } = await setup({
+		withFoods: false,
+	});
+	await admin.mutation(api.foodImports.start, { source: "tandoor" });
+	expect(await count()).toBeNull();
+	await expect(member.mutation(addAllFoods, { workspaceId })).rejects.toThrow(
+		"job_running",
+	);
+	await finishJob(t);
+	expect(await count()).toBe(FOODS);
 });

@@ -413,5 +413,7 @@
 	"validation_photo_uploading": "Das Foto wird noch hochgeladen. Speichere danach noch einmal.",
 	"error_photo_invalid": "Dieses Foto kann nicht verwendet werden. Lade es noch einmal hoch.",
 	"photo_progress_percent": "Wird hochgeladen: {percent} %",
-	"photo_uploaded": "Hochgeladen"
+	"photo_uploaded": "Hochgeladen",
+	"foods_still_importing": "Die fertigen Lebensmittel werden gerade noch importiert. Du kannst sie hier hinzufügen, sobald das fertig ist.",
+	"admin_first_workspace_hint": "Ein Ort für deine eigenen Rezepte und Zutaten, allein oder mit anderen."
 }

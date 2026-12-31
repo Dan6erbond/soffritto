@@ -9,11 +9,15 @@ test("a new instance asks for its first account, which becomes the admin", async
 		await expect(page).toHaveURL("/setup");
 	}
 	await fillAccount(page, admin);
-	await expect(
-		page.getByRole("heading", { name: "Create a workspace" }),
-	).toBeVisible();
+	await expect(page).toHaveURL("/admin");
 	await page.goto("/setup");
 	await expect(page).toHaveURL("/workspaces/new");
+
+	await page.goto("/admin");
+	await page
+		.getByRole("main")
+		.getByRole("link", { name: "Create a workspace" })
+		.click();
 
 	await page.getByLabel("Name").fill("Admin kitchen");
 	await page.getByRole("button", { name: "Create workspace" }).click();
