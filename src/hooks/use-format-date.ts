@@ -1,4 +1,5 @@
 import { useHydrated } from "@tanstack/react-router";
+import { isToday } from "date-fns";
 import { getLocale } from "#/paraglide/runtime";
 
 /** Shows a moment as a day, in the language and time zone of the reader. */
@@ -10,4 +11,15 @@ export function useFormatDate() {
 		timeZone,
 	});
 	return (moment: number) => format.format(moment);
+}
+
+/** Shows a moment with its time, and with its day unless that's today. */
+export function useFormatTime() {
+	const isHydrated = useHydrated();
+	return (moment: number) =>
+		new Intl.DateTimeFormat(getLocale(), {
+			dateStyle: isHydrated && isToday(moment) ? undefined : "medium",
+			timeStyle: "short",
+			timeZone: isHydrated ? undefined : "UTC",
+		}).format(moment);
 }
