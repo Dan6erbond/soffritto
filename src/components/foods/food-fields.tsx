@@ -23,81 +23,84 @@ export const foodFieldNames = {
 export const FoodFields = withFieldGroup({
 	defaultValues: emptyFood,
 	props: { belowName: undefined as ReactNode },
-	render: ({ group, belowName }) => (
-		<>
-			<group.AppField name="name">
-				{(field) => (
-					<field.LocalizedField label={m.field_name()}>
-						{(input) => <field.TextField {...input} autoComplete="off" />}
-					</field.LocalizedField>
-				)}
-			</group.AppField>
-			{belowName}
-			<group.AppField name="category">
-				{(field) => (
-					<field.ChoiceField
-						label={m.food_category()}
-						choices={useFoodCategories()}
-						labels={foodCategoryLabels}
-						icons={foodCategoryIcons}
-					/>
-				)}
-			</group.AppField>
-			<group.AppField name="pluralName">
-				{(field) => (
-					<field.LocalizedField label={m.food_plural_name()}>
-						{(input) => <field.TextField {...input} autoComplete="off" />}
-					</field.LocalizedField>
-				)}
-			</group.AppField>
-			<group.AppField name="aliases">
-				{(field) => (
-					<field.LocalizedField label={m.food_aliases()}>
-						{(input) => <field.TagsField {...input} />}
-					</field.LocalizedField>
-				)}
-			</group.AppField>
-			<FieldSet>
-				<FieldLegend variant="label">{m.food_nutrition()}</FieldLegend>
-				<div className="grid grid-cols-2 gap-4 @xl/field-group:grid-cols-4">
-					<group.AppField name="nutrition.kcal">
-						{(field) => (
-							<field.TextField
-								inputMode="decimal"
-								autoComplete="off"
-								label={m.nutrition_kcal()}
-							/>
-						)}
-					</group.AppField>
-					<group.AppField name="nutrition.protein">
-						{(field) => (
-							<field.TextField
-								inputMode="decimal"
-								autoComplete="off"
-								label={m.nutrition_protein()}
-							/>
-						)}
-					</group.AppField>
-					<group.AppField name="nutrition.fat">
-						{(field) => (
-							<field.TextField
-								inputMode="decimal"
-								autoComplete="off"
-								label={m.nutrition_fat()}
-							/>
-						)}
-					</group.AppField>
-					<group.AppField name="nutrition.carbs">
-						{(field) => (
-							<field.TextField
-								inputMode="decimal"
-								autoComplete="off"
-								label={m.nutrition_carbs()}
-							/>
-						)}
-					</group.AppField>
-				</div>
-			</FieldSet>
-		</>
-	),
+	render: function Render({ group, belowName }) {
+		const categories = useFoodCategories();
+		return (
+			<>
+				<group.AppField name="name">
+					{(field) => (
+						<field.LocalizedField label={m.field_name()}>
+							{(input) => <field.TextField {...input} autoComplete="off" />}
+						</field.LocalizedField>
+					)}
+				</group.AppField>
+				{belowName}
+				<group.AppField name="category">
+					{(field) => (
+						<field.ChoiceField
+							label={m.food_category()}
+							choices={categories}
+							labels={foodCategoryLabels}
+							icons={foodCategoryIcons}
+						/>
+					)}
+				</group.AppField>
+				<group.AppField name="pluralName">
+					{(field) => (
+						<field.LocalizedField label={m.food_plural_name()}>
+							{(input) => <field.TextField {...input} autoComplete="off" />}
+						</field.LocalizedField>
+					)}
+				</group.AppField>
+				<group.AppField name="aliases">
+					{(field) => (
+						<field.LocalizedField label={m.food_aliases()}>
+							{(input) => <field.TagsField {...input} />}
+						</field.LocalizedField>
+					)}
+				</group.AppField>
+				<FieldSet>
+					<FieldLegend variant="label">{m.food_nutrition()}</FieldLegend>
+					<div className="grid grid-cols-2 gap-4 @xl/field-group:grid-cols-4">
+						<group.AppField name="nutrition.kcal">
+							{(field) => (
+								<field.TextField
+									inputMode="decimal"
+									autoComplete="off"
+									label={m.nutrition_kcal()}
+								/>
+							)}
+						</group.AppField>
+						<group.AppField name="nutrition.protein">
+							{(field) => (
+								<field.TextField
+									inputMode="decimal"
+									autoComplete="off"
+									label={m.nutrition_protein()}
+								/>
+							)}
+						</group.AppField>
+						<group.AppField name="nutrition.fat">
+							{(field) => (
+								<field.TextField
+									inputMode="decimal"
+									autoComplete="off"
+									label={m.nutrition_fat()}
+								/>
+							)}
+						</group.AppField>
+						<group.AppField name="nutrition.carbs">
+							{(field) => (
+								<field.TextField
+									inputMode="decimal"
+									autoComplete="off"
+									label={m.nutrition_carbs()}
+								/>
+							)}
+						</group.AppField>
+					</div>
+				</FieldSet>
+			</>
+		);
+	},
 });

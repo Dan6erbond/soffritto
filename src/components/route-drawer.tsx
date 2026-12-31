@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from "react";
+import { type PropsWithChildren, useRef } from "react";
 import {
 	Sheet,
 	SheetContent,
@@ -22,9 +22,18 @@ export function RouteDrawer({
 	leave,
 	children,
 }: RouteDrawerProps) {
+	const popup = useRef<HTMLDivElement>(null);
+
 	return (
 		<Sheet {...useRouteDrawer(leave)}>
-			<SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
+			<SheetContent
+				ref={popup}
+				// Without a form, the first focus would open the preview of a badge.
+				initialFocus={() =>
+					popup.current?.querySelector("form") ? true : popup.current
+				}
+				className="data-[side=right]:w-full data-[side=right]:sm:max-w-lg outline-none"
+			>
 				<SheetHeader className="pr-12">
 					<SheetTitle className="text-xl wrap-anywhere" lang={lang}>
 						{title}

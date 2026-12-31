@@ -84,3 +84,27 @@ test("a food fills in a new ingredient, and all others follow at once", async ({
 	await importAll.click();
 	await expect(dialog).toContainText("Every starter food is already");
 });
+
+test("a food becomes an ingredient when it's picked", async ({
+	page,
+	workspace,
+}) => {
+	await page.goto(`${workspace.path}/ingredients/create`);
+	const field = page.getByRole("combobox", { name: "Part of" });
+	const foods = page.getByRole("group", { name: "Starter foods" });
+	await clickToOpen(field, page.getByText("No options found."));
+	await field.fill("lemon");
+	await foods.getByRole("option", { name: "Lemon", exact: true }).click();
+	await expect(page.getByText("Ingredient added")).toBeVisible();
+	await expect(field).toHaveValue("Lemon");
+
+	// It's an ingredient now, so it isn't offered a second time.
+	await field.fill("lemon");
+	await expect(foods).toBeVisible();
+	await expect(
+		page.getByRole("option", { name: "Lemon", exact: true }),
+	).toHaveCount(1);
+	await expect(
+		foods.getByRole("option", { name: "Lemon", exact: true }),
+	).toHaveCount(0);
+});

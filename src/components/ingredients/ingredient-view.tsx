@@ -1,4 +1,5 @@
 import { MappedBadge } from "#/components/choices/mapped-badge";
+import { EntityBadge } from "#/components/entities/entity-badge";
 import { ExternalLink } from "#/components/external-link";
 import { NutritionList } from "#/components/foods/nutrition-list";
 import { RichText } from "#/components/rich-text/rich-text";
@@ -6,6 +7,7 @@ import { Section } from "#/components/section";
 import { useLocalized } from "#/hooks/use-localized";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import { foodSources } from "#/lib/food-sources";
+import { formatNumber } from "#/lib/format-number";
 import type { ShownIngredient } from "#/lib/schemas/ingredient";
 import { typedKeys } from "#/lib/typed-keys";
 import { m } from "#/paraglide/messages";
@@ -21,7 +23,7 @@ export function IngredientView({
 	ingredient: ShownIngredient;
 }) {
 	const localize = useLocalized();
-	const { category, nutrition, archivedAt, foodIds } = ingredient;
+	const { category, nutrition, partOf, archivedAt, foodIds } = ingredient;
 	const plural = localize(ingredient.pluralName);
 	const aliases = localize(ingredient.aliases);
 	const notes = localize(ingredient.notes);
@@ -44,6 +46,17 @@ export function IngredientView({
 			{aliases && (
 				<Section title={m.food_aliases()}>
 					<p lang={aliases.language}>{aliases.value.join(", ")}</p>
+				</Section>
+			)}
+			{partOf && (
+				<Section title={m.ingredient_part_of()}>
+					<div className="flex flex-wrap items-center gap-2 text-sm">
+						<EntityBadge kind="ingredient" id={partOf.ingredientId} />
+						{partOf.gramsPerWhole !== undefined &&
+							m.ingredient_from_one_whole({
+								grams: formatNumber(partOf.gramsPerWhole),
+							})}
+					</div>
 				</Section>
 			)}
 			{nutrition && (

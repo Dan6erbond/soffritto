@@ -37,7 +37,7 @@ const nested: EditorState = {
 				children: [
 					text("Add "),
 					{
-						type: "beautifulMention",
+						type: "custom-beautifulMention",
 						trigger: "@",
 						value: "Crème fraîche",
 						data: { kind: "ingredient", id: "abc" },

@@ -6,7 +6,8 @@ import type { Language } from "#/lib/schemas/common/localized";
 import { api } from "./_generated/api";
 import { seedWorkspace, setupConvex } from "./test.setup";
 
-const { archive, create, find, get, list, restore, update } = api.ingredients;
+const { archive, create, find, get, list, preview, restore, search, update } =
+	api.ingredients;
 type NewIngredient = Omit<FunctionArgs<typeof create>, "workspaceId">;
 
 const leek: NewIngredient = {
@@ -66,6 +67,8 @@ test("outsiders can neither see nor change ingredients", async () => {
 			() => user.query(list, listArgs("", "en")),
 			() => user.query(get, { workspaceId, id: ingredientId }),
 			() => user.query(find, { workspaceId, names: ["Leek"] }),
+			() => user.query(preview, { workspaceId, id: ingredientId }),
+			() => user.query(search, { workspaceId, text: "", language: "en" }),
 			() => user.mutation(create, { workspaceId, ...leek }),
 			() => user.mutation(update, { ...one, category: "other" }),
 			() => user.mutation(archive, one),
@@ -181,4 +184,52 @@ test("tells when a name is taken, in any language", async () => {
 	expect(
 		await member.query(find, { workspaceId, names: ["Leek"], except: _id }),
 	).toBeNull();
+});
+
+test("a picker offers the best matches, but no archived ones", async () => {
+	const { member, workspaceId, add } = await setup();
+	const offered = async (text: string, language: Language = "en") => {
+		const found = await member.query(search, { workspaceId, text, language });
+		return found.map(({ name }) => name[language]);
+	};
+	await add({ name: { en: "Potato", de: "Kartoffel" }, category: "produce" });
+	const ingredientId = await add(leek);
+
+	expect(await offered("")).toEqual(["Leek", "Potato"]);
+	expect(await offered("", "de")).toEqual(["Kartoffel", "Lauch"]);
+	expect(await offered("porr")).toEqual(["Leek"]);
+
+	await member.mutation(archive, { workspaceId, ingredientId });
+	expect(await offered("leek")).toEqual([]);
+	const shown = await member.query(preview, { workspaceId, id: ingredientId });
+	expect(shown).toMatchObject({ name: leek.name, nutrition: leek.nutrition });
+	expect(shown?.archivedAt).toBeDefined();
+	expect(await member.query(preview, { workspaceId, id: "gone" })).toBeNull();
+});
+
+test("an ingredient comes from another one, but never from itself", async () => {
+	const { outsider, member, workspaceId, add } = await setup();
+	const lemon = await add({ name: { en: "Lemon" }, category: "produce" });
+	const juice = await add({
+		name: { en: "Lemon juice" },
+		category: "produce",
+		partOf: { ingredientId: lemon, gramsPerWhole: 47 },
+	});
+	const partOf = (ingredientId: typeof lemon, whole: typeof lemon) =>
+		member.mutation(update, {
+			workspaceId,
+			ingredientId,
+			partOf: { ingredientId: whole },
+		});
+
+	await expect(partOf(lemon, lemon)).rejects.toThrow("part_of_itself");
+	await expect(partOf(lemon, juice)).rejects.toThrow("part_of_itself");
+
+	await outsider.mutation(api.workspaces.create, { name: "Elsewhere" });
+	const [{ _id: elsewhere }] = await outsider.query(api.workspaces.list);
+	const foreign = await outsider.mutation(create, {
+		workspaceId: elsewhere,
+		...leek,
+	});
+	await expect(partOf(lemon, foreign)).rejects.toThrow("ingredient_not_found");
 });

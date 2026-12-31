@@ -1,17 +1,13 @@
-import { convexQuery } from "@convex-dev/react-query";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useDebounceValue } from "usehooks-ts";
 import { MappedIcon } from "#/components/choices/mapped-icon";
 import { IconTooltip } from "#/components/icon-tooltip";
 import { Button } from "#/components/ui/button";
 import { useLocalized } from "#/hooks/use-localized";
-import { useWorkspace } from "#/hooks/use-workspace";
+import { useSuggestedFoods } from "#/hooks/use-suggested-foods";
 import { foodCategoryIcons } from "#/lib/food-categories";
 import { foodSources } from "#/lib/food-sources";
 import type { SuggestedFood } from "#/lib/schemas/food-data";
 import { m } from "#/paraglide/messages";
-import { api } from "#convex/api";
 
 /** Foods that match what someone types as a name, or the one they have picked. */
 export function FoodSuggestions({
@@ -37,7 +33,7 @@ export function FoodSuggestions({
 			</IconTooltip>
 		</div>
 	) : (
-		<Suggestions text={text.trim()} onPick={onPick} />
+		<Suggestions text={text} onPick={onPick} />
 	);
 }
 
@@ -48,17 +44,9 @@ function Suggestions({
 	text: string;
 	onPick: (food: SuggestedFood) => void;
 }) {
-	const { _id: workspaceId } = useWorkspace();
 	const localize = useLocalized();
-	const [searched] = useDebounceValue(text.slice(0, 100), 300);
-	const { data: foods = [] } = useQuery({
-		...convexQuery(
-			api.ingredients.suggestFoods,
-			searched ? { workspaceId, text: searched } : "skip",
-		),
-		placeholderData: keepPreviousData,
-	});
-	if (!text || foods.length === 0) return null;
+	const { foods } = useSuggestedFoods(text);
+	if (foods.length === 0) return null;
 
 	return (
 		<fieldset

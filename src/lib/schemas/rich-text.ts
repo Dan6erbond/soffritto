@@ -16,7 +16,8 @@ const lineBreak = z.looseObject({ type: z.literal("linebreak") });
 
 /** Something a text refers to. `value` is its name at the time of writing. */
 const mention = z.looseObject({
-	type: z.literal("beautifulMention"),
+	// What `lexical-beautiful-mentions` calls a mention with a component of our own.
+	type: z.literal("custom-beautifulMention"),
 	value: z.string(),
 	data: z.object({ kind: z.string(), id: z.string() }),
 });
@@ -92,6 +93,7 @@ export const editorStateSchema = z.object({
 });
 
 export type EditorState = z.infer<typeof editorStateSchema>;
+export type RichTextMention = z.infer<typeof mention>;
 export type RichTextBlock = EditorState["root"]["children"][number];
 export type RichTextNode = RichTextBlock | Inline;
 
@@ -133,7 +135,7 @@ export const richTextSchema = z
 function blockText(node: RichTextNode): string {
 	if (node.type === "text" || node.type === "tab") return node.text;
 	if (node.type === "linebreak") return "\n";
-	if (node.type === "beautifulMention") return node.value;
+	if (node.type === "custom-beautifulMention") return node.value;
 	const separator = node.type === "list" ? "\n" : "";
 	return node.children
 		.map((child) =>
