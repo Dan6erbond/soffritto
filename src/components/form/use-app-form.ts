@@ -8,6 +8,7 @@ import { PhotoField } from "./photo-field";
 import { RichTextField } from "./rich-text-field";
 import { SortedListField } from "./sorted-list-field";
 import { SubmitButton } from "./submit-button";
+import { SwitchField } from "./switch-field";
 import { TagsField } from "./tags-field";
 import { TextField } from "./text-field";
 import { UnitField } from "./unit-field";
@@ -23,6 +24,7 @@ export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 		PhotoField,
 		RichTextField,
 		SortedListField,
+		SwitchField,
 		TagNamesField,
 		TagsField,
 		TextField,

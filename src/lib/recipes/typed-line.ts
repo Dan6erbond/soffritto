@@ -85,6 +85,9 @@ export function foodOfLine(
 		name: known?.name ?? (item.name as Localized<string>),
 		pluralName: known?.pluralName,
 		gramsPerMl: known?.gramsPerMl,
+		category: known?.category ?? item.category,
+		scaling: known?.scaling,
+		isWholeOnly: known?.isWholeOnly,
 		measures: [
 			...(known?.measures ?? []),
 			...(newMeasure

@@ -541,3 +541,41 @@ test("follows recipes down to their ingredients", async () => {
 	expect(await resolved(grams(200))).toEqual(unclear);
 	expect(await resolved()).toEqual(unclear);
 });
+
+test("counts the nutrition of a portion, also through other recipes", async () => {
+	const { add, show, member, workspaceId } = await setup();
+	const grams = (value: number) => ({ value, unit: "g" }) as const;
+	const ingredientId = await member.mutation(api.ingredients.create, {
+		workspaceId,
+		name: { en: "Butter" },
+		category: "dairy",
+		nutrition: { kcal: 740, protein: 1, fat: 82, carbs: 1 },
+	});
+	const butter = { item: { ingredientId }, isOptional: false };
+	const sauce = await add({
+		servings: 4,
+		lines: [{ ...butter, id: "a", amount: grams(200) }],
+	});
+	const eggs = await show(
+		await add({
+			servings: 2,
+			lines: [
+				recipeLine(sauce, { value: 2, measureId: "portion" }),
+				newLine("b", "Muffin", grams(100)),
+			],
+		}),
+	);
+	expect(eggs.nutrition).toEqual({
+		perPortion: { kcal: 370, protein: 0.5, fat: 41, carbs: 0.5 },
+		gaps: [
+			{ kind: "ingredient", id: eggs.ingredients[0]._id, reason: "nutrition" },
+		],
+	});
+	const { nutrition } = await show(
+		await add({ lines: [recipeLine(sauce, grams(200))] }),
+	);
+	expect(nutrition).toEqual({
+		perPortion: {},
+		gaps: [{ kind: "recipe", id: sauce, reason: "recipe" }],
+	});
+});

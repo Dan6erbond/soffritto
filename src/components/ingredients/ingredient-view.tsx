@@ -6,10 +6,13 @@ import { FoodWeights } from "#/components/foods/food-weights";
 import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
+import { Badge } from "#/components/ui/badge";
 import { useLocalized } from "#/hooks/use-localized";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import { foodSources } from "#/lib/food-sources";
 import { formatNumber } from "#/lib/format-number";
+import { scalingOf } from "#/lib/recipes/scale";
+import { scalingIcons, scalingLabels } from "#/lib/scalings";
 import type { ShownIngredient } from "#/lib/schemas/ingredient";
 import { typedKeys } from "#/lib/typed-keys";
 import { m } from "#/paraglide/messages";
@@ -26,6 +29,7 @@ export function IngredientView({
 }) {
 	const localize = useLocalized();
 	const { category, partOf, archivedAt, foodIds } = ingredient;
+	const scaling = scalingOf(ingredient);
 	const plural = localize(ingredient.pluralName);
 	const aliases = localize(ingredient.aliases);
 	const notes = localize(ingredient.notes);
@@ -39,6 +43,17 @@ export function IngredientView({
 					icons={foodCategoryIcons}
 					value={category}
 				/>
+				{scaling !== "normal" && (
+					<MappedBadge
+						variant="outline"
+						labels={scalingLabels}
+						icons={scalingIcons}
+						value={scaling}
+					/>
+				)}
+				{ingredient.isWholeOnly && (
+					<Badge variant="outline">{m.ingredient_whole_only()}</Badge>
+				)}
 				{archivedAt && <ArchivedBadge />}
 			</div>
 			{plural && (

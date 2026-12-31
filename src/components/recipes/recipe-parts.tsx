@@ -15,6 +15,7 @@ import { Badge } from "#/components/ui/badge";
 import { type Balance, shareLines } from "#/lib/recipes/uses";
 import type { EntityRef } from "#/lib/schemas/entity";
 import type { FoodFields } from "#/lib/schemas/food";
+import type { PreviewedIngredient } from "#/lib/schemas/ingredient";
 import type { RecipeLine, StepUse } from "#/lib/schemas/recipe";
 import { LineText } from "./line-text";
 
@@ -25,7 +26,8 @@ export const USE_MENTION = "use";
 export interface RecipePart extends Pick<RecipeLine, "id" | "amount"> {
 	/** Missing for an ingredient that isn't saved yet. */
 	entity?: EntityRef;
-	food: Pick<FoodFields, "name" | "pluralName" | "gramsPerMl" | "measures">;
+	food: Pick<FoodFields, "name" | "pluralName" | "gramsPerMl" | "measures"> &
+		Partial<Pick<PreviewedIngredient, "category" | "scaling" | "isWholeOnly">>;
 }
 
 interface RecipeParts {

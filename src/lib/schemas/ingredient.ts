@@ -5,6 +5,7 @@ import { idField } from "./common/id";
 import { languageSchema, localized, localizedInput } from "./common/localized";
 import { namedSchema } from "./common/named";
 import { numberInput } from "./common/number";
+import { scalingFieldsSchema } from "./common/scaling";
 import { searchableSchema } from "./common/searchable";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
@@ -23,10 +24,12 @@ export const partOfSchema = z.strictObject({
 		.optional(),
 });
 
-const ingredientFieldsSchema = foodFieldsSchema.extend({
-	partOf: partOfSchema.optional(),
-	notes: localized(richTextSchema).optional(),
-});
+const ingredientFieldsSchema = foodFieldsSchema
+	.extend(scalingFieldsSchema.shape)
+	.extend({
+		partOf: partOfSchema.optional(),
+		notes: localized(richTextSchema).optional(),
+	});
 
 /** What people enter about an ingredient. */
 const enteredIngredientSchema = ingredientFieldsSchema.extend({
@@ -81,6 +84,8 @@ export const previewedIngredientSchema = shownIngredientSchema.pick({
 	nutrition: true,
 	gramsPerMl: true,
 	measures: true,
+	scaling: true,
+	isWholeOnly: true,
 	archivedAt: true,
 	photoUrl: true,
 });
@@ -109,14 +114,16 @@ export const findIngredientSchema = z.object({
 /** The names in a list of ingredients that someone pastes. */
 export const matchedNamesSchema = z.array(z.string().max(200)).max(100);
 
-export const ingredientFormSchema = foodFormSchema.extend({
-	photo: photoInput,
-	partOf: filledInput(
-		z.object({
-			ingredientId: partOfSchema.shape.ingredientId.optional(),
-			gramsPerWhole: numberInput.optional(),
-		}),
-		ingredientFieldsSchema.shape.partOf,
-	),
-	notes: localizedInput(richTextCodec, ingredientFieldsSchema.shape.notes),
-});
+export const ingredientFormSchema = foodFormSchema
+	.extend(scalingFieldsSchema.shape)
+	.extend({
+		photo: photoInput,
+		partOf: filledInput(
+			z.object({
+				ingredientId: partOfSchema.shape.ingredientId.optional(),
+				gramsPerWhole: numberInput.optional(),
+			}),
+			ingredientFieldsSchema.shape.partOf,
+		),
+		notes: localizedInput(richTextCodec, ingredientFieldsSchema.shape.notes),
+	});

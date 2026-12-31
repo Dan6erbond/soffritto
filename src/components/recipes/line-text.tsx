@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { AmountText } from "#/components/foods/amount-text";
 import { useLocalized } from "#/hooks/use-localized";
+import { formatNumber } from "#/lib/format-number";
+import { piecesIn } from "#/lib/recipes/scale";
 import type { Language, Localized } from "#/lib/schemas/common/localized";
 import type { Measure } from "#/lib/schemas/food";
 import type { RecipeLine } from "#/lib/schemas/recipe";
@@ -12,7 +14,9 @@ type LineTextProps = Partial<
 	food: {
 		name: Localized<string>;
 		pluralName?: Localized<string>;
-		measures?: Pick<Measure, "id" | "name">[];
+		measures?: Measure[];
+		gramsPerMl?: number;
+		isWholeOnly?: boolean;
 	};
 	/** Shows the name of the food, such as in a badge. */
 	children?: (name: { value: string; language: Language }) => ReactNode;
@@ -23,9 +27,11 @@ export function LineText({
 	amount,
 	note: notes,
 	isOptional,
-	food: { name, pluralName, measures },
+	food,
 	children,
 }: LineTextProps) {
+	const { name, pluralName, measures } = food;
+	const pieces = amount && piecesIn(amount, food);
 	const localize = useLocalized();
 	const isSeveral =
 		amount && "unit" in amount && amount.unit === "piece" && amount.value > 1;
@@ -43,6 +49,9 @@ export function LineText({
 					<span className="font-medium">
 						<AmountText amount={amount} measures={measures} withoutPiece />
 					</span>{" "}
+					{pieces !== undefined && (
+						<>({m.recipe_line_pieces({ count: formatNumber(pieces) })}) </>
+					)}
 				</>
 			)}
 			{shown &&

@@ -54,6 +54,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Tags are the same for every kind of record: `tagIds` in its table, `tagNamesSchema` and `field.TagNamesField` in its form, `saveTags` and `getTags` in Convex.
 - The lines of a recipe hold the totals, and `steps.uses` says what each step takes of them. Only `src/lib/recipes/uses.ts` works out the amounts of the steps and what is left. Components read them with `useRecipeParts()`.
 - A recipe in a recipe is a food too: `recipeAsFood` gives it a measure for its portions, so amounts, balances and pickers treat it as an ingredient. `resolveLines` in `convex/lib/recipe_contents.ts` follows recipes down to their ingredients.
+- Amounts for another number of portions come only from `scaleRecipe` in `src/lib/recipes/scale.ts`, which rounds to what people can measure and keeps the steps adding up. They're never stored. The nutrition of a recipe comes from `addUpNutrition`, which returns what is missing next to the total, and never guesses.
 - What a recipe is made of is an `Item`. Convex can't index the inside of a list, so a trigger copies the items of all lines into `recipeUses`. Ask that table who uses what.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`.
 - Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`.
