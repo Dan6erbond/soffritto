@@ -24,7 +24,7 @@ Legend: 🔴 needs you, 🟠 blocked by someone else, 🟡 open or in progress, 
 
 **Do this first after the reset.** aimock (`@copilotkit/aimock`, a ready-made mock for AI providers) replaces our own stand-in. It's pushed to `claude/project-thread-hn9tk3`, the branch of "Connect AI providers to a workspace" (91), as commit 36b7980. The branches above still use the old stand-in.
 
-**1. Merge it into the chat.** Merge `origin/claude/project-thread-hn9tk3` into `claude/ai-chat-79` and run `npm install`. Also merge the local branch `e2e-edge-on-arm`, so that one push covers both. Two conflicts are expected:
+**1. Merge it into the chat.** Merge `origin/claude/project-thread-hn9tk3` into `claude/ai-chat-79` and run `npm install`. Two conflicts are expected:
 
 - `AGENTS.md`: keep the line that names aimock, and drop the older one about "the only stand-in"
 - `e2e/setup/ai-server.ts`: take the version with aimock
@@ -116,11 +116,11 @@ bash "$(git rev-parse --git-common-dir)/e2e-queue.sh" npm run test:e2e -- e2e/ch
 
 **Not checked**: A real model, a real PDF, and pasting a photo.
 
-### 🟡 Take over the Edge setup for the end-to-end tests
+### ✅ ~~Take over the Edge setup for the end-to-end tests~~
 
-**Status**: open
+**Status**: done
 
-**What is missing**: The local branch `e2e-edge-on-arm` has one commit that isn't pushed: "Run the end-to-end tests in Edge on Windows on ARM". It belongs into the pull request for the chat (97). I had nothing else to push there, and a push of its own costs a build on Vercel. It should go along with the next change to that pull request.
+**Decision**: The commits are cherry-picked into every branch, so that whichever is merged first brings them into `main`. All four branches of this handover have them. The other sessions do it for their branches.
 
 ### 🟡 Add dictation
 
