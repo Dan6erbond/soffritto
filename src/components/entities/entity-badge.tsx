@@ -17,6 +17,7 @@ import {
 import { useLocalized } from "#/hooks/use-localized";
 import { useRouteDrawer } from "#/hooks/use-route-drawer";
 import { useWorkspace } from "#/hooks/use-workspace";
+import type { Language } from "#/lib/schemas/common/localized";
 import type { EntityKind } from "#/lib/schemas/entity";
 import { m } from "#/paraglide/messages";
 import { entityTypes } from "./entity-types";
@@ -26,11 +27,14 @@ interface EntityBadgeProps {
 	id: string;
 	/** Shown until the name is loaded, and if the record is gone. */
 	name?: string;
+	/** Shown instead of the name, such as its plural. */
+	text?: { value: string; language: Language };
 }
 
-function useEntityName({ kind, id, name }: EntityBadgeProps) {
+function useEntityName({ kind, id, name, text }: EntityBadgeProps) {
 	const entity = entityTypes[kind].useEntity(id);
-	const current = useLocalized()(entity?.name);
+	const localize = useLocalized();
+	const current = text ?? localize(entity?.name);
 	return {
 		isGone: entity === null,
 		name: current?.value ?? name,
@@ -43,11 +47,17 @@ export function EntityChip({
 	kind,
 	id,
 	name: fallback,
+	text,
 	className,
 	...props
 }: EntityBadgeProps & Omit<ComponentProps<typeof Badge>, "id" | "children">) {
 	const { icon: Icon } = entityTypes[kind];
-	const { name, lang } = useEntityName({ kind, id, name: fallback });
+	const { name, lang } = useEntityName({
+		kind,
+		id,
+		name: fallback,
+		text,
+	});
 	return (
 		<Badge
 			variant="secondary"
