@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const ci = Boolean(process.env.CI);
+const edgeOnArm =
+	process.platform === "win32" && process.arch === "arm64"
+		? "msedge"
+		: undefined;
 const slowMo = Number(process.env.E2E_SLOWMO) || undefined;
 
 export default defineConfig({
@@ -20,6 +24,8 @@ export default defineConfig({
 	use: {
 		// Set by the global setup, which starts the app on a free port.
 		baseURL: process.env.E2E_BASE_URL,
+		// Playwright only has an emulated Chromium for Windows on ARM, so use the installed Edge there.
+		channel: process.env.E2E_BROWSER_CHANNEL || edgeOnArm,
 		trace: "retain-on-failure",
 		video: process.env.E2E_VIDEO === "on" ? "on" : "off",
 		launchOptions: { slowMo },
