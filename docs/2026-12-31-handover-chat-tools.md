@@ -40,7 +40,7 @@ Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
 
 **Status**: open
 
-**Why**: Nobody has seen them on a screen yet. The end-to-end tests passed on GitHub, but locally the computer was too busy: Convex stopped queries after its limit of one second, and the app showed "Something went wrong".
+**Why**: Nobody has seen them on a screen yet. The end-to-end tests passed on GitHub, but no local run got as far as the pictures. The last one, in Edge, stopped while creating the first account, which took longer than the 5 seconds allowed.
 
 **How**: With Docker running, `E2E_SCREENSHOTS=on npm run test:e2e -- chat.spec.ts` saves pictures named `approval`, `question` and `suggestion` in `e2e/.output`.
 
