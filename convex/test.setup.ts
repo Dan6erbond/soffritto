@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import aggregate from "@convex-dev/aggregate/test";
+import workflow from "@convex-dev/workflow/test";
 import { convexTest } from "convex-test";
 import { vi } from "vitest";
 import type { Language } from "#/lib/schemas/common/localized";
@@ -17,6 +19,8 @@ const authModules = import.meta.glob("./betterAuth/**/*.ts");
 export function setupConvex() {
 	const t = convexTest(schema, modules);
 	t.registerComponent("betterAuth", authSchema, authModules);
+	workflow.register(t);
+	aggregate.register(t);
 	return t;
 }
 
@@ -68,8 +72,7 @@ export function serveFoods(
 	});
 }
 
-/** Runs what a mutation has just scheduled. Needs `vi.useFakeTimers()`. */
+/** Runs a job that was just started, with all its steps. Needs `vi.useFakeTimers()`. */
 export async function finishJob(t: TestConvex) {
-	vi.advanceTimersByTime(1);
-	await t.finishInProgressScheduledFunctions();
+	await t.finishAllScheduledFunctions(vi.runAllTimers);
 }

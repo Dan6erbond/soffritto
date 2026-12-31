@@ -4,7 +4,7 @@ import { ingredientList } from "#/lib/lists/ingredients";
 import { toListQuery } from "#/lib/lists/query";
 import de from "../e2e/open-tandoor-data/de.json";
 import en from "../e2e/open-tandoor-data/en.json";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import {
 	finishJob,
 	seedWorkspace,
@@ -74,6 +74,7 @@ async function setup({ withFoods = true } = {}) {
 	};
 	return {
 		t,
+		admin,
 		...seed,
 		workspaceId,
 		add,
@@ -266,4 +267,27 @@ test("without foods, a new workspace has no onboarding, also later", async () =>
 	const { owner } = await setup({ withFoods: false });
 	const [workspace] = await owner.query(api.workspaces.list);
 	expect(workspace?.completedOnboardingAt).toBeTypeOf("number");
+});
+
+test("a rebuild counts nothing twice", async () => {
+	const { t, count, food, pick } = await setup();
+	await pick((await food("Honey"))._id);
+	expect(await count()).toBe(FOODS - 1);
+	for (const table of ["foods", "ingredients"] as const) {
+		await t.action(internal.search.rebuild, { table });
+	}
+	expect(await count()).toBe(FOODS - 1);
+});
+
+test("offers no foods while they are being imported", async () => {
+	const { t, admin, count, member, workspaceId } = await setup({
+		withFoods: false,
+	});
+	await admin.mutation(api.foodImports.start, { source: "tandoor" });
+	expect(await count()).toBeNull();
+	await expect(member.mutation(addAllFoods, { workspaceId })).rejects.toThrow(
+		"job_running",
+	);
+	await finishJob(t);
+	expect(await count()).toBe(FOODS);
 });

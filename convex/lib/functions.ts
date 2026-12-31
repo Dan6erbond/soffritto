@@ -1,11 +1,17 @@
+import { defineWorkflow, type WorkflowCtx } from "@convex-dev/workflow";
 import { v } from "convex/values";
 import { customCtx, NoOp } from "convex-helpers/server/customFunctions";
 import {
 	zCustomAction,
 	zCustomMutation,
 	zCustomQuery,
+	zodOutputToConvex,
 } from "convex-helpers/server/zod4";
+import { jobState } from "#/lib/jobs";
 import { isAdmin, type Permission } from "#/lib/permissions";
+import { type FoodSource, foodSourceSchema } from "#/lib/schemas/food-data";
+import { components } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
 import {
 	type MutationCtx,
 	mutation,
@@ -17,7 +23,8 @@ import {
 import { archiver, withAudit } from "./audit";
 import type { AuthedMutationCtx, AuthedQueryCtx } from "./context";
 import { fail } from "./errors";
-import { triggers } from "./search";
+import { getJob } from "./jobs";
+import { triggers } from "./triggers";
 import { getCurrentUser } from "./users";
 import { requireWorkspace } from "./workspaces";
 
@@ -88,17 +95,38 @@ export const internalMutation = zCustomMutation(
 /** An action that only we can run, for work that talks to other servers. */
 export const internalAction = zCustomAction(rawInternalAction, NoOp);
 
+const jobArgs = { jobId: v.id("jobs") };
+
 /**
- * An `internalMutation` for a job that takes longer than one function. Every call says
- * who started the job, and what it saves counts as theirs.
+ * A step of a job, which is in `ctx.job`. What it saves counts as done by whoever
+ * started the job.
  */
 export const jobMutation = zCustomMutation(rawInternalMutation, {
-	args: { startedBy: v.string() },
-	input: async (ctx, { startedBy }) => ({
-		ctx: { ...ctx, db: withAudit(triggers.wrapDB(ctx).db, startedBy) },
-		args: {},
-	}),
+	args: jobArgs,
+	input: async (ctx, { jobId }) => {
+		const job = await getJob(ctx, jobId);
+		if (jobState(job) !== "running") throw new Error("This job is over.");
+		const db = withAudit(triggers.wrapDB(ctx).db, job.createdBy);
+		return { ctx: { ...ctx, db, job }, args: {} };
+	},
 });
+
+/**
+ * The steps of a job, in order. A step that is done stays done, so a job goes on after
+ * an interruption. `startJob` starts it.
+ */
+export const jobWorkflow = (
+	run: (
+		step: WorkflowCtx,
+		job: { jobId: Id<"jobs">; source?: FoodSource },
+	) => Promise<void>,
+) =>
+	defineWorkflow(components.workflow, {
+		args: {
+			...jobArgs,
+			source: zodOutputToConvex(foodSourceSchema.optional()),
+		},
+	}).handler(run);
 
 const workspaceArgs = { workspaceId: v.id("workspaces") };
 type WorkspaceOptions = {
@@ -126,5 +154,40 @@ export const workspaceMutation = zCustomMutation(mutation, {
 		const authed = await authedMutationCtx(ctx);
 		const access = await requireWorkspace(authed, workspaceId, allow);
 		return { ctx: { ...authed, ...access }, args: {} };
+	},
+});
+
+const scopeArgs = { workspaceId: v.optional(v.id("workspaces")) };
+
+/** Members may see a workspace, and only admins what belongs to the whole instance. */
+async function requireScope(
+	ctx: AuthedQueryCtx | AuthedMutationCtx,
+	workspaceId: Id<"workspaces"> | undefined,
+) {
+	if (workspaceId) await requireWorkspace(ctx, workspaceId);
+	else requireAdmin(ctx);
+	return { workspaceId };
+}
+
+/**
+ * For records that belong to a workspace, or without one to the whole instance.
+ * `ctx.workspaceId` says which of the two was asked for.
+ */
+export const scopeQuery = zCustomQuery(query, {
+	args: scopeArgs,
+	input: async (ctx, { workspaceId }) => {
+		const authed = await authedQueryCtx(ctx);
+		const scope = await requireScope(authed, workspaceId);
+		return { ctx: { ...authed, ...scope }, args: {} };
+	},
+});
+
+/** The same as `scopeQuery`, for changes. */
+export const scopeMutation = zCustomMutation(mutation, {
+	args: scopeArgs,
+	input: async (ctx, { workspaceId }) => {
+		const authed = await authedMutationCtx(ctx);
+		const scope = await requireScope(authed, workspaceId);
+		return { ctx: { ...authed, ...scope }, args: {} };
 	},
 });
