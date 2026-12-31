@@ -1,26 +1,32 @@
 import { z } from "zod";
 import { internal } from "./_generated/api";
-import { internalMutation } from "./lib/functions";
-import { rebuildSearchText, tables } from "./lib/search";
+import { internalAction, internalMutation } from "./lib/functions";
+import { rebuildTable, tables } from "./lib/search";
+
+const table = z.enum(tables);
 
 /**
- * Fills `searchText` again for a whole table: after its text changed, or after
- * `npx convex import` or an edit in the dashboard, which run no triggers.
+ * Runs the triggers again for a whole table, which fills `searchText`, `sortName` and
+ * the counts: after what they hold changed, or after `npx convex import` or an edit in
+ * the dashboard, which run no triggers.
  */
-export const rebuild = internalMutation({
-	args: {
-		table: z.enum(tables),
-		cursor: z.string().nullable().default(null),
-	},
+export const rebuild = internalAction({
+	args: { table },
 	returns: z.null(),
-	handler: async (ctx, { table, cursor }) => {
-		const next = await rebuildSearchText(ctx, table, cursor);
-		if (next) {
-			await ctx.scheduler.runAfter(0, internal.search.rebuild, {
+	handler: async (ctx, { table }) => {
+		let cursor: string | null = null;
+		do {
+			cursor = await ctx.runMutation(internal.search.rebuildBatch, {
 				table,
-				cursor: next,
+				cursor,
 			});
-		}
+		} while (cursor);
 		return null;
 	},
+});
+
+export const rebuildBatch = internalMutation({
+	args: { table, cursor: z.string().nullable() },
+	returns: z.string().nullable(),
+	handler: (ctx, { table, cursor }) => rebuildTable(ctx, table, cursor),
 });

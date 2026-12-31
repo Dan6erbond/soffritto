@@ -19,7 +19,7 @@ import { scaleAmount, scaleRecipe } from "#/lib/recipes/scale";
 import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
 import type { RecipeLine, RecipeStep, ShownRecipe } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
-import { LineText } from "./line-text";
+import { LineText, lineBadge } from "./line-text";
 import { RecipeFacts } from "./recipe-facts";
 import { RecipeNutrition } from "./recipe-nutrition";
 import {
@@ -199,7 +199,7 @@ function PartLine({
 	if (!entity) return null;
 	return (
 		<LineText {...line} amount={part.amount} food={part.food}>
-			{(name) => <EntityBadge {...entity} text={name} />}
+			{(name) => <EntityBadge {...entity} text={name} className={lineBadge} />}
 		</LineText>
 	);
 }

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { IMPORT_TIMEOUT } from "#/lib/food-imports";
 import { foodList } from "#/lib/lists/foods";
 import { toListQuery } from "#/lib/lists/query";
 import type { Language } from "#/lib/schemas/common/localized";
@@ -54,7 +53,7 @@ async function setup() {
 test("brings every food, in every language", async () => {
 	const { runImport, list, find } = await setup();
 	expect(await runImport()).toMatchObject({
-		latest: { total: FOODS, added: FOODS, updated: 0 },
+		latest: { done: FOODS, changes: { added: FOODS, updated: 0 } },
 		latestFinished: { finishedAt: expect.any(Number) },
 	});
 	expect(await list()).toHaveLength(FOODS);
@@ -109,7 +108,7 @@ test("importing twice changes nothing", async () => {
 	const before = await list();
 	vi.advanceTimersByTime(1000);
 	expect(await runImport()).toMatchObject({
-		latest: { total: FOODS, added: 0, updated: 0 },
+		latest: { done: FOODS, changes: { added: 0, updated: 0 } },
 	});
 	expect(await list()).toEqual(before);
 });
@@ -127,7 +126,7 @@ test("brings changes, and keeps foods that the source has dropped", async () => 
 	serve({ en: changed, de });
 
 	expect(await runImport()).toMatchObject({
-		latest: { total: FOODS - 1, added: 0, updated: 2 },
+		latest: { done: FOODS - 1, changes: { added: 0, updated: 2 } },
 	});
 	expect(await list()).toHaveLength(FOODS);
 	const updated = await find("Lemon");
@@ -143,8 +142,8 @@ test("a failed download is shown, and doesn't block the next import", async () =
 	const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 	serve("error");
 	expect(await runImport()).toMatchObject({
-		latest: { failedAt: expect.any(Number), total: 0 },
-		latestFinished: { total: FOODS },
+		latest: { failedAt: expect.any(Number), done: 0 },
+		latestFinished: { done: FOODS },
 	});
 	logged.mockRestore();
 	expect(await list()).toHaveLength(FOODS);
@@ -153,20 +152,15 @@ test("a failed download is shown, and doesn't block the next import", async () =
 	expect((await runImport()).latest).toHaveProperty("finishedAt");
 });
 
-test("a second import waits until the first is over or has broken off", async () => {
-	const { admin, status } = await setup();
-	// A download that never ends.
-	vi.stubGlobal("fetch", () => new Promise(() => {}));
+test("a second import waits until the first is over", async () => {
+	const { t, admin } = await setup();
 	await admin.mutation(start, { source });
 	await expect(admin.mutation(start, { source })).rejects.toThrow(
-		"food_import_running",
+		"job_running",
 	);
-
-	vi.advanceTimersByTime(IMPORT_TIMEOUT);
-	await vi.waitFor(async () =>
-		expect((await status()).latest).toHaveProperty("failedAt"),
-	);
+	await finishJob(t);
 	await admin.mutation(start, { source });
+	await finishJob(t);
 });
 
 test("sorts by the name in the reader's language", async () => {
