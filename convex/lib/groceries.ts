@@ -19,6 +19,7 @@ import {
 	updateArticle,
 } from "./articles";
 import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
+import { type Counter, openGroceryCount } from "./counts";
 import { fail } from "./errors";
 import { withPhotoUrl } from "./files";
 import {
@@ -54,17 +55,25 @@ async function openByList(ctx: Reader, workspace: Workspace) {
 			listId,
 			cards: await ctx.db
 				.query("groceryItems")
-				.withIndex("by_listId_and_boughtAt", (q) =>
-					q.eq("listId", listId).eq("boughtAt", undefined),
+				.withIndex("by_listId_and_addedAt_and_lastUsedAt", (q) =>
+					q.eq("listId", listId).gt("addedAt", undefined),
 				)
 				.take(MAX_OPEN),
 		})),
 	);
 }
 
-export async function countOpenGroceries(ctx: Reader, workspace: Workspace) {
-	const lists = await openByList(ctx, workspace);
-	return lists.map(({ listId, cards }) => ({ listId, count: cards.length }));
+export async function countOpenGroceries(
+	ctx: Reader & Counter,
+	workspace: Workspace,
+) {
+	const lists = await listGroceryLists(ctx, workspace);
+	return Promise.all(
+		lists.map(async ({ _id: listId }) => ({
+			listId,
+			count: await openGroceryCount.sum(ctx, { namespace: listId }),
+		})),
+	);
 }
 
 /** Reads every record once, however many cards need it. */
@@ -144,15 +153,15 @@ export async function listOpenGroceries(ctx: QueryCtx, workspace: Workspace) {
 	);
 }
 
-/** What was bought last comes first. */
+/** What was bought or removed last comes first. */
 export async function listBoughtGroceries(
 	ctx: QueryCtx,
 	{ _id: listId }: Doc<"groceryLists">,
 ) {
 	const cards = await ctx.db
 		.query("groceryItems")
-		.withIndex("by_listId_and_boughtAt", (q) =>
-			q.eq("listId", listId).gt("boughtAt", undefined),
+		.withIndex("by_listId_and_addedAt_and_lastUsedAt", (q) =>
+			q.eq("listId", listId).eq("addedAt", undefined),
 		)
 		.order("desc")
 		.take(MAX_BOUGHT);
@@ -258,7 +267,7 @@ function joinNeeds(before: GroceryNeed[], added: GroceryNeed[]) {
  * used again with only the new one. Does nothing for a need that was added before.
  */
 export async function addGroceries(
-	ctx: Writer & ArchiveCtx,
+	ctx: Writer & ArchiveCtx & Counter,
 	workspace: Workspace,
 	added: z.output<typeof addGrocerySchema>[],
 ) {
@@ -274,6 +283,7 @@ export async function addGroceries(
 		added.map(({ need }) => need),
 	);
 	const counts = await countOpenGroceries(ctx, workspace);
+	const now = Date.now();
 	let open = counts.reduce((sum, { count }) => sum + count, 0);
 	const countOneMore = () => {
 		open += 1;
@@ -301,16 +311,19 @@ export async function addGroceries(
 					workspaceId: workspace._id,
 					clientId,
 					needs: [need],
+					addedAt: now,
+					lastUsedAt: now,
 				});
 				continue;
 			}
 		}
 		if (same.needs.some(({ id }) => id === need.id)) continue;
-		const isBought = same.boughtAt !== undefined;
+		const isBought = same.addedAt === undefined;
 		if (isBought) countOneMore();
 		await ctx.db.patch("groceryItems", same._id, {
 			needs: isBought ? [need] : joinNeeds(same.needs, [need]),
-			boughtAt: undefined,
+			addedAt: same.addedAt ?? now,
+			lastUsedAt: now,
 		});
 	}
 }
@@ -324,9 +337,10 @@ export async function markGroceries(
 ) {
 	for (const clientId of uniq(clientIds)) {
 		const card = await requireGrocery(ctx, workspace, clientId);
-		if ((card.boughtAt !== undefined) === isBought) continue;
+		if ((card.addedAt === undefined) === isBought) continue;
 		await ctx.db.patch("groceryItems", card._id, {
-			boughtAt: isBought ? Date.now() : undefined,
+			addedAt: isBought ? undefined : Date.now(),
+			lastUsedAt: Date.now(),
 		});
 	}
 }
@@ -365,14 +379,15 @@ export async function updateGrocery(
 	const same = await findSame(ctx, changed, card._id);
 	if (!same) {
 		await ctx.db.patch("groceryItems", card._id, changes);
-	} else if (same.boughtAt !== undefined || card.boughtAt !== undefined) {
+	} else if (same.addedAt === undefined || card.addedAt === undefined) {
 		// Only one of them is still needed, or none.
-		const open = same.boughtAt === undefined ? same : changed;
+		const open = same.addedAt === undefined ? changed : same;
 		await ctx.db.delete("groceryItems", same._id);
 		await ctx.db.patch("groceryItems", card._id, {
 			...changes,
 			needs: open.needs,
-			boughtAt: open.boughtAt,
+			addedAt: open.addedAt,
+			lastUsedAt: Math.max(same.lastUsedAt, card.lastUsedAt),
 		});
 	} else {
 		await ctx.db.delete("groceryItems", same._id);
@@ -384,12 +399,16 @@ export async function updateGrocery(
 	if (isUsualList) await setUsualList(ctx, workspace, changed);
 }
 
-/** Does nothing if somebody else has removed it already. */
+/** Takes it off the list. The card stays, among the recent things of the list. */
 export async function removeGrocery(
 	ctx: Writer,
 	workspace: Workspace,
 	clientId: string,
 ) {
 	const card = await findCard(ctx, workspace, clientId);
-	if (card) await ctx.db.delete("groceryItems", card._id);
+	if (card?.addedAt === undefined) return;
+	await ctx.db.patch("groceryItems", card._id, {
+		addedAt: undefined,
+		lastUsedAt: Date.now(),
+	});
 }

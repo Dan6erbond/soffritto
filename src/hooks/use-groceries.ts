@@ -102,8 +102,8 @@ export function useGroceryActions() {
 			for (const clientId of clientIds) {
 				const card = findCard(queries, clientId);
 				if (!card) continue;
-				const boughtAt = isBought ? Date.now() : undefined;
-				showMoved(queries, workspace, { ...card, boughtAt }, isBought);
+				const addedAt = isBought ? undefined : Date.now();
+				showMoved(queries, workspace, { ...card, addedAt }, isBought);
 			}
 		},
 	});
@@ -118,7 +118,7 @@ export function useGroceryActions() {
 				const again = {
 					...card,
 					needs: [need] as GroceryNeed[],
-					boughtAt: undefined,
+					addedAt: Date.now(),
 				};
 				showMoved(queries, workspace, again, false);
 			}

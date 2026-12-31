@@ -95,7 +95,10 @@ export const groceryItemSchema = auditableSchema.extend({
 	/** Such as "red" or "organic". Other details make another card. */
 	details: z.array(shortText).max(10),
 	needs: z.array(groceryNeedSchema).max(MAX_NEEDS),
-	boughtAt: z.number().optional(),
+	/** Since when it's on the list. Missing once it was bought or removed. */
+	addedAt: z.number().optional(),
+	/** When it was last put on the list or taken off it, which sorts the recent things. */
+	lastUsedAt: z.number(),
 });
 
 export const addGrocerySchema = groceryItemSchema
@@ -130,7 +133,7 @@ export const shownGrocerySchema = groceryItemSchema
 		item: true,
 		details: true,
 		needs: true,
-		boughtAt: true,
+		addedAt: true,
 	})
 	.extend(authorsSchema.shape)
 	.extend(

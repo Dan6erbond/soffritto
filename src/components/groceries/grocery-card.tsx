@@ -24,7 +24,7 @@ export function GroceryCard({
 	const localize = useLocalized();
 	const name = localize(card.name);
 	const { needs, parts, recipes, details, category, photoUrl, updated } = card;
-	const isBought = card.boughtAt !== undefined;
+	const isBought = card.addedAt === undefined;
 	const total = totalOf(needs, card, parts, measureRegion);
 
 	return (

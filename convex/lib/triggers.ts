@@ -4,7 +4,7 @@ import type { Item } from "#/lib/schemas/common/item";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { foodCount, linkedFoodCount } from "./counts";
+import { foodCount, linkedFoodCount, openGroceryCount } from "./counts";
 import {
 	choiceOfArticle,
 	choiceOfIngredient,
@@ -18,6 +18,7 @@ import { triggers } from "./search";
 // Idempotent, so that `search:rebuild` can count the records from before the count.
 triggers.register("foods", foodCount.idempotentTrigger());
 triggers.register("ingredients", linkedFoodCount.idempotentTrigger());
+triggers.register("groceryItems", openGroceryCount.idempotentTrigger());
 
 type Renamed = {
 	workspaceId: Id<"workspaces">;
@@ -57,10 +58,10 @@ triggers.register("articles", async ({ innerDb }, { newDoc }) => {
 });
 
 triggers.register("groceryItems", async ({ innerDb }, { oldDoc, newDoc }) => {
-	if (!newDoc || newDoc.boughtAt !== undefined) return;
+	if (!newDoc || newDoc.addedAt === undefined) return;
 	const isAdded =
 		!oldDoc ||
-		oldDoc.boughtAt !== undefined ||
+		oldDoc.addedAt === undefined ||
 		newDoc.needs.length > oldDoc.needs.length;
 	if (isAdded) await markAdded(innerDb, newDoc.item);
 });

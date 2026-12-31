@@ -210,10 +210,9 @@ test("a bought card keeps its needs until it's used again", async () => {
 
 	vi.useFakeTimers({ toFake: ["Date"] });
 	await tick(true);
-	const [{ boughtAt }] = await bought();
 	vi.advanceTimersByTime(1000);
 	await tick(true);
-	expect(await bought()).toMatchObject([{ boughtAt, needs: [{ id: "old" }] }]);
+	expect(await bought()).toMatchObject([{ needs: [{ id: "old" }] }]);
 	await tick(false);
 	expect(await open()).toMatchObject([{ needs: [{ id: "old" }] }]);
 
@@ -226,6 +225,41 @@ test("a bought card keeps its needs until it's used again", async () => {
 	await tick(true);
 	await put({ ...old, need: { id: "again" } });
 	expect(await open()).toMatchObject([{ clientId, needs: [{ id: "again" }] }]);
+});
+
+test("a removed card stays among the recent things of its list", async () => {
+	const { owner, workspaceId, first, leek, card, put, open, bought } =
+		await setup();
+	const count = async () => {
+		const [{ count }] = await owner.query(openCounts, { workspaceId });
+		return count;
+	};
+	vi.useFakeTimers({ toFake: ["Date"] });
+	const leeks = card({ ingredientId: leek });
+	const matches = card({ name: "Matches" });
+	await put(leeks);
+	await put(matches);
+	expect(await count()).toBe(2);
+
+	vi.advanceTimersByTime(1000);
+	const { clientId } = matches;
+	await owner.mutation(remove, { workspaceId, clientId });
+	vi.advanceTimersByTime(1000);
+	await owner.mutation(mark, {
+		workspaceId,
+		clientIds: [leeks.clientId],
+		isBought: true,
+	});
+	expect(await open()).toEqual([]);
+	expect(await count()).toBe(0);
+	expect(await bought()).toMatchObject([
+		{ clientId: leeks.clientId, listId: first._id },
+		{ clientId },
+	]);
+
+	await put(card({ name: "matches" }));
+	expect(await open()).toMatchObject([{ clientId }]);
+	expect(await count()).toBe(1);
 });
 
 test("a card goes to its usual list, unless that one is archived", async () => {

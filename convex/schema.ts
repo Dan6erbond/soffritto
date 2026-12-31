@@ -115,7 +115,11 @@ export default defineSchema({
 		["workspaceId", "archivedAt", "position"],
 	),
 	groceryItems: defineTable(zodOutputToConvex(groceryItemSchema))
-		.index("by_listId_and_boughtAt", ["listId", "boughtAt"])
+		.index("by_listId_and_addedAt_and_lastUsedAt", [
+			"listId",
+			"addedAt",
+			"lastUsedAt",
+		])
 		.index("by_listId_and_ingredient", ["listId", "item.ingredientId"])
 		.index("by_listId_and_article", ["listId", "item.articleId"])
 		.index("by_workspaceId_and_clientId", ["workspaceId", "clientId"]),
