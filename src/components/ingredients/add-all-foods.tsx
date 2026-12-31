@@ -1,5 +1,5 @@
 import { convexQuery } from "@convex-dev/react-query";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { Button } from "#/components/ui/button";
@@ -13,7 +13,7 @@ import {
 	DialogTrigger,
 } from "#/components/ui/dialog";
 import { Spinner } from "#/components/ui/spinner";
-import { useSave } from "#/hooks/use-save";
+import { useAddAllFoods } from "#/hooks/use-add-all-foods";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { formatNumber } from "#/lib/format-number";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
@@ -45,15 +45,9 @@ export function AddAllFoods() {
 	);
 }
 
-/** Counts only while the dialog is open, because that reads all foods. */
+/** Counts only while the dialog is open. */
 function Confirmation({ close }: { close: () => void }) {
-	const { _id: workspaceId } = useWorkspace();
-	const { data: count } = useQuery(
-		convexQuery(api.ingredients.countNewFoods, { workspaceId }),
-	);
-	const addAll = useSave(api.ingredients.addAllFoods, {
-		saved: m.foods_add_all_started,
-	});
+	const { count, addAll, isPending } = useAddAllFoods();
 	if (count === undefined) return <Spinner className="mx-auto" />;
 
 	return (
@@ -66,8 +60,11 @@ function Confirmation({ close }: { close: () => void }) {
 			{count > 0 && (
 				<DialogFooter>
 					<Button
-						disabled={addAll.isPending}
-						onClick={() => addAll.mutate({ workspaceId }, { onSuccess: close })}
+						disabled={isPending}
+						onClick={async () => {
+							await addAll();
+							close();
+						}}
 					>
 						{m.food_import()}
 					</Button>

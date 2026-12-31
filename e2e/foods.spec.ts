@@ -1,4 +1,11 @@
-import { clickToOpen, expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
+import {
+	clickToOpen,
+	createInvite,
+	createWorkspace,
+	expect,
+	test,
+} from "./fixtures";
 
 // The first test imports the foods that the others use.
 test.describe.configure({ mode: "serial" });
@@ -42,11 +49,51 @@ test("an admin imports foods, finds them and opens one", async ({
 	await expect(table).toContainText("Fontina");
 });
 
+/** A new workspace, which now starts with its onboarding. */
+async function startOnboarding(page: Page, name: string) {
+	await createWorkspace(page, name, "Import starter foods?");
+	return new URL(page.url()).pathname.replace("/welcome/foods", "");
+}
+
+test("the onboarding imports foods, once and only for the owner", async ({
+	page,
+	user,
+	other,
+}) => {
+	await page.setViewportSize({ width: 375, height: 700 });
+	const path = await startOnboarding(page, `Foods of ${user.username}`);
+	await page.reload();
+	await page.goto(`${path}/ingredients`);
+	await expect(page).toHaveURL(`${path}/welcome/foods`);
+	await expect(page.getByText("Start with 33 foods")).toBeVisible();
+	await expect(page.getByRole("tablist")).toBeHidden();
+
+	await clickToOpen(
+		page.getByRole("button", { name: "Import" }),
+		page.getByRole("heading", { name: /^Hello/ }),
+	);
+	await page.goto(`${path}/ingredients`);
+	await expect(page.getByRole("link", { name: "Carrot" })).toBeVisible();
+	await page.goto(`${path}/welcome/foods`);
+	await expect(page).toHaveURL(path);
+
+	await other.page.goto(await createInvite(page, { path }));
+	await clickToOpen(
+		other.page.getByRole("button", { name: "Join" }),
+		other.page.getByRole("heading", { name: /^Hello/ }),
+	);
+});
+
 test("a food fills in a new ingredient, and all others follow at once", async ({
 	page,
-	workspace,
+	user,
 }) => {
-	await page.goto(`${workspace.path}/ingredients`);
+	const path = await startOnboarding(page, `Lemons of ${user.username}`);
+	await clickToOpen(
+		page.getByRole("button", { name: "Skip" }),
+		page.getByRole("heading", { name: /^Hello/ }),
+	);
+	await page.goto(`${path}/ingredients`);
 	await page.getByRole("link", { name: "Add ingredient" }).first().click();
 	const calories = page.getByRole("textbox", { name: "Calories" });
 	await page.getByRole("textbox", { name: "Name", exact: true }).fill("lemo");

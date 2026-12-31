@@ -17,6 +17,7 @@ test("the creator becomes the owner", async () => {
 			name: "Unsere Küche",
 			slug: "unsere-kueche",
 			role: "owner",
+			completedOnboardingAt: expect.any(Number),
 		},
 	]);
 	expect(slug).toBe("unsere-kueche");
@@ -79,6 +80,7 @@ test("owners can rename it, members can't, and the address stays", async () => {
 		name: "Casa Olga",
 		slug,
 		role: "member",
+		completedOnboardingAt: expect.any(Number),
 	});
 });
 

@@ -31,6 +31,7 @@ import type * as lib_instance from "../lib/instance.js";
 import type * as lib_invites from "../lib/invites.js";
 import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
+import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_users from "../lib/users.js";
 import type * as lib_workspaces from "../lib/workspaces.js";
@@ -69,6 +70,7 @@ declare const fullApi: ApiFromModules<{
   "lib/invites": typeof lib_invites;
   "lib/lists": typeof lib_lists;
   "lib/members": typeof lib_members;
+  "lib/onboarding": typeof lib_onboarding;
   "lib/search": typeof lib_search;
   "lib/users": typeof lib_users;
   "lib/workspaces": typeof lib_workspaces;
