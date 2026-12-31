@@ -6,6 +6,7 @@ import { defineExtension, HISTORY_MERGE_TAG } from "lexical";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import type { EditorState } from "#/lib/schemas/rich-text";
 import { richTextExtension } from "./extension";
+import { MentionMenu } from "./mention-menu";
 import { type EditorSize, editorArea } from "./theme";
 import { Toolbar } from "./toolbar";
 
@@ -38,6 +39,7 @@ export default function Editor({
 		<LexicalExtensionComposer extension={extension} contentEditable={null}>
 			<Toolbar size={size} />
 			<ContentEditable className={editorArea[size]} {...props} />
+			<MentionMenu />
 			<ValueSync value={value} onChange={onChange} />
 		</LexicalExtensionComposer>
 	);

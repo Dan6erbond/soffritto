@@ -12,6 +12,7 @@ export const errorCodeSchema = z.enum([
 	"member_not_found",
 	"last_owner",
 	"ingredient_not_found",
+	"ingredient_part_of_itself",
 	"invite_not_found",
 	"invite_used",
 	"invite_revoked",

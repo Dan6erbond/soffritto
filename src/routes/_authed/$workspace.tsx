@@ -7,7 +7,8 @@ import {
 	redirect,
 	useMatch,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { lazy, useEffect } from "react";
+import { CreateEntityContext } from "#/components/entities/create-entity";
 import { NotFoundPage } from "#/components/error-pages";
 import { AppFrame } from "#/components/navigation/app-frame";
 import { workspaceItems } from "#/components/navigation/items";
@@ -19,6 +20,10 @@ import { onboardingLink } from "#/lib/links";
 import { needsOnboarding } from "#/lib/onboarding";
 
 const WELCOME = "/_authed/$workspace/welcome";
+
+const createEntity = {
+	ingredient: lazy(() => import("#/components/ingredients/create-ingredient")),
+};
 
 export const Route = createFileRoute("/_authed/$workspace")({
 	// Pages below find the workspace in their route context, and in useWorkspace().
@@ -65,7 +70,9 @@ function WorkspaceLayout() {
 			switcher={<WorkspaceSwitcher />}
 			items={workspaceItems(workspace)}
 		>
-			<Outlet />
+			<CreateEntityContext value={createEntity}>
+				<Outlet />
+			</CreateEntityContext>
 		</AppFrame>
 	);
 }

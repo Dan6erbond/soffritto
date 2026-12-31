@@ -55,6 +55,15 @@ async function startOnboarding(page: Page, name: string) {
 	return new URL(page.url()).pathname.replace("/welcome/foods", "");
 }
 
+async function skipOnboarding(page: Page, name: string) {
+	const path = await startOnboarding(page, name);
+	await clickToOpen(
+		page.getByRole("button", { name: "Skip" }),
+		page.getByRole("heading", { name: /^Hello/ }),
+	);
+	return path;
+}
+
 test("the onboarding imports foods, once and only for the owner", async ({
 	page,
 	user,
@@ -88,11 +97,7 @@ test("a food fills in a new ingredient, and all others follow at once", async ({
 	page,
 	user,
 }) => {
-	const path = await startOnboarding(page, `Lemons of ${user.username}`);
-	await clickToOpen(
-		page.getByRole("button", { name: "Skip" }),
-		page.getByRole("heading", { name: /^Hello/ }),
-	);
+	const path = await skipOnboarding(page, `Lemons of ${user.username}`);
 	await page.goto(`${path}/ingredients`);
 	await page.getByRole("link", { name: "Add ingredient" }).first().click();
 	const calories = page.getByRole("textbox", { name: "Calories" });
@@ -130,4 +135,29 @@ test("a food fills in a new ingredient, and all others follow at once", async ({
 	await expect(page.getByRole("link", { name: "Carrot" })).toBeVisible();
 	await importAll.click();
 	await expect(dialog).toContainText("Every starter food is already");
+});
+
+test("a food becomes an ingredient when it's picked", async ({
+	page,
+	user,
+}) => {
+	const path = await skipOnboarding(page, `Juice of ${user.username}`);
+	await page.goto(`${path}/ingredients/create`);
+	const field = page.getByRole("combobox", { name: "Part of" });
+	const foods = page.getByRole("group", { name: "Starter foods" });
+	await clickToOpen(field, page.getByText("No options found."));
+	await field.fill("lemon");
+	await foods.getByRole("option", { name: "Lemon", exact: true }).click();
+	await expect(page.getByText("Ingredient added")).toBeVisible();
+	await expect(field).toHaveValue("Lemon");
+
+	// It's an ingredient now, so it isn't offered a second time.
+	await field.fill("lemon");
+	await expect(foods).toBeVisible();
+	await expect(
+		page.getByRole("option", { name: "Lemon", exact: true }),
+	).toHaveCount(1);
+	await expect(
+		foods.getByRole("option", { name: "Lemon", exact: true }),
+	).toHaveCount(0);
 });

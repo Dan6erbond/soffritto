@@ -29,27 +29,29 @@ export function FormField({
 		"aria-describedby": string | undefined;
 	}) => ReactNode;
 }) {
-	const { name } = useFieldContext();
+	const { name, form } = useFieldContext();
+	// Two forms can be open at once, and both can have a field with this name.
+	const id = `${form.formId}-${name}`;
 	const error = useFieldError();
 
 	return (
 		<Field data-invalid={!!error}>
 			<FieldLabel
-				id={`${name}-label`}
-				htmlFor={name}
+				id={`${id}-label`}
+				htmlFor={id}
 				// Browsers do this only for their own controls, not for the editor.
-				onClick={() => document.getElementById(name)?.focus()}
+				onClick={() => document.getElementById(id)?.focus()}
 			>
 				{label}
 			</FieldLabel>
 			{children({
-				id: name,
-				"aria-labelledby": `${name}-label`,
+				id,
+				"aria-labelledby": `${id}-label`,
 				"aria-invalid": !!error,
-				"aria-describedby": error ? `${name}-error` : undefined,
+				"aria-describedby": error ? `${id}-error` : undefined,
 			})}
 			{description && <FieldDescription>{description}</FieldDescription>}
-			{error && <FieldError id={`${name}-error`}>{error}</FieldError>}
+			{error && <FieldError id={`${id}-error`}>{error}</FieldError>}
 		</Field>
 	);
 }

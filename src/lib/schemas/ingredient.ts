@@ -1,16 +1,30 @@
 import { z } from "zod";
 import { archivableSchema } from "./common/archivable";
+import { filledInput } from "./common/filled";
 import { idField } from "./common/id";
 import { languageSchema, localized, localizedInput } from "./common/localized";
 import { namedSchema } from "./common/named";
+import { numberInput } from "./common/number";
 import { searchableSchema } from "./common/searchable";
 import { updateSchemaOf } from "./common/update";
+import { validationKey } from "./common/validation";
 import { foodFieldsSchema, foodFormSchema } from "./food";
 import { foodIdsSchema } from "./food-data";
 import { richTextCodec, richTextSchema } from "./rich-text";
 
+/** The ingredient that this one comes from, as lemon juice comes from a lemon. */
+export const partOfSchema = z.strictObject({
+	ingredientId: idField("ingredients"),
+	/** How much of it one whole gives. */
+	gramsPerWhole: z
+		.number()
+		.positive(validationKey("number_invalid"))
+		.optional(),
+});
+
 /** What people enter about an ingredient. */
 export const ingredientFieldsSchema = foodFieldsSchema.extend({
+	partOf: partOfSchema.optional(),
 	notes: localized(richTextSchema).optional(),
 });
 export type IngredientFields = z.infer<typeof ingredientFieldsSchema>;
@@ -48,7 +62,16 @@ export const ingredientRowSchema = ingredientSchema
 	.extend({ _id: idField("ingredients"), _creationTime: z.number() });
 export type IngredientRow = z.infer<typeof ingredientRowSchema>;
 
-/** For the hint that an ingredient exists already. */
+/** For the badge of an ingredient and its preview. */
+export const previewedIngredientSchema = shownIngredientSchema.pick({
+	_id: true,
+	name: true,
+	category: true,
+	nutrition: true,
+	archivedAt: true,
+});
+
+/** For pickers, and the hint that an ingredient exists already. */
 export const ingredientNameSchema = shownIngredientSchema.pick({
 	_id: true,
 	name: true,
@@ -61,5 +84,12 @@ export const findIngredientSchema = z.object({
 });
 
 export const ingredientFormSchema = foodFormSchema.extend({
+	partOf: filledInput(
+		z.object({
+			ingredientId: partOfSchema.shape.ingredientId.optional(),
+			gramsPerWhole: numberInput.optional(),
+		}),
+		ingredientFieldsSchema.shape.partOf,
+	),
 	notes: localizedInput(richTextCodec, ingredientFieldsSchema.shape.notes),
 });
