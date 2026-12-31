@@ -1,8 +1,7 @@
 import { keyBy, mapValues, uniq, uniqBy } from "es-toolkit";
 import type { z } from "zod";
 import { foldText } from "#/lib/fold-text";
-import type { InferListArgs } from "#/lib/lists/query";
-import { toListQuery } from "#/lib/lists/query";
+import type { InferListArgs, OfferArgs } from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
 import { totalMinutes } from "#/lib/recipes/minutes";
 import { addUpNutrition, divideNutrition } from "#/lib/recipes/nutrition";
@@ -25,9 +24,7 @@ import { saveLines } from "./recipe_lines";
 import { ingredientsOf, pathToRecipe, recipesIn } from "./recipe_uses";
 import { getTags, saveTags } from "./tags";
 import { withAuthors } from "./users";
-import { listOfWorkspace } from "./workspace_lists";
-
-const MAX_OFFERED = 20;
+import { listOfWorkspace, offerFromWorkspace } from "./workspace_lists";
 
 /** Null for an unknown address and for a recipe of another workspace. */
 export async function getRecipe(
@@ -150,19 +147,19 @@ export async function listRecipes(
 	return { ...paging, page: await enrichRecipes(ctx, page) };
 }
 
-/** The best matches for a title that someone is typing, without archived ones. */
+/** What a picker offers. */
 export async function offerRecipes(
-	ctx: FileReader,
+	ctx: Reader,
 	workspace: Doc<"workspaces">,
-	{ text, language }: { text: string; language: Language },
+	args: OfferArgs & { language: Language },
 ) {
-	const { page } = await listRecipes(ctx, workspace, {
-		...toListQuery(recipeList, recipeList.parse("")),
-		search: text,
-		language,
-		paginationOpts: { numItems: MAX_OFFERED, cursor: null },
-	});
-	return page.map(withName);
+	const { page, ...paging } = await offerFromWorkspace(
+		ctx,
+		"recipes",
+		workspace,
+		args,
+	);
+	return { ...paging, page: page.map(withName) };
 }
 
 /** The recipes that have a title, as someone typed it in any language. */

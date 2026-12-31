@@ -2,12 +2,13 @@ import { stream } from "convex-helpers/server/stream";
 import type { SortableColumnId } from "#/lib/data-table-types";
 import type { ListConfig } from "#/lib/lists/list-config";
 import { archivedScope } from "#/lib/lists/list-order";
-import type { ListQuery, PaginationOpts } from "#/lib/lists/query";
+import type { ListQuery, OfferArgs, PaginationOpts } from "#/lib/lists/query";
 import type { Language } from "#/lib/schemas/common/localized";
 import type { Doc } from "../_generated/dataModel";
 import schema from "../schema";
 import type { Reader } from "./context";
 import { paginateList } from "./lists";
+import { pageOfOffers } from "./offers";
 
 /** Tables with the fields and indexes that these lists read. */
 type ListedTable = "ingredients" | "recipes";
@@ -98,5 +99,37 @@ export function listOfWorkspace<
 				onlyActive: scope === "active",
 			}),
 		toRow,
+	});
+}
+
+/** The records that a picker offers for a name, without archived ones. */
+export function offerFromWorkspace<Table extends ListedTable>(
+	ctx: Reader,
+	table: Table,
+	workspace: Workspace,
+	{ language, ...args }: OfferArgs & { language: Language },
+) {
+	const byName = (name?: string) =>
+		ctx.db
+			.query(table as "ingredients")
+			.withIndex(
+				`by_workspaceId_and_archivedAt_and_sortName_${language}`,
+				(q) => {
+					const all = q
+						.eq("workspaceId", workspace._id)
+						.eq("archivedAt", undefined);
+					return name === undefined
+						? all
+						: all.eq(`sortName.${language}`, name);
+				},
+			) as unknown as Pick<
+			ReturnType<typeof ctx.db.query<Table>>,
+			"paginate" | "take"
+		>;
+	return pageOfOffers<Doc<Table>>(args, {
+		all: () => byName(),
+		search: (words) =>
+			searchWorkspace(ctx, table, workspace, words, { onlyActive: true }),
+		named: byName,
 	});
 }

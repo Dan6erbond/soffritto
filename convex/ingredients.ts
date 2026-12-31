@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { ingredientList } from "#/lib/lists/ingredients";
-import { listArgsOf, pageOf } from "#/lib/lists/query";
+import {
+	listArgsOf,
+	offerArgsSchema,
+	pageOf,
+	pickedIdsSchema,
+} from "#/lib/lists/query";
 import { idField } from "#/lib/schemas/common/id";
 import { languageSchema } from "#/lib/schemas/common/localized";
 import { suggestedFoodSchema } from "#/lib/schemas/food-data";
@@ -27,6 +32,7 @@ import {
 	countNewFoods as countFoodsToAdd,
 	createIngredient,
 	findIngredient,
+	getPickedIngredients,
 	listIngredientsWithPhotos,
 	suggestFoods as listSuggestedFoods,
 	matchIngredients,
@@ -41,7 +47,6 @@ import {
 	startAddingFoods,
 	updateIngredient,
 } from "./lib/ingredients";
-import { listUsedIngredients } from "./lib/recipe_uses";
 import { getWorkspace } from "./lib/workspaces";
 
 const ingredientId = idField("ingredients");
@@ -68,8 +73,11 @@ export const preview = workspaceQuery({
 });
 
 export const search = workspaceQuery({
-	args: { text: ingredientListArgs.shape.search, language: languageSchema },
-	returns: z.array(ingredientNameSchema),
+	args: offerArgsSchema.extend({
+		language: languageSchema,
+		onlyInRecipes: z.boolean().optional(),
+	}),
+	returns: pageOf(ingredientNameSchema),
 	handler: (ctx, args) => offerIngredients(ctx, ctx.workspace, args),
 });
 
@@ -85,11 +93,10 @@ export const match = workspaceQuery({
 	handler: (ctx, { names }) => matchIngredients(ctx, ctx.workspace, names),
 });
 
-/** The ones that are in any recipe, to filter recipes by. */
-export const listUsed = workspaceQuery({
-	args: {},
+export const getPicked = workspaceQuery({
+	args: { ids: pickedIdsSchema },
 	returns: z.array(ingredientNameSchema),
-	handler: (ctx) => listUsedIngredients(ctx, ctx.workspace),
+	handler: (ctx, { ids }) => getPickedIngredients(ctx, ctx.workspace, ids),
 });
 
 export const create = workspaceMutation({
