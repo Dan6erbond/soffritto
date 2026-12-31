@@ -114,6 +114,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Create data by calling our own functions, never by writing to tables. In end-to-end tests, `convexAs` calls them.
 - The first account of an instance is its admin. In the function tests that's the first `signUp`, and in the end-to-end tests the `admin` that `e2e/instance.setup.ts` creates before all others.
 - In end-to-end tests, find elements by their role or label, as a person would. Retry a click that opens something until it's open.
+- To see how something looks, call `screenshot(page, "name")` from `e2e/screenshot.ts` in the end-to-end test and run that file with `E2E_SCREENSHOTS=on`. Without it, the call does nothing, so it stays in the test. `E2E_VIDEO=on` records a video, and `E2E_SLOWMO=100` slows each step down. Open the app by hand only for what doesn't belong in a test.
 
 ## Before you finish
 
