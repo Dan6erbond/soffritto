@@ -121,8 +121,29 @@ describe("the ingredients", () => {
 });
 
 describe("the steps", () => {
-	it("use the ingredients that they name", () => {
-		const { lines, steps } = saved(fill(pancakes, known));
+	it("use nothing that the page doesn't assign itself", () => {
+		const { steps } = saved(fill(pancakes, known));
+		expect(steps.flatMap(({ uses = [] }) => uses)).toEqual([]);
+	});
+
+	it("use what the page assigns", () => {
+		const uses = [
+			[{ line: 0 }, { line: 1 }],
+			[{ line: 2, share: 0.5 }],
+			[{ line: 2 }, { line: 9 }],
+		];
+		const { lines, steps } = saved(
+			fill(
+				{
+					...pancakes,
+					steps: pancakes.steps.map((step, index) => ({
+						...step,
+						uses: uses[index],
+					})),
+				},
+				known,
+			),
+		);
 		const used = steps.map(({ uses = [] }) =>
 			uses.map(({ lineId, amount }) => [
 				lines.findIndex(({ id }) => id === lineId),

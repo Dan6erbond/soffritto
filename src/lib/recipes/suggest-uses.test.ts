@@ -5,7 +5,7 @@ const usesOf = (text: string, names: string[]) =>
 	suggestUses(
 		[text],
 		names.map((name) => ({ id: name, names: [name] })),
-	)[0].map(({ lineId, isHalf }) => (isHalf ? `half ${lineId}` : lineId));
+	)[0].map(({ lineId, share }) => (share ? `half ${lineId}` : lineId));
 
 it.each([
 	["Fry the onion in olive oil.", ["onions", "olive oil"]],

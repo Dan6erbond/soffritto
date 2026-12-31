@@ -1,4 +1,4 @@
-import { compact, isEqual, keyBy, sumBy, uniq } from "es-toolkit";
+import { compact, isEqual, sumBy, uniq } from "es-toolkit";
 import { generateId } from "#/lib/id";
 import type { MeasureRegion } from "#/lib/schemas/common/amount";
 import {
@@ -20,7 +20,6 @@ import { stepTexts, suggestedAmount } from "./assign-uses";
 import { guessNames } from "./guess-names";
 import { type ReadLine, readLine } from "./read-line";
 import { stepTime } from "./step-time";
-import { type SuggestedUse, suggestUses } from "./suggest-uses";
 import { printedMetric, toMetric, withCelsius } from "./to-metric";
 import { type MatchedItem, typedLine } from "./typed-line";
 
@@ -79,7 +78,6 @@ function lineOf(
 	const category = foods.get((whole ? reading : reading.split)?.name ?? "");
 	return {
 		food: (food ?? {}) as FoodOfLine,
-		names: uniq(compact([...Object.values(line.item.name), reading.name])),
 		line: {
 			...line,
 			item: {
@@ -156,45 +154,33 @@ export function recipeFromDraft(
 
 	const texts = draft.steps.map(({ text }) => text);
 	const times = texts.map(stepTime);
-	const uses = suggestUses(
-		texts,
-		read.map(({ line, names }) => ({ id: line.id, names })),
-	);
-	const suggested = uses.map((uses) =>
-		uses.map((use) => ({ ...use, id: generateId() })),
+	// Only what the source says. Nothing is guessed before someone asks for it.
+	const assigned = draft.steps.map(({ uses = [] }) =>
+		uses
+			.filter(({ line }) => line < lines.length)
+			.map((use) => ({ ...use, id: generateId() })),
 	);
 	const stepIds = texts.map(() => generateId());
 
-	const stepsWith = (
-		texts: string[],
-		amountOf: (use: SuggestedUse) => AmountInput,
-	): StepInput[] =>
+	const stepsWith = (texts: string[], lines: LineInput[]): StepInput[] =>
 		draft.steps.map(({ title }, index) => ({
 			id: stepIds[index],
 			title: title ? inLanguage(title) : undefined,
 			text: inLanguage(plainToRichText(texts[index])),
 			kind: times[index]?.kind,
 			minutes: String(times[index]?.minutes ?? ""),
-			uses: suggested[index].map(({ id, ...use }) => ({
+			uses: assigned[index].map(({ id, line, share }) => ({
 				id,
-				lineId: use.lineId,
+				lineId: lines[line].id,
 				note: undefined,
-				amount: amountOf(use),
+				amount: suggestedAmount({ share }, lines[line]),
 			})),
 		}));
 
-	const byLine = keyBy(read, ({ line }) => line.id);
-	const originalAmount = ({ lineId, ...use }: SuggestedUse) => {
-		const { line, food } = byLine[lineId];
-		return suggestedAmount(use, {
-			amount: line.amount,
-			measures: food.measures,
-		});
-	};
 	const originalLines = read.map(({ line }) => line);
 	const original = {
 		lines: originalLines,
-		steps: stepsWith(texts, originalAmount),
+		steps: stepsWith(texts, originalLines),
 	};
 
 	const inMetric = (typed: AmountInput, food: FoodOfLine) => {
@@ -214,24 +200,13 @@ export function recipeFromDraft(
 			note: printed.note ? inLanguage(printed.note) : undefined,
 		};
 	});
-	const convertedAmounts = new Map(
-		convertedLines.map(({ id, amount }) => [id, amount]),
-	);
-	const convertedAmount = (use: SuggestedUse) => {
-		const { line, food } = byLine[use.lineId];
-		const amount = convertedAmounts.get(use.lineId) ?? line.amount;
-		if (use.isHalf) return suggestedAmount(use, { amount });
-		const taken = originalAmount(use);
-		if (!taken.value) return { ...taken, unit: amount.unit };
-		return inMetric(taken, food) ?? taken;
-	};
 	const inCelsius = texts.map((text) => withCelsius(text, regions));
 	const temperatures = inCelsius.flatMap(({ changes }) => changes);
 	const converted = {
 		lines: convertedLines,
 		steps: stepsWith(
 			inCelsius.map(({ text }) => text),
-			convertedAmount,
+			convertedLines,
 		),
 	};
 	const isDifferent =

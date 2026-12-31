@@ -514,8 +514,9 @@
 	"recipe_line_remove_title": "{line} auch aus den Schritten entfernen?",
 	"recipe_line_remove_description": "Einige Schritte verwenden diese Zutat. Wo ein Text sie erwähnt, bleibt nur ihr Name.",
 	"recipe_line_remove_confirm": "Entfernen",
-	"undo": "Rückgängig",
 	"recipe_auto_sort": "Zutaten zuordnen",
+	"recipe_auto_sort_undo": "Zuordnung zurücknehmen",
+	"recipe_auto_sort_redo": "Zuordnung wiederherstellen",
 	"recipe_auto_sort_none": "Kein Schritt nennt eine der übrigen Zutaten.",
 	"recipe_auto_sort_done": [
 		{
