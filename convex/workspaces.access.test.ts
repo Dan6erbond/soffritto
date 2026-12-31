@@ -1,3 +1,4 @@
+import type { FunctionArgs } from "convex/server";
 import { expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import { seedWorkspace, setupConvex, signUp } from "./test.setup";
@@ -103,4 +104,34 @@ test("the audit fields say who created it, and when it last changed", async () =
 		updatedAt: later,
 		updatedBy: id,
 	});
+});
+
+test("every member orders the categories and resets them, outsiders can't", async () => {
+	const t = setupConvex();
+	const { workspace, owner, member, outsider } = await seedWorkspace(t);
+	const { getBySlug, updateCategoryOrder } = api.workspaces;
+	const { slug, _id: workspaceId } = workspace;
+	const saved = async () =>
+		(await owner.query(getBySlug, { slug }))?.categoryOrder;
+	expect(await saved()).toBeUndefined();
+
+	const args: FunctionArgs<typeof updateCategoryOrder> = {
+		workspaceId,
+		categoryOrder: ["dairy", "produce"],
+	};
+	await member.mutation(updateCategoryOrder, args);
+	expect(await saved()).toEqual(["dairy", "produce"]);
+
+	await expect(outsider.mutation(updateCategoryOrder, args)).rejects.toThrow(
+		"workspace_not_found",
+	);
+	await expect(t.mutation(updateCategoryOrder, args)).rejects.toThrow(
+		"not_signed_in",
+	);
+
+	await member.mutation(updateCategoryOrder, {
+		workspaceId,
+		categoryOrder: null,
+	});
+	expect(await saved()).toBeUndefined();
 });

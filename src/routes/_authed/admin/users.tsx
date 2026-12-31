@@ -38,7 +38,7 @@ const texts: InferColumnTexts<typeof userList> = {
 	email: { header: m.field_email },
 	role: {
 		header: m.user_role,
-		options: () => choiceItems(instanceRoleSchema, instanceRoleLabels),
+		options: () => choiceItems(instanceRoleSchema.options, instanceRoleLabels),
 	},
 	isSuspended: { header: m.user_is_suspended },
 };

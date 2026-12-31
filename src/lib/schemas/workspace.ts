@@ -3,6 +3,7 @@ import { auditSchema } from "./common/audit";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
+import { foodCategorySchema } from "./food";
 import { publicUserSchema } from "./user";
 
 export const workspaceSchema = auditSchema.extend({
@@ -13,6 +14,8 @@ export const workspaceSchema = auditSchema.extend({
 		.max(60, validationKey("workspace_name_length")),
 	/** The address, made from the first name. Stays when the name changes. */
 	slug: z.string(),
+	/** Missing until someone changes it. Read it with `orderFoodCategories`. */
+	categoryOrder: z.array(foodCategorySchema).optional(),
 });
 
 export const workspaceRoleSchema = z.enum(["owner", "member"]);
@@ -37,10 +40,13 @@ export type ListedMember = z.infer<typeof listedMemberSchema>;
 
 export const createWorkspaceSchema = workspaceSchema.pick({ name: true });
 export const updateWorkspaceSchema = updateSchemaOf(createWorkspaceSchema);
+export const updateCategoryOrderSchema = updateSchemaOf(
+	workspaceSchema.pick({ categoryOrder: true }),
+);
 
 /** A workspace as one of its members sees it. */
 export const memberWorkspaceSchema = workspaceSchema
-	.pick({ name: true, slug: true })
+	.pick({ name: true, slug: true, categoryOrder: true })
 	.extend({
 		_id: idField("workspaces"),
 		/** The role of the person who asks. */

@@ -45,6 +45,7 @@ import { CSS, isKeyboardEvent } from "@dnd-kit/utilities";
 import { cn } from "cn";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
+import { m } from "#/paraglide/messages";
 
 const orientationConfig = {
 	vertical: {
@@ -65,9 +66,9 @@ const orientationConfig = {
 };
 
 const orientationKeys = {
-	vertical: "up and down arrow keys",
-	horizontal: "left and right arrow keys",
-	mixed: "arrow keys",
+	vertical: m.sortable_keys_vertical,
+	horizontal: m.sortable_keys_horizontal,
+	mixed: m.sortable_keys_mixed,
 };
 
 const ROOT_NAME = "Sortable";
@@ -242,35 +243,55 @@ function Sortable<T>(props: SortableProps<T>) {
 			onDragStart({ active }) {
 				const index = getIndex(active) ?? 0;
 				overIndexRef.current = index;
-				const message = `Grabbed ${getLabel(active.id)}, position ${index + 1} of ${total}.`;
+				const message = m.sortable_grabbed({
+					item: getLabel(active.id),
+					position: index + 1,
+					total,
+				});
 				if (!isKeyboardDragRef.current) return message;
-				return `${message} Use the ${orientationKeys[orientation]} to move it, Space or Enter to drop it, or Escape to cancel.`;
+				return `${message} ${m.sortable_how_to_move({ keys: orientationKeys[orientation]() })}`;
 			},
 			onDragOver({ active, over }) {
 				const overIndex = getIndex(over);
 				if (overIndex === overIndexRef.current) return undefined;
 				overIndexRef.current = overIndex;
 				if (overIndex === undefined) {
-					return `${getLabel(active.id)} is outside the list.`;
+					return m.sortable_outside({ item: getLabel(active.id) });
 				}
-				return `${getLabel(active.id)}, position ${overIndex + 1} of ${total}.`;
+				return m.sortable_position({
+					item: getLabel(active.id),
+					position: overIndex + 1,
+					total,
+				});
 			},
 			onDragEnd({ active, over }) {
 				const overIndex = getIndex(over);
 				if (overIndex === undefined) {
-					return `Dropped ${getLabel(active.id)}. It stays at position ${(getIndex(active) ?? 0) + 1} of ${total}.`;
+					return m.sortable_stays({
+						item: getLabel(active.id),
+						position: (getIndex(active) ?? 0) + 1,
+						total,
+					});
 				}
-				return `Dropped ${getLabel(active.id)} at position ${overIndex + 1} of ${total}.`;
+				return m.sortable_dropped({
+					item: getLabel(active.id),
+					position: overIndex + 1,
+					total,
+				});
 			},
 			onDragCancel({ active }) {
-				return `Cancelled. ${getLabel(active.id)} is back at position ${(getIndex(active) ?? 0) + 1} of ${total}.`;
+				return m.sortable_cancelled({
+					item: getLabel(active.id),
+					position: (getIndex(active) ?? 0) + 1,
+					total,
+				});
 			},
 		};
 	}, [value, getItemValue, getItemLabelProp, orientation]);
 
 	const screenReaderInstructions: ScreenReaderInstructions = React.useMemo(
 		() => ({
-			draggable: `To pick up an item, press Space or Enter. Use the ${orientationKeys[orientation]} to move it, Space or Enter to drop it, or Escape to cancel.`,
+			draggable: `${m.sortable_how_to_grab()} ${m.sortable_how_to_move({ keys: orientationKeys[orientation]() })}`,
 		}),
 		[orientation],
 	);
@@ -470,7 +491,13 @@ function SortableItem(props: SortableItemProps) {
 	);
 
 	const handleProps =
-		asHandle && !disabled ? { ...attributes, ...listeners } : undefined;
+		asHandle && !disabled
+			? {
+					...attributes,
+					"aria-roledescription": m.sortable_role(),
+					...listeners,
+				}
+			: undefined;
 
 	const element = useRender({
 		defaultTagName: "div",
@@ -536,7 +563,11 @@ function SortableItemHandle(props: SortableItemHandleProps) {
 
 	const handleProps = isDisabled
 		? undefined
-		: { ...itemContext.attributes, ...itemContext.listeners };
+		: {
+				...itemContext.attributes,
+				"aria-roledescription": m.sortable_role(),
+				...itemContext.listeners,
+			};
 
 	return useRender({
 		defaultTagName: "button",

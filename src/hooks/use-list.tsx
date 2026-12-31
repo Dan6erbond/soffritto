@@ -47,7 +47,7 @@ export function useList<
 	/** The query's own arguments, such as the workspace. */
 	args: Omit<PaginatedQueryArgs<TQuery>, keyof ListQuery<TColumns>>;
 	config: ListConfig<TData, TColumns>;
-	/** Names and choices of the columns. Keep them outside the component. */
+	/** Names and choices of the columns. Keep the same object between renders. */
 	texts: ColumnTexts<TColumns>;
 	/** For a `ListTable`: what it shows in each column. Keep them outside, too. */
 	cells?: TableCells<TData, TColumns>;
