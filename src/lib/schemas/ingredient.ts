@@ -68,11 +68,14 @@ export type IngredientRow = z.infer<typeof ingredientRowSchema>;
 export const previewedIngredientSchema = shownIngredientSchema.pick({
 	_id: true,
 	name: true,
+	pluralName: true,
 	category: true,
 	nutrition: true,
+	measures: true,
 	archivedAt: true,
 	photoUrl: true,
 });
+export type PreviewedIngredient = z.infer<typeof previewedIngredientSchema>;
 
 /** For pickers, and the hint that an ingredient exists already. */
 export const ingredientNameSchema = shownIngredientSchema.pick({
@@ -80,11 +83,22 @@ export const ingredientNameSchema = shownIngredientSchema.pick({
 	name: true,
 });
 
+/** What a typed line of a recipe needs to know about its ingredient. */
+export const matchedIngredientSchema = previewedIngredientSchema.pick({
+	_id: true,
+	name: true,
+	measures: true,
+});
+export type MatchedIngredient = z.infer<typeof matchedIngredientSchema>;
+
 export const findIngredientSchema = z.object({
 	names: z.array(z.string().max(100)).max(languageSchema.options.length),
 	/** The one that is being edited. */
 	except: idField("ingredients").optional(),
 });
+
+/** The names in a list of ingredients that someone pastes. */
+export const matchedNamesSchema = z.array(z.string().max(200)).max(100);
 
 export const ingredientFormSchema = foodFormSchema.extend({
 	photo: photoInput,

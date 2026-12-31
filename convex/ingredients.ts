@@ -8,6 +8,8 @@ import {
 	findIngredientSchema,
 	ingredientNameSchema,
 	ingredientRowSchema,
+	matchedIngredientSchema,
+	matchedNamesSchema,
 	previewedIngredientSchema,
 	shownIngredientSchema,
 	updateIngredientSchema,
@@ -18,12 +20,14 @@ import {
 	createIngredient,
 	findIngredient,
 	listIngredientsWithPhotos,
+	matchIngredients,
 	offerIngredients,
 	requireIngredient,
 	restoreIngredient,
 	showIngredient,
 	updateIngredient,
 } from "./lib/ingredients";
+import { listUsedIngredients } from "./lib/recipe_uses";
 
 const ingredientId = idField("ingredients");
 const ingredientListArgs = listArgsOf(ingredientList);
@@ -58,6 +62,19 @@ export const find = workspaceQuery({
 	args: findIngredientSchema,
 	returns: ingredientNameSchema.nullable(),
 	handler: (ctx, args) => findIngredient(ctx, ctx.workspace, args),
+});
+
+export const match = workspaceQuery({
+	args: { names: matchedNamesSchema },
+	returns: z.array(matchedIngredientSchema.nullable()),
+	handler: (ctx, { names }) => matchIngredients(ctx, ctx.workspace, names),
+});
+
+/** The ones that are in any recipe, to filter recipes by. */
+export const listUsed = workspaceQuery({
+	args: {},
+	returns: z.array(ingredientNameSchema),
+	handler: (ctx) => listUsedIngredients(ctx, ctx.workspace),
 });
 
 export const create = workspaceMutation({

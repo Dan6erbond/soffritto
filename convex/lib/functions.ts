@@ -17,7 +17,8 @@ import {
 import { archiver, withAudit } from "./audit";
 import type { AuthedMutationCtx, AuthedQueryCtx } from "./context";
 import { fail } from "./errors";
-import { triggers } from "./search";
+import { requireRecipe } from "./recipes";
+import { triggers } from "./triggers";
 import { getCurrentUser } from "./users";
 import { requireWorkspace } from "./workspaces";
 
@@ -126,5 +127,18 @@ export const workspaceMutation = zCustomMutation(mutation, {
 		const authed = await authedMutationCtx(ctx);
 		const access = await requireWorkspace(authed, workspaceId, allow);
 		return { ctx: { ...authed, ...access }, args: {} };
+	},
+});
+
+const recipeArgs = { ...workspaceArgs, recipeId: v.id("recipes") };
+
+/** A `workspaceMutation` about one recipe, `recipeId`, which is in `ctx.recipe`. */
+export const recipeMutation = zCustomMutation(mutation, {
+	args: recipeArgs,
+	input: async (ctx, { workspaceId, recipeId }) => {
+		const authed = await authedMutationCtx(ctx);
+		const access = await requireWorkspace(authed, workspaceId);
+		const recipe = await requireRecipe(authed, access.workspace, recipeId);
+		return { ctx: { ...authed, ...access, recipe }, args: {} };
 	},
 });

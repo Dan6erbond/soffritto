@@ -2,6 +2,7 @@ import { linkOptions } from "@tanstack/react-router";
 import type { ListedFood } from "./schemas/food-data";
 import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
+import type { ShownRecipe } from "./schemas/recipe";
 import type { MemberWorkspace } from "./schemas/workspace";
 
 /** Where our records live, for `<Link>`, `navigate` and `redirect`. */
@@ -78,5 +79,32 @@ export const editIngredientLink = (
 ) =>
 	linkOptions({
 		to: "/$workspace/ingredients/$id/edit",
+		params: { workspace: slug, id: _id },
+	});
+
+export const recipesLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({ to: "/$workspace/recipes", params: { workspace: slug } });
+
+export const newRecipeLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({
+		to: "/$workspace/recipes/create",
+		params: { workspace: slug },
+	});
+
+export const recipeLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownRecipe, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/recipes/$id",
+		params: { workspace: slug, id: _id },
+	});
+
+export const editRecipeLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownRecipe, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/recipes/$id/edit",
 		params: { workspace: slug, id: _id },
 	});

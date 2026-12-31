@@ -4,6 +4,8 @@ import { fileSchema } from "#/lib/schemas/file";
 import { foodImportSchema, foodSchema } from "#/lib/schemas/food-data";
 import { ingredientSchema } from "#/lib/schemas/ingredient";
 import { workspaceInviteSchema } from "#/lib/schemas/invite";
+import { recipeSchema, recipeUseSchema } from "#/lib/schemas/recipe";
+import { tagSchema } from "#/lib/schemas/tag";
 import {
 	workspaceMemberSchema,
 	workspaceSchema,
@@ -57,4 +59,36 @@ export default defineSchema({
 			searchField: "searchText",
 			filterFields: ["workspaceId", "archivedAt"],
 		}),
+	recipes: defineTable(zodOutputToConvex(recipeSchema))
+		.index("by_workspaceId_and_archivedAt", ["workspaceId", "archivedAt"])
+		.index("by_workspaceId_and_archivedAt_and_updatedAt", [
+			"workspaceId",
+			"archivedAt",
+			"updatedAt",
+		])
+		.index("by_workspaceId_and_archivedAt_and_sortName_en", [
+			"workspaceId",
+			"archivedAt",
+			"sortName.en",
+		])
+		.index("by_workspaceId_and_archivedAt_and_sortName_de", [
+			"workspaceId",
+			"archivedAt",
+			"sortName.de",
+		])
+		.searchIndex("search_text", {
+			searchField: "searchText",
+			filterFields: ["workspaceId", "archivedAt"],
+		}),
+	recipeUses: defineTable(zodOutputToConvex(recipeUseSchema))
+		.index("by_recipeId", ["recipeId"])
+		.index("by_workspaceId_and_ingredient", [
+			"workspaceId",
+			"item.ingredientId",
+		])
+		.index("by_workspaceId_and_recipe", ["workspaceId", "item.recipeId"]),
+	tags: defineTable(zodOutputToConvex(tagSchema)).index(
+		"by_workspaceId_and_searchText",
+		["workspaceId", "searchText"],
+	),
 });
