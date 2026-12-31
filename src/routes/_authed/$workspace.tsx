@@ -5,7 +5,8 @@ import {
 	notFound,
 	Outlet,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { lazy, useEffect } from "react";
+import { CreateEntityContext } from "#/components/entities/create-entity";
 import { NotFoundPage } from "#/components/error-pages";
 import { AppFrame } from "#/components/navigation/app-frame";
 import { workspaceItems } from "#/components/navigation/items";
@@ -13,6 +14,10 @@ import { WorkspaceSwitcher } from "#/components/navigation/workspace-switcher";
 import { meQuery } from "#/hooks/use-me";
 import { workspaceQuery, workspacesQuery } from "#/hooks/use-workspace";
 import { writePreference } from "#/lib/cookies";
+
+const createEntity = {
+	ingredient: lazy(() => import("#/components/ingredients/create-ingredient")),
+};
 
 export const Route = createFileRoute("/_authed/$workspace")({
 	// Pages below find the workspace in their route context, and in useWorkspace().
@@ -51,7 +56,9 @@ function WorkspaceLayout() {
 			switcher={<WorkspaceSwitcher />}
 			items={workspaceItems(workspace)}
 		>
-			<Outlet />
+			<CreateEntityContext value={createEntity}>
+				<Outlet />
+			</CreateEntityContext>
 		</AppFrame>
 	);
 }

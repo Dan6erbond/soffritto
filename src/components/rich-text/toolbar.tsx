@@ -16,7 +16,9 @@ import {
 	REDO_COMMAND,
 	UNDO_COMMAND,
 } from "lexical";
+import { useBeautifulMentions } from "lexical-beautiful-mentions";
 import {
+	AtSign,
 	Bold,
 	Heading2,
 	Heading3,
@@ -39,6 +41,7 @@ import { Separator } from "#/components/ui/separator";
 import { Toggle } from "#/components/ui/toggle";
 import { m } from "#/paraglide/messages";
 import { LinkControl } from "./link-control";
+import { MENTION_TRIGGER } from "./mention-menu";
 import type { EditorSize } from "./theme";
 import {
 	type Block,
@@ -95,6 +98,7 @@ function createBlock(block: Block) {
 export function Toolbar({ size }: { size: EditorSize }) {
 	const [editor] = useLexicalComposerContext();
 	const state = useToolbarState();
+	const { openMentionMenu } = useBeautifulMentions();
 
 	function setBlock(block: Block, pressed: boolean) {
 		if (block === "bullet" || block === "number") {
@@ -143,6 +147,15 @@ export function Toolbar({ size }: { size: EditorSize }) {
 					</IconTooltip>
 				))}
 			<LinkControl url={state.linkUrl} />
+			<IconTooltip label={m.editor_mention()}>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					onClick={() => openMentionMenu({ trigger: MENTION_TRIGGER })}
+				>
+					<AtSign />
+				</Button>
+			</IconTooltip>
 			<Divider />
 			{blocks
 				.filter((item) => item.sizes.includes(size))

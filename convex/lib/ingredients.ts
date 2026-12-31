@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { foodHasName } from "#/lib/food";
 import { ingredientList } from "#/lib/lists/ingredients";
 import { archivedScope } from "#/lib/lists/list-order";
-import type { InferListArgs } from "#/lib/lists/query";
+import { type InferListArgs, toListQuery } from "#/lib/lists/query";
 import type { Language } from "#/lib/schemas/common/localized";
 import type {
 	createIngredientSchema,
@@ -18,6 +18,8 @@ import { paginateList, searchWords } from "./lists";
 
 /** How many search results to compare with a name. */
 const MAX_SIMILAR = 50;
+
+const MAX_OFFERED = 20;
 
 /** Null for an unknown address and for an ingredient of another workspace. */
 export async function getIngredient(
@@ -97,6 +99,21 @@ export function listIngredients(
 	});
 }
 
+/** The best matches for a name that someone is typing, without archived ones. */
+export async function offerIngredients(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	{ text, language }: { text: string; language: Language },
+) {
+	const { page } = await listIngredients(ctx, workspace, {
+		...toListQuery(ingredientList, ingredientList.parse("")),
+		search: text,
+		language,
+		paginationOpts: { numItems: MAX_OFFERED, cursor: null },
+	});
+	return page;
+}
+
 /** An ingredient that already has one of these names, also as another name. */
 export async function findIngredient(
 	ctx: Reader,
@@ -122,19 +139,40 @@ export async function findIngredient(
 	return null;
 }
 
-export function createIngredient(
+/** Refuses an ingredient that would be part of itself, also through others. */
+async function checkPartOf(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	{ partOf }: Pick<z.output<typeof updateIngredientSchema>, "partOf">,
+	part?: Id<"ingredients">,
+) {
+	let wholeId = partOf?.ingredientId;
+	while (wholeId) {
+		if (wholeId === part) fail("ingredient_part_of_itself");
+		const whole = await requireIngredient(ctx, workspace, wholeId);
+		wholeId = whole.partOf?.ingredientId;
+	}
+}
+
+export async function createIngredient(
 	ctx: Writer,
-	{ _id: workspaceId }: Doc<"workspaces">,
+	workspace: Doc<"workspaces">,
 	values: z.output<typeof createIngredientSchema>,
 ) {
-	return ctx.db.insert("ingredients", { workspaceId, ...values });
+	await checkPartOf(ctx, workspace, values);
+	return ctx.db.insert("ingredients", {
+		workspaceId: workspace._id,
+		...values,
+	});
 }
 
 export async function updateIngredient(
 	ctx: Writer,
+	workspace: Doc<"workspaces">,
 	{ _id }: Doc<"ingredients">,
 	changes: z.output<typeof updateIngredientSchema>,
 ) {
+	await checkPartOf(ctx, workspace, changes, _id);
 	await ctx.db.patch("ingredients", _id, changes);
 }
 

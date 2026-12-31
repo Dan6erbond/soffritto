@@ -40,8 +40,8 @@ function Node({ node }: { node: RichTextNode }) {
 			return <Text text={node.text} format={node.format} />;
 		case "linebreak":
 			return <br />;
-		case "beautifulMention":
-			return <Mention value={node.value} />;
+		case "custom-beautifulMention":
+			return <Mention value={node.value} data={node.data} />;
 		case "link":
 		case "autolink":
 			return (

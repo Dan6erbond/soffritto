@@ -1,0 +1,40 @@
+import type { LinkProps } from "@tanstack/react-router";
+import type { FunctionReference } from "convex/server";
+import { Carrot, type LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import { IngredientPreview } from "#/components/ingredients/ingredient-preview";
+import { useIngredientPreview } from "#/hooks/use-ingredient";
+import { ingredientLink } from "#/lib/links";
+import type { Language } from "#/lib/schemas/common/localized";
+import type { Entity, EntityKind } from "#/lib/schemas/entity";
+import type { MemberWorkspace } from "#/lib/schemas/workspace";
+import { api } from "#convex/api";
+
+interface EntityType {
+	icon: LucideIcon;
+	link: (workspace: MemberWorkspace, id: string) => LinkProps;
+	/** The record, live. Undefined while it loads or without an id, null if it's gone. */
+	useEntity: (id: string | undefined) => Entity | null | undefined;
+	/** Finds records by name, best match first. Without a text, the first ones by name. */
+	search: FunctionReference<
+		"query",
+		"public",
+		{ workspaceId: MemberWorkspace["_id"]; text: string; language: Language },
+		Entity[]
+	>;
+	/** A few facts about the record, without its name. */
+	Preview: ComponentType<{ id: string }>;
+}
+
+/** One entry per kind of record. Badges, mentions and `EntityField` read only this. */
+export const entityTypes: Record<EntityKind, EntityType> = {
+	ingredient: {
+		icon: Carrot,
+		link: (workspace, id) =>
+			// An id from a text can be anything. The page of the record checks it.
+			ingredientLink(workspace, { _id: id as never }),
+		useEntity: useIngredientPreview,
+		search: api.ingredients.search,
+		Preview: IngredientPreview,
+	},
+};

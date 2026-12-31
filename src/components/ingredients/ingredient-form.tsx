@@ -10,6 +10,7 @@ import {
 } from "#/components/foods/food-fields";
 import { FormRoot } from "#/components/form/form-root";
 import { withForm } from "#/components/form/use-app-form";
+import { FieldLegend, FieldSet } from "#/components/ui/field";
 import { useLocalized } from "#/hooks/use-localized";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { ingredientLink } from "#/lib/links";
@@ -40,6 +41,42 @@ export const IngredientForm = withForm({
 				)}
 			</form.Subscribe>
 			<FoodFields form={form} fields={foodFieldNames} />
+			<FieldSet>
+				<FieldLegend variant="label">{m.ingredient_origin()}</FieldLegend>
+				<form.AppField
+					name="partOf.ingredientId"
+					listeners={{
+						onChange: ({ value }) => {
+							if (!value) form.setFieldValue("partOf", undefined);
+						},
+					}}
+				>
+					{(field) => (
+						<field.IngredientField
+							label={m.ingredient_part_of()}
+							description={m.ingredient_part_of_hint()}
+							except={editing}
+						/>
+					)}
+				</form.AppField>
+				<form.Subscribe
+					selector={(state) => !!state.values.partOf?.ingredientId}
+				>
+					{(hasWhole) =>
+						hasWhole && (
+							<form.AppField name="partOf.gramsPerWhole">
+								{(field) => (
+									<field.TextField
+										inputMode="decimal"
+										autoComplete="off"
+										label={m.ingredient_grams_per_whole()}
+									/>
+								)}
+							</form.AppField>
+						)
+					}
+				</form.Subscribe>
+			</FieldSet>
 			<form.AppField name="notes">
 				{(field) => (
 					<field.LocalizedField label={m.ingredient_notes()}>
