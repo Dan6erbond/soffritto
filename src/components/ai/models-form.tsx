@@ -81,7 +81,11 @@ export const ModelsForm = withForm({
 													{(abilities) => (
 														<abilities.ChoicesField
 															label={m.ai_model_abilities()}
-															description={m.ai_model_abilities_hint()}
+															description={
+																aiProviders[type].convertsPdfs
+																	? m.ai_model_abilities_hint_pdfs()
+																	: m.ai_model_abilities_hint()
+															}
 															choices={aiAbilitySchema.options}
 															labels={aiAbilityLabels}
 															icons={aiAbilityIcons}

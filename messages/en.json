@@ -446,6 +446,7 @@
 	"ai_model_remove": "Remove {model}",
 	"ai_model_abilities": "Can do",
 	"ai_model_abilities_hint": "Filled in as far as we know. Change it if it's wrong.",
+	"ai_model_abilities_hint_pdfs": "Filled in as far as we know. Change it if it's wrong. OpenRouter turns PDFs into text for free if a model can't read them itself.",
 	"ai_model_context": "Context window, in tokens",
 	"ai_model_context_ollama": "Use the value your server is set to (OLLAMA_CONTEXT_LENGTH), not the most the model can take. Ollama cuts off the start of a longer chat without saying so.",
 	"ai_feature_chat": "Chat",

@@ -6,21 +6,22 @@ import { createGroqText } from "@tanstack/ai-groq";
 import { createMistralText } from "@tanstack/ai-mistral";
 import { createOpenaiChat } from "@tanstack/ai-openai";
 import { openaiCompatibleText } from "@tanstack/ai-openai/compatible";
-import { createOpenRouterResponsesText } from "@tanstack/ai-openrouter";
 import type {
-	AiConnection,
+	AiAbility,
 	AiProviderType,
+	ConnectedModel,
+	ConnectionFor,
 	ModelChoice,
-	SavedConnection,
 } from "#/lib/schemas/ai-provider";
 import { internal } from "../../_generated/api";
 import type { WorkspaceActionCtx } from "../context";
 import { openConnection } from "./connections";
+import { OpenRouterAdapter } from "./openrouter";
 
-type Connection<Type extends AiProviderType> = Extract<
-	AiConnection,
-	{ type: Type }
-> & { model: string };
+type Connection<Type extends AiProviderType> = ConnectionFor<Type> & {
+	model: string;
+	abilities: AiAbility[];
+};
 
 /** The packages list only the models they know, but people may pick newer ones. */
 const known = <Model extends string>(model: string) => model as Model;
@@ -46,9 +47,11 @@ const createAdapter: {
 	mistral: ({ model, apiKey }) => createMistralText(known(model), apiKey),
 	groq: ({ model, apiKey }) => createGroqText(known(model), apiKey),
 	grok: ({ model, apiKey }) => createGrokText(known(model), apiKey),
-	// Its other adapter can't take PDFs.
-	openrouter: ({ model, apiKey }) =>
-		createOpenRouterResponsesText(known(model), apiKey),
+	openrouter: ({ model, apiKey, abilities }) =>
+		new OpenRouterAdapter(model, {
+			apiKey,
+			readsPdfs: abilities.includes("pdfs"),
+		}),
 	ollama: compatible,
 	openaiCompatible: compatible,
 };
@@ -59,10 +62,15 @@ export async function adapterFor(
 	{ providerId, model }: ModelChoice,
 ): Promise<AnyTextAdapter> {
 	const workspaceId = ctx.workspace._id;
-	const saved: SavedConnection = await ctx.runQuery(
-		internal.aiProviders.getConnection,
+	const saved: ConnectedModel = await ctx.runQuery(
+		internal.aiProviders.getModel,
 		{ workspaceId, providerId, model },
 	);
-	const connection = await openConnection(workspaceId, saved);
-	return createAdapter[connection.type]({ ...connection, model } as never);
+	const connection = await openConnection(workspaceId, saved.connection);
+	const { abilities } = saved.model;
+	return createAdapter[connection.type]({
+		...connection,
+		model,
+		abilities,
+	} as never);
 }

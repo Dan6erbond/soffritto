@@ -3,6 +3,7 @@ import {
 	aiConnectionSchema,
 	aiFeatureSchema,
 	availableModelSchema,
+	connectedModelSchema,
 	createAiProviderSchema,
 	listedAiProviderSchema,
 	modelChoiceSchema,
@@ -13,7 +14,7 @@ import { idField } from "#/lib/schemas/common/id";
 import { checkConnection } from "./lib/ai/connections";
 import {
 	checkProvider,
-	connectionOf,
+	connectedModelOf,
 	connectProvider,
 	insertProvider,
 	listProviders,
@@ -114,12 +115,23 @@ export const setModels = workspaceMutation({
 	},
 });
 
-/** For every member, because everyone may use the models. The key is still encrypted. */
 export const getConnection = internalWorkspaceQuery({
-	args: providerArgs.extend({ model: z.string().optional() }),
+	allow: "ai.manage",
+	args: providerArgs,
 	returns: savedConnectionSchema,
+	handler: (ctx, { providerId }) =>
+		requireProvider(ctx, ctx.workspace, providerId),
+});
+
+/** For every member, because everyone may use the models. The key is still encrypted. */
+export const getModel = internalWorkspaceQuery({
+	args: providerArgs.extend({ model: z.string() }),
+	returns: connectedModelSchema,
 	handler: async (ctx, { providerId, model }) =>
-		connectionOf(await requireProvider(ctx, ctx.workspace, providerId), model),
+		connectedModelOf(
+			await requireProvider(ctx, ctx.workspace, providerId),
+			model,
+		),
 });
 
 export const insert = internalWorkspaceMutation({
