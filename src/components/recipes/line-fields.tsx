@@ -261,6 +261,10 @@ const LineIngredientField = withForm({
 											category: "other",
 										})
 									}
+									// Saving the recipe finds the food by its name.
+									onPickTemplate={({ name }) =>
+										change({ id: undefined, name, category: "other" })
+									}
 									onCreate={(name) =>
 										change({
 											id: undefined,
