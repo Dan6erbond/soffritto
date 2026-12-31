@@ -11,6 +11,29 @@ import {
 	writeRecipe,
 } from "./recipe-page";
 
+/** A PDF with empty pages in A4. */
+function makePdf(pages: number) {
+	const kids = Array.from({ length: pages }, (_, index) => `${index + 3} 0 R`);
+	const objects = [
+		"<< /Type /Catalog /Pages 2 0 R >>",
+		`<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pages} >>`,
+		...kids.map(
+			() => "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+		),
+	];
+	let text = "%PDF-1.4\n";
+	const offsets = objects.map((object, index) => {
+		const offset = text.length;
+		text += `${index + 1} 0 obj\n${object}\nendobj\n`;
+		return `${String(offset).padStart(10, "0")} 00000 n \n`;
+	});
+	const size = objects.length + 1;
+	const start = text.length;
+	text += `xref\n0 ${size}\n0000000000 65535 f \n${offsets.join("")}`;
+	text += `trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+	return Buffer.from(text);
+}
+
 test("writes a recipe with only the keyboard, in English and German", async ({
 	page,
 	workspace,
@@ -123,7 +146,7 @@ test("keeps the pages that a recipe is from", async ({ page, workspace }) => {
 		{
 			name: "page.pdf",
 			mimeType: "application/pdf",
-			buffer: Buffer.from("%PDF-1.4"),
+			buffer: makePdf(3),
 		},
 	]);
 	await expect(page.getByText("page.pdf")).toBeVisible();
@@ -133,11 +156,46 @@ test("keeps the pages that a recipe is from", async ({ page, workspace }) => {
 	await waitForRecipe(page, "Grandma's cake");
 	const main = page.getByRole("main");
 	await expect(main.getByRole("link", { name: "card.png" })).toBeVisible();
-	const href = await main
-		.getByRole("link", { name: "page.pdf" })
+	const drawer = page.getByRole("dialog");
+	await main.getByRole("link", { name: "card.png" }).click();
+	await expect(drawer.getByRole("img", { name: "card.png" })).toBeVisible();
+	await expect(page).toHaveURL(/fileId=/);
+	await drawer.getByRole("button", { name: "Close" }).click();
+	await expect(drawer).toBeHidden();
+	await expect(page).not.toHaveURL(/fileId=/);
+
+	await main.getByRole("link", { name: "page.pdf" }).click();
+	const first = drawer.getByRole("region", { name: "Page 1" });
+	await expect(first.locator("canvas")).toBeVisible();
+	await expect(first).toBeInViewport({ ratio: 1 });
+	const zoomIn = drawer.getByRole("button", { name: "Zoom in" });
+	const isUncut = async () => {
+		const [toolbar, area, shown] = await Promise.all([
+			zoomIn.boundingBox(),
+			drawer.boundingBox(),
+			first.boundingBox(),
+		]);
+		if (!toolbar || !area || !shown) return false;
+		return shown.y >= toolbar.y + toolbar.height && shown.x >= area.x;
+	};
+	expect(await isUncut()).toBe(true);
+	for (let step = 0; step < 5; step++) await zoomIn.click();
+	await expect(drawer).toContainText("400%");
+	await expect.poll(isUncut).toBe(true);
+	await drawer.getByRole("region", { name: "Page 3" }).scrollIntoViewIfNeeded();
+	await expect(
+		drawer.getByRole("region", { name: "Page 3" }).locator("canvas"),
+	).toBeVisible();
+
+	await page.reload();
+	await expect(first.locator("canvas")).toBeVisible();
+	const href = await drawer
+		.getByRole("link", { name: "Open in a new tab" })
 		.getAttribute("href");
 	const file = await page.request.get(href ?? "");
 	expect(file.headers()["content-type"]).toBe("application/pdf");
+	await drawer.getByRole("button", { name: "Close" }).click();
+	await expect(drawer).toBeHidden();
 
 	await main.getByRole("link", { name: "Edit" }).click();
 	await page.getByRole("button", { name: "Remove card.png" }).click();

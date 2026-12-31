@@ -99,6 +99,7 @@
     "react": "^19.2.0",
     "react-day-picker": "^10.0.3",
     "react-dom": "^19.2.0",
+    "react-pdf": "^11.1.0",
     "recipe-scrapers": "4.3.0",
     "request-filtering-agent": "3.3.2",
     "shadcn": "^4.24.1",
