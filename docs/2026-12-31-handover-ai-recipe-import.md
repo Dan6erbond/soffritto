@@ -12,7 +12,7 @@ Badges: 🟠 blocked, ✅ done.
 
 ## Decisions
 
-- **An import is a background job.** Ravi suggested it, so that closing the page doesn't stop an import. A new table, `recipeImports`, points to the job and holds the input and the recipe read so far. It's deleted after a day, and only the person who started the import sees it.
+- **An import is a hidden chat.** Ravi suggested it: `chats` gets a `purpose`, and an import uses the chat's messages, runs and pieces. It goes on after the page is closed, only the person who started it sees it, and it's deleted after a day. This replaces the earlier plan of a table `recipeImports` with a Workflow job, which would have needed its own way to stop, notice failures and try again.
 - **The AI looks up ingredients itself**, although the import from a link already matches names without AI. That code still reads the amounts, and matches what the AI leaves open.
 - **The AI chooses the tags.** It gets a tool that lists the tags of the workspace, and may add new ones. The setting from [Choose which tags an imported recipe brings (#109)](https://github.com/Dan6erbond/soffritto/pull/109) counts only for links.
 - **The import box switches between link, text and files**, with an explicit "Import with AI" button.
@@ -40,8 +40,11 @@ Badges: 🟠 blocked, ✅ done.
 
 It waits for the merges. These parts of the code need a change, which the issue describes:
 
-- `startJob` in `convex/lib/jobs.ts` allows one running job per kind and workspace, and `listJobs` shows only the latest of each kind to every member
-- `serverTool` in `convex/lib/ai/convex_tool.ts` needs the run of a chat
+- `requireChat` in `convex/lib/chats.ts` and `requireRun` in `convex/lib/chat_runs.ts` let every member in, but an import belongs to one person
+- the query for the chat list in `convex/lib/chats.ts` needs an index with the purpose
+- `saveFiles` in `convex/lib/files.ts` accepts only fresh uploads or files that the recipe has, not those of an import
+- `listJobs` in `convex/lib/jobs.ts` reads only `jobs`. Ravi decided to merge it with the imports through `mergedStream` of `convex-helpers`.
+- `needsAttention` in `src/lib/jobs.ts` hides what has finished, but a finished import has to stay until its recipe is saved
 - `recipeFromDraft` in `src/lib/recipes/from-draft.ts` makes new ids on every call, so filling in live needs stable ones
 - `hasModelMenu` in `src/lib/ai/features.ts` is off for recipe import
 
