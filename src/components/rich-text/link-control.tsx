@@ -3,6 +3,7 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { $createTextNode, $getSelection, $isRangeSelection } from "lexical";
 import { Check, Link, Unlink } from "lucide-react";
 import { useState } from "react";
+import { IconTooltip } from "#/components/icon-tooltip";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import {
@@ -52,18 +53,13 @@ export function LinkControl({ url }: { url: string | undefined }) {
 				setOpen(next);
 			}}
 		>
-			<PopoverTrigger
-				render={
-					<Toggle
-						size="sm"
-						pressed={url !== undefined}
-						aria-label={m.editor_link()}
-						title={m.editor_link()}
-					/>
-				}
-			>
-				<Link />
-			</PopoverTrigger>
+			<IconTooltip label={m.editor_link()}>
+				<PopoverTrigger
+					render={<Toggle size="sm" pressed={url !== undefined} />}
+				>
+					<Link />
+				</PopoverTrigger>
+			</IconTooltip>
 			<PopoverContent
 				align="start"
 				className="flex w-80 max-w-(--available-width) flex-col gap-2 p-2"
@@ -87,26 +83,24 @@ export function LinkControl({ url }: { url: string | undefined }) {
 							save();
 						}}
 					/>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label={m.editor_link_save()}
-						onClick={save}
-					>
-						<Check />
-					</Button>
-					{url && (
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-label={m.editor_link_remove()}
-							onClick={() => {
-								editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
-								setOpen(false);
-							}}
-						>
-							<Unlink />
+					<IconTooltip label={m.editor_link_save()}>
+						<Button variant="ghost" size="icon-sm" onClick={save}>
+							<Check />
 						</Button>
+					</IconTooltip>
+					{url && (
+						<IconTooltip label={m.editor_link_remove()}>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								onClick={() => {
+									editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
+									setOpen(false);
+								}}
+							>
+								<Unlink />
+							</Button>
+						</IconTooltip>
 					)}
 				</div>
 				{isInvalid && (

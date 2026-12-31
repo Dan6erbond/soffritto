@@ -75,7 +75,7 @@ function MemberItem({ member, isLastOwner }: MemberItemProps) {
 					<ConfirmDialog
 						key={label}
 						trigger={
-							<Button variant="ghost" disabled={isLastOwner}>
+							<Button variant="ghost">
 								<Icon />
 								{label}
 							</Button>

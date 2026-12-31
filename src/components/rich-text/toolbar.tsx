@@ -33,6 +33,7 @@ import {
 	Undo2,
 } from "lucide-react";
 import type { ComponentProps } from "react";
+import { IconTooltip } from "#/components/icon-tooltip";
 import { Button } from "#/components/ui/button";
 import { Separator } from "#/components/ui/separator";
 import { Toggle } from "#/components/ui/toggle";
@@ -129,34 +130,32 @@ export function Toolbar({ size }: { size: EditorSize }) {
 			{formats
 				.filter((item) => item.sizes.includes(size))
 				.map(({ value, label, icon: Icon }) => (
-					<Toggle
-						key={value}
-						size="sm"
-						aria-label={label()}
-						title={label()}
-						pressed={state.formats.includes(value)}
-						onPressedChange={() =>
-							editor.dispatchCommand(FORMAT_TEXT_COMMAND, value)
-						}
-					>
-						<Icon />
-					</Toggle>
+					<IconTooltip key={value} label={label()}>
+						<Toggle
+							size="sm"
+							pressed={state.formats.includes(value)}
+							onPressedChange={() =>
+								editor.dispatchCommand(FORMAT_TEXT_COMMAND, value)
+							}
+						>
+							<Icon />
+						</Toggle>
+					</IconTooltip>
 				))}
 			<LinkControl url={state.linkUrl} />
 			<Divider />
 			{blocks
 				.filter((item) => item.sizes.includes(size))
 				.map(({ value, label, icon: Icon }) => (
-					<Toggle
-						key={value}
-						size="sm"
-						aria-label={label()}
-						title={label()}
-						pressed={state.block === value}
-						onPressedChange={(pressed) => setBlock(value, pressed)}
-					>
-						<Icon />
-					</Toggle>
+					<IconTooltip key={value} label={label()}>
+						<Toggle
+							size="sm"
+							pressed={state.block === value}
+							onPressedChange={(pressed) => setBlock(value, pressed)}
+						>
+							<Icon />
+						</Toggle>
+					</IconTooltip>
 				))}
 			{state.inList && (
 				<>
@@ -206,12 +205,8 @@ function ToolbarButton({
 	...props
 }: ComponentProps<typeof Button> & { label: string }) {
 	return (
-		<Button
-			variant="ghost"
-			size="icon-sm"
-			aria-label={label}
-			title={label}
-			{...props}
-		/>
+		<IconTooltip label={label}>
+			<Button variant="ghost" size="icon-sm" {...props} />
+		</IconTooltip>
 	);
 }

@@ -4,9 +4,11 @@ import { FormRoot } from "#/components/form/form-root";
 import { changedSubmit } from "#/components/form/submit";
 import { useAppForm } from "#/components/form/use-app-form";
 import { LinkCard, StretchedLink } from "#/components/lists/stretched-link";
+import { LeaveWorkspace } from "#/components/members/leave-workspace";
 import { Page } from "#/components/page";
 import { CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { WorkspaceFields } from "#/components/workspaces/workspace-fields";
+import { membersQuery } from "#/hooks/use-members";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { membersLink } from "#/lib/links";
@@ -17,6 +19,9 @@ import { m } from "#/paraglide/messages";
 import { api } from "../../../../../convex/_generated/api";
 
 export const Route = createFileRoute("/_authed/$workspace/settings/")({
+	loader: async ({ context: { queryClient, workspace } }) => {
+		await queryClient.ensureQueryData(membersQuery(workspace));
+	},
 	component: Settings,
 });
 
@@ -43,6 +48,7 @@ function Settings() {
 					<CardDescription>{m.members_hint()}</CardDescription>
 				</CardHeader>
 			</LinkCard>
+			<LeaveWorkspace />
 			{can(workspace.role, "workspace.rename") ? (
 				<RenameForm />
 			) : (

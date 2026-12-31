@@ -9,6 +9,7 @@ Imports go in one direction. Biome reports an import that goes the other way.
 3. `convex/*.ts` holds the queries, mutations and actions, which are thin wrappers around `convex/lib/`. Define them with the helpers in `convex/lib/functions.ts`, such as `authedQuery`, never with Convex's own `query`, `mutation` or `action`. If no helper fits, add one there. Declare `args` and `returns` with Zod schemas.
 
 Convex code imports from `src/lib/` through the `#/lib/` alias.
+App code imports the files Convex generates through `#convex/`, such as `#convex/api`.
 
 Environment variables are declared in one place: `src/lib/env.ts` for the app, `convex/convex.config.ts` for Convex functions, which read them with `env` from `convex/_generated/server`. Never read `process.env` elsewhere in them.
 
@@ -20,7 +21,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 - Write code and comments in English. A comment explains a surprising reason, never what the code does.
 - Use the theme's colours only, such as `bg-primary`, never fixed ones. Size a component by its container (`@container`), not by the screen.
-- Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts.
+- Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts and to name their icon buttons.
+- A button that shows only an icon goes into an `IconTooltip`, which names it for the eye and for screen readers.
 - In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination.
 
 ## Workspaces and entities

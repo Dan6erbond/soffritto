@@ -4,10 +4,11 @@ import { useCookieState } from "#/hooks/use-cookie-state";
 import { themes } from "#/lib/theme";
 import { m } from "#/paraglide/messages";
 
-const options = {
-	system: { icon: Monitor, label: m.theme_system },
-	light: { icon: Sun, label: m.theme_light },
-	dark: { icon: Moon, label: m.theme_dark },
+const icons = { system: Monitor, light: Sun, dark: Moon };
+const labels = {
+	system: m.theme_system,
+	light: m.theme_light,
+	dark: m.theme_dark,
 };
 
 export default function ThemeSwitcher() {
@@ -19,15 +20,11 @@ export default function ThemeSwitcher() {
 			choices={themes}
 			value={current}
 			onValueChange={setTheme}
+			iconLabels={labels}
 		>
 			{(theme) => {
-				const { icon: Icon, label } = options[theme];
-				return (
-					<>
-						<Icon />
-						<span className="sr-only">{label()}</span>
-					</>
-				);
+				const Icon = icons[theme];
+				return <Icon />;
 			}}
 		</ChoiceToggle>
 	);
