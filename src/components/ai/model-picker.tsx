@@ -36,9 +36,7 @@ export function ModelPicker({
 		.filter(({ id }) => isWordIn(name, id))
 		.slice(0, SHOWN);
 	const isNew = !!name && !available.some(({ id }) => id === name);
-	const items = isNew
-		? [...found, { id: name, isTranscription: false }]
-		: found;
+	const items = isNew ? [...found, { id: name, kind: "text" as const }] : found;
 
 	return (
 		<FormField label={m.ai_model_add()}>
@@ -78,7 +76,7 @@ export function ModelPicker({
 									) : (
 										<>
 											<span className="min-w-0 wrap-anywhere">{model.id}</span>
-											{model.isTranscription && <Mic />}
+											{model.kind === "transcription" && <Mic />}
 										</>
 									)}
 								</ComboboxItem>

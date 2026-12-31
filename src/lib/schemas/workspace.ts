@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aiDefaultsSchema } from "./ai-provider";
+import { aiFeaturesSchema } from "./ai-provider";
 import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
@@ -17,8 +17,8 @@ export const workspaceSchema = auditableSchema.extend({
 	slug: z.string(),
 	/** Missing until someone changes it. Read it with `orderFoodCategories`. */
 	categoryOrder: z.array(foodCategorySchema).optional(),
-	/** Missing until someone changes it. Read it with `defaultModel`. */
-	aiDefaults: aiDefaultsSchema.optional(),
+	/** Missing until someone turns one on. */
+	aiFeatures: aiFeaturesSchema.optional(),
 	/** Missing until its owner has been through the onboarding. */
 	completedOnboardingAt: z.number().optional(),
 });
@@ -55,7 +55,7 @@ export const memberWorkspaceSchema = workspaceSchema
 		name: true,
 		slug: true,
 		categoryOrder: true,
-		aiDefaults: true,
+		aiFeatures: true,
 		completedOnboardingAt: true,
 	})
 	.extend({

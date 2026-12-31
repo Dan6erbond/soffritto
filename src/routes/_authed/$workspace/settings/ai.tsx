@@ -5,7 +5,7 @@ import {
 	redirect,
 } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { DefaultModels } from "#/components/ai/default-models";
+import { FeatureModels } from "#/components/ai/feature-models";
 import { ProviderList } from "#/components/ai/provider-list";
 import { Page } from "#/components/page";
 import { buttonVariants } from "#/components/ui/button";
@@ -52,7 +52,7 @@ function AiSettings() {
 		>
 			<p className="text-muted-foreground">{m.ai_help()}</p>
 			<ProviderList />
-			{hasProviders && <DefaultModels />}
+			{hasProviders && <FeatureModels />}
 			<Outlet />
 		</Page>
 	);

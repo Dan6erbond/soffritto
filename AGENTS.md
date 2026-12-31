@@ -99,7 +99,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 ## AI
 
 - A type of AI provider is an entry in `aiProviderTypeSchema` and `src/lib/ai/providers.ts`, an adapter in `convex/lib/ai/adapters.ts` and a model list in `convex/lib/ai/models.ts`. What its list doesn't report stays missing, and an owner fills it in.
-- `adapterFor` turns a picked model into an adapter for `chat()`. `defaultModel` finds the model of a task.
+- `adapterFor` turns a picked model into an adapter for `chat()`.
+- An AI feature is an entry in `aiFeatureSchema` and `src/lib/ai/features.ts`, with a label and icon. It's off until an owner picks its models, which are in `workspace.aiFeatures`. Never fall back to the model of another feature, because every call costs money.
 - A key of someone else's service is stored with `encryptSecret`, for one use that `usedFor` names, and only an action opens it. No query returns it, not even encrypted.
 - Before calling an address that people typed in, use `requireAllowedAddress`, and never follow a redirect.
 

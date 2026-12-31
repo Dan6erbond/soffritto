@@ -19,7 +19,6 @@ export type ValidationKey =
 	| "text_too_long"
 	| "url_invalid"
 	| "ai_context_window_missing"
-	| "ai_tasks_missing"
 	| "ai_models_missing"
 	| "ai_models_too_many";
 

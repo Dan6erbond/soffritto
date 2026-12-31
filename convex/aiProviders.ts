@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
 	aiConnectionSchema,
-	aiTaskSchema,
+	aiFeatureSchema,
 	availableModelSchema,
 	createAiProviderSchema,
 	listedAiProviderSchema,
@@ -22,7 +22,7 @@ import {
 	requireProvider,
 	saveConnection,
 	saveVerification,
-	setDefaultModel,
+	setFeatureModels,
 	updateProvider,
 } from "./lib/ai/providers";
 import {
@@ -104,12 +104,12 @@ export const remove = workspaceMutation({
 	},
 });
 
-export const setDefault = workspaceMutation({
+export const setModels = workspaceMutation({
 	allow: "ai.manage",
-	args: { task: aiTaskSchema, choice: modelChoiceSchema.nullable() },
+	args: { feature: aiFeatureSchema, models: modelChoiceSchema.array().max(20) },
 	returns: z.null(),
-	handler: async (ctx, { task, choice }) => {
-		await setDefaultModel(ctx, ctx.workspace, task, choice);
+	handler: async (ctx, { feature, models }) => {
+		await setFeatureModels(ctx, ctx.workspace, feature, models);
 		return null;
 	},
 });
