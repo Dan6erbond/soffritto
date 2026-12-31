@@ -42,8 +42,6 @@ export const groceryChoiceSchema = z.object({
 	sortName: namedSchema.shape.sortName.unwrap(),
 	searchText: z.string(),
 	archivedAt: z.number().optional(),
-	/** When anyone in the workspace last put it on a list. */
-	lastAddedAt: z.number().optional(),
 });
 
 const groceryListFieldsSchema = z.object({
@@ -104,12 +102,20 @@ export const groceryItemSchema = auditableSchema.extend({
 export const addGrocerySchema = groceryItemSchema
 	.pick({ clientId: true, details: true })
 	.extend({
-		/** A name finds the ingredient or article called that, or creates an article. */
-		item: z.union([groceryThingSchema, z.strictObject({ name: shortText })]),
+		/**
+		 * A starter food becomes an ingredient. A name finds the ingredient or article called
+		 * that, or creates an article.
+		 */
+		item: z.union([
+			groceryThingSchema,
+			z.strictObject({ foodId: idField("foods") }),
+			z.strictObject({ name: shortText }),
+		]),
 		/** Missing for the usual list. */
 		listId: groceryItemSchema.shape.listId.optional(),
 		need: groceryNeedSchema,
 	});
+export type AddGrocery = z.infer<typeof addGrocerySchema>;
 export const addGroceriesSchema = z.array(addGrocerySchema).max(50);
 
 export const updateGrocerySchema = updateSchemaOf(
@@ -125,17 +131,9 @@ export const groceryPartSchema = previewedIngredientSchema
 	.extend(partOfSchema.pick({ gramsPerWhole: true }).shape);
 export type GroceryPart = z.infer<typeof groceryPartSchema>;
 
-/** A card with everything it shows. */
-export const shownGrocerySchema = groceryItemSchema
-	.pick({
-		listId: true,
-		clientId: true,
-		item: true,
-		details: true,
-		needs: true,
-		addedAt: true,
-	})
-	.extend(authorsSchema.shape)
+/** Something that can go on a list, as people see it when they pick it. */
+export const pickedGrocerySchema = groceryItemSchema
+	.pick({ item: true })
 	.extend(
 		previewedIngredientSchema.pick({
 			name: true,
@@ -146,8 +144,21 @@ export const shownGrocerySchema = groceryItemSchema
 			photoUrl: true,
 		}).shape,
 	)
+	.extend({ category: groceryCategorySchema });
+export type PickedGrocery = z.infer<typeof pickedGrocerySchema>;
+
+/** A card with everything it shows. */
+export const shownGrocerySchema = groceryItemSchema
+	.pick({
+		listId: true,
+		clientId: true,
+		details: true,
+		needs: true,
+		addedAt: true,
+	})
+	.extend(authorsSchema.shape)
+	.extend(pickedGrocerySchema.shape)
 	.extend({
-		category: groceryCategorySchema,
 		/** The recipes and parts that the needs name. */
 		recipes: z.array(
 			z.object({ _id: idField("recipes"), title: localized(z.string()) }),
@@ -155,6 +166,13 @@ export const shownGrocerySchema = groceryItemSchema
 		parts: z.array(groceryPartSchema),
 	});
 export type ShownGrocery = z.infer<typeof shownGrocerySchema>;
+
+/** What fits a name that someone types, and the cards that the list ever had for it. */
+export const foundGroceriesSchema = z.object({
+	things: z.array(pickedGrocerySchema),
+	cards: z.array(shownGrocerySchema),
+});
+export type FoundGroceries = z.infer<typeof foundGroceriesSchema>;
 
 export const openCountSchema = z.object({
 	listId: idField("groceryLists"),

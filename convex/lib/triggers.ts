@@ -8,7 +8,6 @@ import { foodCount, linkedFoodCount, openGroceryCount } from "./counts";
 import {
 	choiceOfArticle,
 	choiceOfIngredient,
-	markAdded,
 	syncChoice,
 } from "./grocery_choices";
 import { recipeHistory } from "./recipe_history";
@@ -55,15 +54,6 @@ triggers.register("ingredients", async ({ innerDb }, { newDoc }) => {
 
 triggers.register("articles", async ({ innerDb }, { newDoc }) => {
 	if (newDoc) await syncChoice(innerDb, choiceOfArticle(newDoc));
-});
-
-triggers.register("groceryItems", async ({ innerDb }, { oldDoc, newDoc }) => {
-	if (!newDoc || newDoc.addedAt === undefined) return;
-	const isAdded =
-		!oldDoc ||
-		oldDoc.addedAt === undefined ||
-		newDoc.needs.length > oldDoc.needs.length;
-	if (isAdded) await markAdded(innerDb, newDoc.item);
 });
 
 recipeHistory.register(triggers);

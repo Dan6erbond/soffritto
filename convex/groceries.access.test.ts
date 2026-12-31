@@ -5,8 +5,16 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { finishJob, seedWorkspace, setupConvex } from "./test.setup";
 
-const { add, listBought, listOpen, mark, openCounts, remove, update } =
-	api.groceries;
+const {
+	add,
+	listBought,
+	listOpen,
+	mark,
+	openCounts,
+	search,
+	update,
+	usedDetails,
+} = api.groceries;
 type Added = FunctionArgs<typeof add>["items"][number];
 
 afterEach(() => {
@@ -82,7 +90,8 @@ test("outsiders can neither read nor change groceries", async () => {
 					isBought: true,
 				}),
 			() => someone.mutation(update, { workspaceId, clientId, details: [] }),
-			() => someone.mutation(remove, { workspaceId, clientId }),
+			() => someone.query(search, { workspaceId, listId, text: "leek" }),
+			() => someone.query(usedDetails, { workspaceId, clientId }),
 			() => someone.query(api.groceryLists.list, { workspaceId }),
 			() => someone.query(api.groceryLists.listArchived, { workspaceId }),
 			() =>
@@ -181,7 +190,7 @@ test("a name finds what exists already, and otherwise becomes one article", asyn
 		cards.map(({ item, name, category }) => [item, name, category]),
 	).toEqual([
 		[{ ingredientId: leek }, { en: "Leek", de: "Lauch" }, "produce"],
-		[{ articleId: expect.any(String) }, { en: "Matches" }, "household"],
+		[{ articleId: expect.any(String) }, { en: "Matches" }, "other"],
 	]);
 });
 
@@ -243,7 +252,11 @@ test("a removed card stays among the recent things of its list", async () => {
 
 	vi.advanceTimersByTime(1000);
 	const { clientId } = matches;
-	await owner.mutation(remove, { workspaceId, clientId });
+	await owner.mutation(mark, {
+		workspaceId,
+		clientIds: [clientId],
+		isBought: true,
+	});
 	vi.advanceTimersByTime(1000);
 	await owner.mutation(mark, {
 		workspaceId,
@@ -275,8 +288,16 @@ test("a card goes to its usual list, unless that one is archived", async () => {
 		listId: asian,
 		isUsualList: true,
 	});
-	await owner.mutation(remove, { workspaceId, clientId });
-	await owner.mutation(remove, { workspaceId, clientId });
+	await owner.mutation(mark, {
+		workspaceId,
+		clientIds: [clientId],
+		isBought: true,
+	});
+	await owner.mutation(mark, {
+		workspaceId,
+		clientIds: [clientId],
+		isBought: true,
+	});
 
 	await put(card({ ingredientId: leek }));
 	expect(await open()).toMatchObject([{ listId: asian }]);
@@ -356,13 +377,12 @@ test("two articles can't have the same name", async () => {
 	}
 });
 
-test("everything that can be picked has a row, which knows when it was added", async () => {
+test("everything that can be picked has a row", async () => {
 	const { t, owner, workspaceId, leek, card, put } = await setup();
 	const rows = () => t.run((ctx) => ctx.db.query("groceryChoices").take(10));
 	expect(await rows()).toMatchObject([
 		{ item: { ingredientId: leek }, searchText: "lauch leek", isStaple: false },
 	]);
-	expect((await rows())[0].lastAddedAt).toBeUndefined();
 
 	await put(card({ ingredientId: leek }), card({ name: "Matches" }));
 	await owner.mutation(api.ingredients.update, {
@@ -372,12 +392,8 @@ test("everything that can be picked has a row, which knows when it was added", a
 		isStaple: true,
 	});
 	expect(await rows()).toMatchObject([
-		{
-			sortName: { en: "leeks", de: "leeks" },
-			isStaple: true,
-			lastAddedAt: expect.any(Number),
-		},
-		{ category: "household", lastAddedAt: expect.any(Number) },
+		{ sortName: { en: "leeks", de: "leeks" }, isStaple: true },
+		{ category: "other", searchText: "matches" },
 	]);
 });
 
@@ -399,4 +415,61 @@ test("the job adds what is missing, and nothing twice", async () => {
 		const rows = await t.run((ctx) => ctx.db.query("groceryChoices").take(10));
 		expect(rows).toHaveLength(1);
 	}
+});
+
+test("the same thing is on a list twice if its details differ", async () => {
+	const { owner, workspaceId, first, leek, card, put, open } = await setup();
+	const item = { ingredientId: leek };
+	const jug = card(item, { details: ["jug"] });
+	await put(jug, card(item, { details: ["UHT", "large"] }), card(item));
+	await put(card(item, { details: ["Large", "uht"] }));
+	const details = (await open()).map(({ details }) => details);
+	expect(details).toHaveLength(3);
+	expect(details).toEqual(
+		expect.arrayContaining([["jug"], ["UHT", "large"], []]),
+	);
+
+	const listId = first._id;
+	const find = (text: string) =>
+		owner.query(search, { workspaceId, listId, text });
+	const { clientId } = jug;
+	await owner.mutation(mark, {
+		workspaceId,
+		clientIds: [clientId],
+		isBought: true,
+	});
+	const { things, cards } = await find("lauc");
+	expect(things).toMatchObject([{ item, name: { en: "Leek" } }]);
+	expect(cards).toHaveLength(3);
+	expect(await find(" ")).toEqual({ things: [], cards: [] });
+
+	const used = await owner.query(usedDetails, { workspaceId, clientId });
+	expect(new Set(used)).toEqual(new Set(["jug", "UHT", "large"]));
+
+	// Now both are the same, so they become one.
+	await owner.mutation(update, {
+		workspaceId,
+		clientId,
+		details: ["uht", "LARGE"],
+	});
+	expect((await find("leek")).cards).toHaveLength(2);
+});
+
+test("the search finds articles, but nothing that's archived", async () => {
+	const { owner, workspaceId, first, leek, card, put } = await setup();
+	await put(card({ name: "Leek candles" }));
+	const find = async () => {
+		const found = await owner.query(search, {
+			workspaceId,
+			listId: first._id,
+			text: "leek",
+		});
+		return found.things.map(({ name }) => name.en).sort();
+	};
+	expect(await find()).toEqual(["Leek", "Leek candles"]);
+	await owner.mutation(api.ingredients.archive, {
+		workspaceId,
+		ingredientId: leek,
+	});
+	expect(await find()).toEqual(["Leek candles"]);
 });

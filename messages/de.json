@@ -655,5 +655,20 @@
 	"groceries_move": "Auf {list} verschieben",
 	"groceries_move_always": "Immer auf {list} setzen",
 	"groceries_moved": "Verschoben",
-	"groceries_removed": "Von der Liste entfernt"
+	"groceries_removed": "Von der Liste entfernt",
+	"groceries_found": "Gefunden",
+	"groceries_add_to": "Auf {list} setzen",
+	"groceries_add_new": "„{name}“ hinzufügen",
+	"groceries_add_hint": "Gib ein, was du brauchst. Was schon einmal auf dieser Liste war, steht hier, damit du es mit einem Tippen wieder hinzufügen kannst.",
+	"groceries_tags": "Menge und Details",
+	"groceries_tags_hint": "500 g, UHT …",
+	"groceries_amount": "Menge",
+	"groceries_add_another": "Als weiteren Eintrag hinzufügen",
+	"grocery_detail_organic": "bio",
+	"grocery_detail_fresh": "frisch",
+	"grocery_detail_large": "groß",
+	"grocery_detail_small": "klein",
+	"grocery_detail_on_offer": "im Angebot",
+	"done": "Fertig",
+	"clear_search": "Suche leeren"
 }

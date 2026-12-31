@@ -2,6 +2,7 @@ import { z } from "zod";
 import { idField } from "#/lib/schemas/common/id";
 import {
 	addGroceriesSchema,
+	foundGroceriesSchema,
 	groceryItemSchema,
 	openCountSchema,
 	shownGrocerySchema,
@@ -16,10 +17,11 @@ import {
 import {
 	addGroceries,
 	countOpenGroceries,
+	findGroceries,
 	listBoughtGroceries,
 	listOpenGroceries,
+	listUsedDetails,
 	markGroceries,
-	removeGrocery,
 	requireGrocery,
 	updateGrocery,
 } from "./lib/groceries";
@@ -44,6 +46,30 @@ export const listBought = workspaceQuery({
 		listBoughtGroceries(
 			ctx,
 			await requireGroceryList(ctx, ctx.workspace, listId),
+		),
+});
+
+export const search = workspaceQuery({
+	args: { listId: idField("groceryLists"), text: z.string().max(100) },
+	returns: foundGroceriesSchema,
+	handler: async (ctx, { listId, text }) =>
+		findGroceries(
+			ctx,
+			ctx.workspace,
+			await requireGroceryList(ctx, ctx.workspace, listId),
+			text,
+		),
+});
+
+/** To tap again in the details of a card. */
+export const usedDetails = workspaceQuery({
+	args: { clientId },
+	returns: groceryItemSchema.shape.details,
+	handler: async (ctx, { clientId }) =>
+		listUsedDetails(
+			ctx,
+			ctx.workspace,
+			await requireGrocery(ctx, ctx.workspace, clientId),
 		),
 });
 
@@ -78,15 +104,6 @@ export const update = workspaceMutation({
 	handler: async (ctx, { clientId, ...changes }) => {
 		const card = await requireGrocery(ctx, ctx.workspace, clientId);
 		await updateGrocery(ctx, ctx.workspace, card, changes);
-		return null;
-	},
-});
-
-export const remove = workspaceMutation({
-	args: { clientId },
-	returns: z.null(),
-	handler: async (ctx, { clientId }) => {
-		await removeGrocery(ctx, ctx.workspace, clientId);
 		return null;
 	},
 });

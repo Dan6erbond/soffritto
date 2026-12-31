@@ -1,8 +1,13 @@
 import { convexQuery } from "@convex-dev/react-query";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import type { OptimisticLocalStore } from "convex/browser";
+import type { OptimisticLocalStore, OptimisticUpdate } from "convex/browser";
+import type { FunctionArgs } from "convex/server";
+import { isEqual } from "es-toolkit";
+import { newNeed } from "#/lib/groceries/needs";
+import type { Specification } from "#/lib/groceries/typed";
 import { generateId } from "#/lib/id";
 import type {
+	AddGrocery,
 	GroceryNeed,
 	ListedGroceryList,
 	ShownGrocery,
@@ -10,6 +15,7 @@ import type {
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
+import { useMe } from "./use-me";
 import { useSave } from "./use-save";
 import { useWorkspace } from "./use-workspace";
 
@@ -78,55 +84,106 @@ function showMoved(
 	}
 }
 
-const newNeed = (): GroceryNeed => ({ id: generateId() });
+type NewCard = Pick<AddGrocery, "item" | "listId"> & Specification;
 
 /** Everything that people do with the cards. Changes show before the server answers. */
 export function useGroceryActions() {
 	const workspace = useWorkspace();
 	const { _id: workspaceId } = workspace;
+	const me = useMe();
 
 	/** Finds a card that is shown somewhere, to show it in its new place. */
 	const findCard = (queries: OptimisticLocalStore, clientId: string) =>
-		[
-			...queries.getAllQueries(api.groceries.listOpen),
-			...queries.getAllQueries(api.groceries.listBought),
-		]
+		[api.groceries.listOpen, api.groceries.listBought]
+			.flatMap((query) => queries.getAllQueries(query))
 			.flatMap(({ value }) => value ?? [])
+			.concat(
+				queries
+					.getAllQueries(api.groceries.search)
+					.flatMap(({ value }) => value?.cards ?? []),
+			)
 			.find((card) => card.clientId === clientId);
+
+	/** The card for something that was just picked, unless only the server knows it. */
+	const newCard = (
+		queries: OptimisticLocalStore,
+		{ clientId, item, details, listId, need }: AddGrocery,
+	): ShownGrocery | undefined => {
+		const thing = queries
+			.getAllQueries(api.groceries.search)
+			.flatMap(({ value }) => value?.things ?? [])
+			.find((thing) => isEqual(thing.item, item));
+		if (!thing || !listId) return undefined;
+		const now = { by: me, at: Date.now() };
+		return {
+			...thing,
+			clientId,
+			listId,
+			details,
+			needs: [need],
+			created: now,
+			updated: now,
+			recipes: [],
+			parts: [],
+		};
+	};
+
+	const showMarked: OptimisticUpdate<
+		FunctionArgs<typeof api.groceries.mark>
+	> = (queries, { clientIds, isBought }) => {
+		for (const clientId of clientIds) {
+			const card = findCard(queries, clientId);
+			if (!card) continue;
+			const addedAt = isBought ? undefined : Date.now();
+			showMoved(queries, workspace, { ...card, addedAt }, isBought);
+		}
+	};
+	const undoMarked = (args: FunctionArgs<typeof api.groceries.mark>) =>
+		args.isBought && { ...args, isBought: false };
 
 	const mark = useSave(api.groceries.mark, {
 		saved: ({ isBought }) =>
 			isBought ? m.groceries_bought_one() : m.groceries_added(),
-		undo: (args) => args.isBought && { ...args, isBought: false },
-		optimistic: (queries, { clientIds, isBought }) => {
-			for (const clientId of clientIds) {
-				const card = findCard(queries, clientId);
-				if (!card) continue;
-				const addedAt = isBought ? undefined : Date.now();
-				showMoved(queries, workspace, { ...card, addedAt }, isBought);
-			}
-		},
+		undo: undoMarked,
+		optimistic: showMarked,
+	});
+	const remove = useSave(api.groceries.mark, {
+		saved: ({ isBought }) =>
+			isBought ? m.groceries_removed() : m.groceries_added(),
+		undo: undoMarked,
+		optimistic: showMarked,
 	});
 
 	const add = useSave(api.groceries.add, {
-		saved: m.groceries_added,
+		// The card shows it, and people add one thing after the other.
+		saved: () => undefined,
 		optimistic: (queries, { items }) => {
-			for (const { clientId, need } of items) {
-				// Only for a card that is used again. A new one needs what the server knows.
-				const card = findCard(queries, clientId);
+			for (const added of items as AddGrocery[]) {
+				const known = findCard(queries, added.clientId);
+				const card = known
+					? { ...known, needs: [added.need] }
+					: newCard(queries, added);
+				// Anything else needs what only the server knows.
 				if (!card) continue;
-				const again = {
-					...card,
-					needs: [need] as GroceryNeed[],
-					addedAt: Date.now(),
-				};
+				const again = { ...card, addedAt: Date.now() };
 				showMoved(queries, workspace, again, false);
 			}
 		},
 	});
 
-	const update = useSave(api.groceries.update, { saved: m.groceries_moved });
-	const remove = useSave(api.groceries.remove, { saved: m.groceries_removed });
+	const update = useSave(api.groceries.update, {
+		saved: ({ listId }) => (listId ? m.groceries_moved() : m.saved()),
+		optimistic: (queries, { clientId, details, needs }) => {
+			const card = findCard(queries, clientId);
+			if (!card) return;
+			const changed = {
+				...card,
+				details: details ?? card.details,
+				needs: (needs as GroceryNeed[] | undefined) ?? card.needs,
+			};
+			showMoved(queries, workspace, changed, card.addedAt === undefined);
+		},
+	});
 
 	return {
 		/** `isUsualList` also puts it there from now on. */
@@ -135,8 +192,12 @@ export function useGroceryActions() {
 			listId: ListId,
 			isUsualList: boolean = false,
 		) => update.mutate({ workspaceId, clientId, listId, isUsualList }),
+		specify: (
+			{ clientId }: ShownGrocery,
+			changes: Partial<Pick<ShownGrocery, "details" | "needs">>,
+		) => update.mutate({ workspaceId, clientId, ...changes }),
 		remove: ({ clientId }: ShownGrocery) =>
-			remove.mutate({ workspaceId, clientId }),
+			remove.mutate({ workspaceId, clientIds: [clientId], isBought: true }),
 		buy: ({ clientId }: ShownGrocery) =>
 			mark.mutate({ workspaceId, clientIds: [clientId], isBought: true }),
 		/** For something that was bought and is needed again, without its old amounts. */
@@ -145,18 +206,10 @@ export function useGroceryActions() {
 				workspaceId,
 				items: [{ clientId, item, details, listId, need: newNeed() }],
 			}),
-		addNamed: (name: string, listId: ListId) =>
-			add.mutateAsync({
+		add: ({ amount, ...card }: NewCard) =>
+			add.mutate({
 				workspaceId,
-				items: [
-					{
-						clientId: generateId(),
-						item: { name },
-						details: [],
-						listId,
-						need: newNeed(),
-					},
-				],
+				items: [{ ...card, clientId: generateId(), need: newNeed(amount) }],
 			}),
 	};
 }

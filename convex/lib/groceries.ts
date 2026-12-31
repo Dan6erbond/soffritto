@@ -1,8 +1,10 @@
-import { isEqual, keyBy, uniq, uniqBy } from "es-toolkit";
+import { keyBy, orderBy, uniq, uniqBy } from "es-toolkit";
 import type { z } from "zod";
 import { foldText } from "#/lib/fold-text";
+import { hasSameDetails } from "#/lib/groceries/details";
 import type {
 	addGrocerySchema,
+	FoundGroceries,
 	GroceryNeed,
 	GroceryThing,
 	ShownGrocery,
@@ -22,6 +24,8 @@ import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
 import { type Counter, openGroceryCount } from "./counts";
 import { fail } from "./errors";
 import { withPhotoUrl } from "./files";
+import { requireFood } from "./foods";
+import { searchChoices } from "./grocery_choices";
 import {
 	createGroceryList,
 	listGroceryLists,
@@ -29,6 +33,7 @@ import {
 } from "./grocery_lists";
 import {
 	matchIngredient,
+	pickFood,
 	requireIngredient,
 	restoreIngredient,
 	updateIngredient,
@@ -43,6 +48,8 @@ const MAX_BOUGHT = 30;
 const MAX_VARIANTS = 50;
 /** Recipes whose names are read for all cards together. */
 const MAX_RECIPES = 100;
+const MAX_FOUND_CARDS = 10;
+const MAX_USED_DETAILS = 10;
 
 type Workspace = Doc<"workspaces">;
 type Card = Doc<"groceryItems">;
@@ -187,7 +194,62 @@ export async function requireGrocery(
 	);
 }
 
-const detailsKey = (details: string[]) => uniq(details.map(foldText)).sort();
+/** The cards for a thing on a list, whether it's needed or not. */
+function cardsFor(ctx: Reader, listId: Id<"groceryLists">, item: GroceryThing) {
+	const cards = ctx.db.query("groceryItems");
+	return "ingredientId" in item
+		? cards.withIndex("by_listId_and_ingredient", (q) =>
+				q.eq("listId", listId).eq("item.ingredientId", item.ingredientId),
+			)
+		: cards.withIndex("by_listId_and_article", (q) =>
+				q.eq("listId", listId).eq("item.articleId", item.articleId),
+			);
+}
+
+/** What fits a name that someone types, best match first. */
+export async function findGroceries(
+	ctx: QueryCtx,
+	workspace: Workspace,
+	{ _id: listId }: Doc<"groceryLists">,
+	text: string,
+): Promise<FoundGroceries> {
+	const choices = await searchChoices(ctx, workspace, text);
+	const [things, cards] = await Promise.all([
+		Promise.all(
+			choices.map(async ({ item }) => {
+				const thing = await readThing(ctx, item);
+				return thing ? { ...thing, item } : [];
+			}),
+		),
+		Promise.all(
+			choices.map(({ item }) =>
+				cardsFor(ctx, listId, item).take(MAX_FOUND_CARDS),
+			),
+		),
+	]);
+	return {
+		things: things.flat(),
+		cards: await showCards(ctx, cards.flat()),
+	};
+}
+
+/** The details that a thing had on any list, the last ones first. */
+export async function listUsedDetails(
+	ctx: Reader,
+	workspace: Workspace,
+	{ item }: Card,
+) {
+	const lists = await listGroceryLists(ctx, workspace);
+	const cards = await Promise.all(
+		lists.map(({ _id }) => cardsFor(ctx, _id, item).take(MAX_VARIANTS)),
+	);
+	const details = orderBy(
+		cards.flat(),
+		[({ lastUsedAt }) => lastUsedAt],
+		["desc"],
+	).flatMap((card) => card.details);
+	return uniqBy(details, foldText).slice(0, MAX_USED_DETAILS);
+}
 
 /** The card for a thing with the same details, open or bought. */
 async function findSame(
@@ -195,18 +257,9 @@ async function findSame(
 	{ listId, item, details }: Pick<Card, "listId" | "item" | "details">,
 	except?: Id<"groceryItems">,
 ) {
-	const cards = ctx.db.query("groceryItems");
-	const ofThing =
-		"ingredientId" in item
-			? cards.withIndex("by_listId_and_ingredient", (q) =>
-					q.eq("listId", listId).eq("item.ingredientId", item.ingredientId),
-				)
-			: cards.withIndex("by_listId_and_article", (q) =>
-					q.eq("listId", listId).eq("item.articleId", item.articleId),
-				);
-	const wanted = detailsKey(details);
-	return (await ofThing.take(MAX_VARIANTS)).find(
-		(card) => card._id !== except && isEqual(detailsKey(card.details), wanted),
+	const cards = await cardsFor(ctx, listId, item).take(MAX_VARIANTS);
+	return cards.find(
+		(card) => card._id !== except && hasSameDetails(card.details, details),
 	);
 }
 
@@ -233,6 +286,17 @@ async function thingCalled(
 		return { articleId: article._id };
 	}
 	return { articleId: await createArticle(ctx, workspace, name) };
+}
+
+async function wantedThing(
+	ctx: Writer & ArchiveCtx,
+	workspace: Workspace,
+	wanted: z.output<typeof addGrocerySchema>["item"],
+): Promise<GroceryThing> {
+	if ("name" in wanted) return thingCalled(ctx, workspace, wanted.name);
+	if (!("foodId" in wanted)) return wanted;
+	const food = await requireFood(ctx, wanted.foodId);
+	return { ingredientId: await pickFood(ctx, workspace, food) };
 }
 
 async function checkNeeds(
@@ -294,10 +358,7 @@ export async function addGroceries(
 	for (const { clientId, item: wanted, listId, details, need } of added) {
 		let same = await findCard(ctx, workspace, clientId);
 		if (!same) {
-			const item =
-				"name" in wanted
-					? await thingCalled(ctx, workspace, wanted.name)
-					: wanted;
+			const item = await wantedThing(ctx, workspace, wanted);
 			const { usualListId } = await requireThing(ctx, workspace, item);
 			const list = listId
 				? (lists[listId] ?? fail("grocery_list_not_found"))
@@ -328,7 +389,7 @@ export async function addGroceries(
 	}
 }
 
-/** Ticks cards off, or takes that back. Keeps their needs, so that nothing is lost. */
+/** Takes cards off the list, or puts them back. Keeps their needs, so that nothing is lost. */
 export async function markGroceries(
 	ctx: Writer,
 	workspace: Workspace,
@@ -397,18 +458,4 @@ export async function updateGrocery(
 		});
 	}
 	if (isUsualList) await setUsualList(ctx, workspace, changed);
-}
-
-/** Takes it off the list. The card stays, among the recent things of the list. */
-export async function removeGrocery(
-	ctx: Writer,
-	workspace: Workspace,
-	clientId: string,
-) {
-	const card = await findCard(ctx, workspace, clientId);
-	if (card?.addedAt === undefined) return;
-	await ctx.db.patch("groceryItems", card._id, {
-		addedAt: undefined,
-		lastUsedAt: Date.now(),
-	});
 }

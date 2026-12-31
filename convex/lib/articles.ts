@@ -39,7 +39,7 @@ export function createArticle(
 	return ctx.db.insert("articles", {
 		workspaceId,
 		name,
-		category: "household",
+		category: "other",
 	});
 }
 

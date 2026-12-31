@@ -1,3 +1,4 @@
+import type { WithoutSystemFields } from "convex/server";
 import { isEqual, pick } from "es-toolkit";
 import { foldText } from "#/lib/fold-text";
 import { foodSearchText, foodSortName } from "#/lib/food";
@@ -7,12 +8,12 @@ import { typedKeys } from "#/lib/typed-keys";
 import type { Doc } from "../_generated/dataModel";
 import type { DatabaseWriter, MutationCtx } from "../_generated/server";
 import type { Reader } from "./context";
+import { searchWords } from "./lists";
+
+const MAX_FOUND = 20;
 
 /** What a row copies from its record. */
-type Choice = Omit<
-	Doc<"groceryChoices">,
-	"_id" | "_creationTime" | "lastAddedAt"
->;
+type Choice = WithoutSystemFields<Doc<"groceryChoices">>;
 
 export const choiceOfIngredient = (ingredient: Doc<"ingredients">): Choice => ({
 	workspaceId: ingredient.workspaceId,
@@ -57,12 +58,23 @@ export async function syncChoice(db: DatabaseWriter, choice: Choice) {
 	}
 }
 
-/** Remembers that something was put on a list just now. */
-export async function markAdded(db: DatabaseWriter, item: GroceryThing) {
-	const row = await findChoice({ db }, item);
-	if (row) {
-		await db.patch("groceryChoices", row._id, { lastAddedAt: Date.now() });
-	}
+/** Everything that isn't archived and fits a name that someone types, best match first. */
+export async function searchChoices(
+	{ db }: Reader,
+	{ _id }: Pick<Doc<"workspaces">, "_id">,
+	text: string,
+) {
+	const words = searchWords(text);
+	if (!words) return [];
+	return db
+		.query("groceryChoices")
+		.withSearchIndex("search_text", (q) =>
+			q
+				.search("searchText", words)
+				.eq("workspaceId", _id)
+				.eq("archivedAt", undefined),
+		)
+		.take(MAX_FOUND);
 }
 
 const ROWS_PER_BATCH = 100;

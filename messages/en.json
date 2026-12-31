@@ -655,5 +655,20 @@
 	"groceries_move": "Move to {list}",
 	"groceries_move_always": "Always put on {list}",
 	"groceries_moved": "Moved",
-	"groceries_removed": "Removed from the list"
+	"groceries_removed": "Removed from the list",
+	"groceries_found": "Found",
+	"groceries_add_to": "Add to {list}",
+	"groceries_add_new": "Add “{name}”",
+	"groceries_add_hint": "Type what you need. What was on this list before shows here, so that you can add it again with one tap.",
+	"groceries_tags": "Amount and details",
+	"groceries_tags_hint": "500 g, UHT …",
+	"groceries_amount": "Amount",
+	"groceries_add_another": "Add as another entry",
+	"grocery_detail_organic": "organic",
+	"grocery_detail_fresh": "fresh",
+	"grocery_detail_large": "large",
+	"grocery_detail_small": "small",
+	"grocery_detail_on_offer": "on offer",
+	"done": "Done",
+	"clear_search": "Clear the search"
 }

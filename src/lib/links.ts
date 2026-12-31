@@ -165,6 +165,26 @@ export const newGroceryListLink = (
 		params: { workspace: slug, list: _id },
 	});
 
+/** The sheet for a phone that puts things on a list. */
+export const addGroceriesLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: { _id: string },
+) =>
+	linkOptions({
+		to: "/$workspace/groceries/$list/add",
+		params: { workspace: slug, list: _id },
+	});
+
+/** The details of a card, over that sheet. */
+export const addedGroceryLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ listId, clientId }: Pick<ShownGrocery, "listId" | "clientId">,
+) =>
+	linkOptions({
+		to: "/$workspace/groceries/$list/add/$card",
+		params: { workspace: slug, list: listId, card: clientId },
+	});
+
 /** The details of a card on its list. */
 export const groceryLink = (
 	{ slug }: Pick<MemberWorkspace, "slug">,

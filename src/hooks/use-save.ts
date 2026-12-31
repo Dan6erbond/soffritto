@@ -21,7 +21,8 @@ export function useSave<Mutation extends FunctionReference<"mutation">>(
 		optimistic,
 		undo,
 	}: {
-		saved: (args: FunctionArgs<Mutation>) => string;
+		/** Nothing if the page shows it well enough by itself, such as a card that gets a tick. */
+		saved: (args: FunctionArgs<Mutation>) => string | undefined;
 		/** Shows the change at once, by changing the queries that will show it. */
 		optimistic?: OptimisticUpdate<FunctionArgs<Mutation>>;
 		/** The same change with these arguments takes it back, which the message offers. */
@@ -39,7 +40,8 @@ export function useSave<Mutation extends FunctionReference<"mutation">>(
 				label: m.undo(),
 				onClick: () => save.mutate(back),
 			};
-			toast.success(saved(args), action ? { action } : undefined);
+			const text = saved(args);
+			if (text) toast.success(text, action ? { action } : undefined);
 		},
 		onError: (error) => toast.error(errorText(error)),
 	});

@@ -1,6 +1,6 @@
 # Proposal for the data behind the grocery lists
 
-**Changed after the decisions**: Recently used things belong to each list, not to the whole workspace. Cards stay in `groceryItems` with `addedAt` and `lastUsedAt` instead of `boughtAt`, and open cards are counted with an aggregate. [The handover](2026-12-31-handover-groceries.md) describes both.
+**Changed after the decisions**: Recently used things belong to each list, not to the whole workspace. Cards stay in `groceryItems` with `addedAt` and `lastUsedAt` instead of `boughtAt`, and open cards are counted with an aggregate. `groceryChoices` therefore has no `lastAddedAt`. Different tags make different cards, while amounts add up. New articles start in "Other". [The handover](2026-12-31-handover-groceries.md) describes both.
 
 **Goal**: Settle the tables, queries and counting of the epic [Groceries (#98)](https://github.com/Dan6erbond/soffritto/issues/98) before anything is built.
 

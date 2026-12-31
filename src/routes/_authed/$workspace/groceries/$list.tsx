@@ -5,10 +5,10 @@ import {
 	Outlet,
 } from "@tanstack/react-router";
 import { groupBy } from "es-toolkit";
-import { ShoppingBasket } from "lucide-react";
+import { Plus, ShoppingBasket } from "lucide-react";
 import { MappedIcon } from "#/components/choices/mapped-icon";
+import { AddPanel } from "#/components/groceries/add-panel";
 import { GroceryShelf } from "#/components/groceries/grocery-shelf";
-import { QuickAdd } from "#/components/groceries/quick-add";
 import { Page } from "#/components/page";
 import { buttonVariants } from "#/components/ui/button";
 import {
@@ -33,7 +33,7 @@ import {
 	groceryCategoryLabels,
 	orderGroceryCategories,
 } from "#/lib/grocery-categories";
-import { groceryListLink } from "#/lib/links";
+import { addGroceriesLink, groceryLink, groceryListLink } from "#/lib/links";
 import type { ListedGroceryList } from "#/lib/schemas/grocery";
 import { m } from "#/paraglide/messages";
 
@@ -54,15 +54,47 @@ export const Route = createFileRoute("/_authed/$workspace/groceries/$list")({
 });
 
 function Groceries() {
+	const workspace = useWorkspace();
 	const loaded = Route.useLoaderData().list;
 	const lists = useGroceryLists();
 	const list = lists.find(({ _id }) => _id === loaded._id) ?? loaded;
 
 	return (
-		<Page title={groceryListName(list)}>
+		<Page title={groceryListName(list)} wide>
 			{lists.length > 1 && <ListTabs lists={lists} />}
-			<QuickAdd key={list._id} list={list} />
-			<Shelves list={list} />
+			<div className="@container">
+				<div className="flex items-start gap-8">
+					<section
+						aria-label={groceryListName(list)}
+						// On a phone, it fills the screen, so that the button is where the thumb is.
+						className="flex min-h-[calc(100dvh-15rem)] min-w-0 flex-1 flex-col gap-6 @3xl:min-h-0"
+					>
+						<Shelves list={list} />
+						<Link
+							{...addGroceriesLink(workspace, list)}
+							resetScroll={false}
+							className={buttonVariants({
+								size: "lg",
+								className:
+									"sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-auto h-12 rounded-full shadow-lg md:bottom-4 @3xl:hidden",
+							})}
+						>
+							<Plus />
+							{m.groceries_quick_add()}
+						</Link>
+					</section>
+					<aside
+						aria-label={m.groceries_add()}
+						className="sticky top-6 hidden max-h-[calc(100dvh-6rem)] w-88 shrink-0 overflow-y-auto rounded-xl border bg-card p-4 @3xl:block"
+					>
+						<AddPanel
+							key={list._id}
+							list={list}
+							detailsLink={(card) => groceryLink(workspace, card)}
+						/>
+					</aside>
+				</div>
+			</div>
 			<Outlet />
 		</Page>
 	);
@@ -134,11 +166,14 @@ function Shelves({ list }: { list: ListedGroceryList }) {
 				);
 			})}
 			{bought.length > 0 && (
-				<GroceryShelf
-					title={m.groceries_bought()}
-					cards={bought}
-					onTap={putBack}
-				/>
+				// The panel shows them too, where there's room for it.
+				<div className="@3xl:hidden">
+					<GroceryShelf
+						title={m.groceries_bought()}
+						cards={bought}
+						onTap={putBack}
+					/>
+				</div>
 			)}
 		</>
 	);
