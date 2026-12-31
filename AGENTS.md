@@ -36,18 +36,21 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
 - A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`. Components read and change it with `useCookieState`.
 - A new place in the navigation is one entry in `src/components/navigation/items.ts`, in the list for a workspace or in the one for admins.
-- A drawer with its own address is a child route of the page behind it, with a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`.
+- A drawer with its own address is a child route of the page behind it, with a `RouteDrawer`, or a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`. Links between a page and its drawers add `behindDrawer`, so that the page keeps its filters and its place.
+- Pages of a record follow the ingredients: the list, with drawers to create, show and edit. One form serves creating and editing. One view shows a record it's given and loads nothing itself.
+- A record that others point to is archived, never deleted. Its schema takes in `archivableSchema`, `ctx.archive` and `ctx.restore` write those fields, and its indexes have `archivedAt` after `workspaceId`. A list with an `archived` column reads what `archivedScope` says, so it never reads what it won't show.
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
 - Names of people come from `getUser` when a record is read. Never copy them into a record.
-- What people can do with a record is one list of actions, such as `useMemberActions`, with label, icon, permission and handler. Every menu and button shows that list.
+- What people can do with a record is one list of actions, such as `useIngredientActions`, with label, icon and handler. `ActionButtons` shows them, and asks first if an action has a `confirm`.
+- Show the parts of a record with `Section`, and short values with `ValueList`.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`. Show a moment as a day with `useFormatDate`.
 
 ## Schemas, saving and forms
 
 - The tables of Better Auth are in `convex/betterAuth/generatedSchema.ts`. Never edit that file: change the options in `convex/lib/auth.ts`, such as the plugins, then run `npm run auth:schema`. Our own indexes go in `schema.ts` next to it.
 - Changes to users go through `convex/lib/instance.ts`, and lists of them through an `authTablesQuery` in `convex/betterAuth/`. The addresses of Better Auth's admin plugin are closed, because they don't know our rules.
-- Every record schema extends `auditSchema`. The mutation builders fill in `createdBy`, `updatedAt` and `updatedBy`.
+- Every record schema extends `auditSchema`. In our mutations, `ctx.db` is not Convex's own: its `insert` and `patch` fill in `createdBy`, `updatedAt` and `updatedBy`.
 - An id of ours is `idField("table")`. The schema for changes comes from `updateSchemaOf(…)`: a missing field stays, `null` clears it.
 - A message in a schema is a `validationKey`, and a Convex function fails with a code from `src/lib/errors.ts`. Both become text in one place in `src/components/`.
 - A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`, and picked with `field.ChoiceField` in a form, or in a `Select` with `choiceItems` elsewhere. Call a label only while rendering, so that it's in the right language.
@@ -61,11 +64,11 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Show cards with `ListView` by default, and a table only where people compare columns.
 - A list config in `src/lib/lists/<entity>.ts`, made with `createListConfig`, declares the columns once: their accessors, and whether they can be filtered and sorted. The table in the browser and the filters in Convex both read it. Give computed values an `accessorFn`.
 - The page adds the names and choices of the columns, as `texts` for `useList`. Never import `src/paraglide` in code that Convex uses, because Convex can't load it after a build.
-- The query returns the row type of the list config. Its arguments come from `listArgsOf`, its result from `pageOf` and its page from `paginateList`, whose `toRow` turns a stored document into a row. `toRow` runs for every document that's read, so keep it cheap. Sorting needs an index, so a computed column can only be filtered.
+- The query returns the row type of the list config. Its arguments come from `listArgsOf`, its result from `pageOf` and its page from `paginateList`, whose `toRow` turns a stored document into a row. `toRow` runs for every document that's read, so keep it cheap. Sorting needs an index, so a computed column can only be filtered. A search and the archived records come in a fixed order, which `listOrder` names and the toolbar shows.
 - The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
 - `matchesFilter` in `src/lib/lists/filters.ts` runs TanStack Table's filter functions on each row in Convex. Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
-- To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
-- After changing what `searchText` holds, run `npx convex run search:rebuild '{"table":"…"}'`.
+- To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. The same goes for `sortName` from `namedSchema`, which sorts a localized name: make it with a function such as `foodSortName`, and index it once per language. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
+- After changing what `searchText` or `sortName` holds, run `npx convex run search:rebuild '{"table":"…"}'`.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
 
 ## Rich text
@@ -79,7 +82,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 - Access rules and edge cases of Convex functions go in `convex/*.access.test.ts` and similar, with the helpers in `convex/test.setup.ts`. What someone does in the app goes in `e2e/`.
 - Test files in `convex/` have two dots in the name, or Convex deploys them.
-- Create data by calling our own functions, never by writing to tables.
+- Create data by calling our own functions, never by writing to tables. In end-to-end tests, `convexAs` calls them.
 - The first account of an instance is its admin. In the function tests that's the first `signUp`, and in the end-to-end tests the `admin` that `e2e/instance.setup.ts` creates before all others.
 - In end-to-end tests, find elements by their role or label, as a person would. Retry a click that opens something until it's open.
 

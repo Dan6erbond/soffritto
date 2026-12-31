@@ -11,6 +11,7 @@ export const errorCodeSchema = z.enum([
 	"workspace_not_found",
 	"member_not_found",
 	"last_owner",
+	"ingredient_not_found",
 	"invite_not_found",
 	"invite_used",
 	"invite_revoked",

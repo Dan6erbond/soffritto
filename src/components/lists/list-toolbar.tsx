@@ -1,3 +1,4 @@
+import { useHydrated } from "@tanstack/react-router";
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Search } from "lucide-react";
 import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu";
@@ -17,6 +18,8 @@ import {
 } from "#/components/ui/select";
 import { getColumnLabel } from "#/lib/column-label";
 import type { DataTableFeatures } from "#/lib/data-table-features";
+import { asFilterItems, getActiveFilters } from "#/lib/data-table-utils";
+import { listOrder } from "#/lib/lists/list-order";
 import { m } from "#/paraglide/messages";
 
 interface ListToolbarProps<TRow extends RowData> {
@@ -33,13 +36,23 @@ export function ListToolbar<TRow extends RowData>({
 				{table.options.enableGlobalFilter && <SearchBox table={table} />}
 				<DataTableFilterMenu table={table} align="start" />
 				<table.Subscribe
-					selector={(state) =>
-						state.globalFilter?.trim() ? "search" : state.sorting[0]
-					}
+					selector={({
+						globalFilter = "",
+						columnFilters,
+						joinOperator,
+						sorting,
+					}) => {
+						const order = listOrder({
+							search: globalFilter,
+							filters: getActiveFilters(asFilterItems(columnFilters)),
+							joinOperator,
+						});
+						return order === "chosen" ? sorting[0] : order;
+					}}
 				>
 					{(sort) =>
-						sort === "search" ? (
-							<BestMatch />
+						sort === "bestMatch" || sort === "archivedAt" ? (
+							<FixedOrder label={fixedOrders[sort]()} />
 						) : (
 							<SortControl table={table} sort={sort} />
 						)
@@ -51,6 +64,7 @@ export function ListToolbar<TRow extends RowData>({
 }
 
 function SearchBox<TRow extends RowData>({ table }: ListToolbarProps<TRow>) {
+	const hydrated = useHydrated();
 	return (
 		<InputGroup className="w-full @md:w-64">
 			<InputGroupAddon>
@@ -62,6 +76,8 @@ function SearchBox<TRow extends RowData>({ table }: ListToolbarProps<TRow>) {
 						type="search"
 						aria-label={m.list_search()}
 						placeholder={m.list_search()}
+						// Text typed before React takes over the page would be lost.
+						readOnly={!hydrated}
 						value={search ?? ""}
 						onChange={(event) => table.setGlobalFilter(event.target.value)}
 					/>
@@ -71,11 +87,15 @@ function SearchBox<TRow extends RowData>({ table }: ListToolbarProps<TRow>) {
 	);
 }
 
-/** The only order that a search offers. */
-function BestMatch() {
-	const items = [{ value: "best", label: m.sort_best_match() }];
+const fixedOrders = {
+	bestMatch: m.sort_best_match,
+	archivedAt: m.sort_archived,
+};
+
+/** Shows the order where people can't choose one. Theirs comes back afterwards. */
+function FixedOrder({ label }: { label: string }) {
 	return (
-		<Select items={items} value="best" disabled>
+		<Select items={[{ value: "fixed", label }]} value="fixed" disabled>
 			<SelectTrigger aria-label={m.sort_label()}>
 				<SelectValue />
 			</SelectTrigger>
@@ -100,7 +120,11 @@ function SortControl<TRow extends RowData>({
 			<Select
 				items={items}
 				value={sort.id}
-				onValueChange={(id) => id && table.setSorting([{ id, desc: false }])}
+				onValueChange={(id) => {
+					if (!id) return;
+					const desc = table.getColumn(id)?.columnDef.sortDescFirst ?? false;
+					table.setSorting([{ id, desc }]);
+				}}
 			>
 				<SelectTrigger aria-label={m.sort_label()}>
 					<SelectValue />

@@ -15,6 +15,8 @@ import type {
 export interface ListColumn<TRow> extends DataTableColumnConfig {
 	/** Reads the value from a row. By default, the row's field with the column's name. */
 	accessorFn?: (row: TRow) => unknown;
+	/** For moments: whoever sorts by one wants the newest first. */
+	sortDescFirst?: boolean;
 }
 
 /**
@@ -108,6 +110,7 @@ export function tableColumnsOf<TRow extends RowData, TColumns>(
 		return {
 			id,
 			accessorFn: accessorOf(id, column),
+			sortDescFirst: column.sortDescFirst ?? false,
 			header: header(),
 			meta: { options: options?.() },
 		};

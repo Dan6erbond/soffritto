@@ -1,11 +1,12 @@
 import type { WithoutSystemFields } from "convex/server";
+import type { ArchiveFields } from "#/lib/schemas/common/archivable";
 import type { AuditFields } from "#/lib/schemas/common/audit";
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import type { DatabaseWriter } from "../_generated/server";
 
 type Insert<Table extends TableNames> = Omit<
 	WithoutSystemFields<Doc<Table>>,
-	keyof AuditFields | "searchText"
+	keyof AuditFields | keyof ArchiveFields | "searchText" | "sortName"
 >;
 
 export interface AuditedWriter
@@ -23,7 +24,8 @@ export interface AuditedWriter
 
 /**
  * The `ctx.db` of our mutation builders. Fills in the audit fields, and
- * passing them by hand is a type error. So is `searchText`, which a trigger fills in.
+ * passing them by hand is a type error. So are `searchText` and `sortName`, which a trigger
+ * fills in, and what `archiver` writes.
  */
 export function withAudit(db: DatabaseWriter, userId: string): AuditedWriter {
 	const update = () => ({ updatedAt: Date.now(), updatedBy: userId });
@@ -42,5 +44,44 @@ export function withAudit(db: DatabaseWriter, userId: string): AuditedWriter {
 			} as never),
 		patch: (table, id, value) =>
 			db.patch(table, id, { ...value, ...update() } as never),
+	};
+}
+
+type ArchivableTable = {
+	[Table in TableNames]: keyof ArchiveFields extends keyof Doc<Table>
+		? Table
+		: never;
+}[TableNames];
+
+export type Archiver = {
+	archive: <Table extends ArchivableTable>(
+		table: Table,
+		doc: Doc<Table>,
+	) => Promise<void>;
+	restore: <Table extends ArchivableTable>(
+		table: Table,
+		doc: Doc<Table>,
+	) => Promise<void>;
+};
+
+/** `ctx.archive` and `ctx.restore` of our mutation builders. They do nothing twice. */
+export function archiver(db: DatabaseWriter, userId: string): Archiver {
+	const set = (table: TableNames, id: Id<TableNames>, fields: ArchiveFields) =>
+		withAudit(db, userId).patch(table, id, fields as never);
+	return {
+		archive: async (table, doc) => {
+			if (doc.archivedAt !== undefined) return;
+			await set(table, doc._id, {
+				archivedAt: Date.now(),
+				archivedBy: userId,
+			});
+		},
+		restore: async (table, doc) => {
+			if (doc.archivedAt === undefined) return;
+			await set(table, doc._id, {
+				archivedAt: undefined,
+				archivedBy: undefined,
+			});
+		},
 	};
 }
