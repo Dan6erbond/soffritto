@@ -6,6 +6,7 @@ import { useFoodCategories } from "#/hooks/use-food-categories";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import type { foodFormSchema } from "#/lib/schemas/food";
 import { m } from "#/paraglide/messages";
+import { MeasureFields } from "./measure-fields";
 
 /** What `foodFormSchema` needs in a new form. */
 export const emptyFood: z.input<typeof foodFormSchema> = { category: null };
@@ -17,6 +18,8 @@ export const foodFieldNames = {
 	aliases: "aliases",
 	category: "category",
 	nutrition: "nutrition",
+	gramsPerMl: "gramsPerMl",
+	measures: "measures",
 } as const;
 
 /** What a food is made of, in every form that edits one. */
@@ -100,6 +103,17 @@ export const FoodFields = withFieldGroup({
 						</group.AppField>
 					</div>
 				</FieldSet>
+				<group.AppField name="gramsPerMl">
+					{(field) => (
+						<field.TextField
+							inputMode="decimal"
+							autoComplete="off"
+							label={m.food_weight_of_100_ml_label()}
+							description={m.food_weight_of_100_ml_hint()}
+						/>
+					)}
+				</group.AppField>
+				<MeasureFields form={group} fields={{ measures: "measures" }} />
 			</>
 		);
 	},

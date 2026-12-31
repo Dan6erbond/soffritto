@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GenericContainer, Wait } from "testcontainers";
-import { run } from "./run";
+import { getFreePort, run } from "./run";
 
 // Pinned, so that a new image cannot change the tests' outcome unnoticed. Its tags are commits, not versions.
 const image =
@@ -14,17 +14,19 @@ export const hostName = "host.docker.internal";
 
 /** Starts an empty Convex in a container, on free ports. */
 export async function startConvex() {
+	const cloudPort = await getFreePort();
 	const container = await new GenericContainer(image)
 		.withEnvironment({
 			INSTANCE_NAME: "e2e",
 			INSTANCE_SECRET: randomBytes(32).toString("hex"),
 			// Convex calls these itself to check sign-in tokens, so they are the
 			// ports inside the container, not the ones the tests use.
-			CONVEX_CLOUD_ORIGIN: "http://127.0.0.1:3210",
+			// Except this one, where browsers upload and load files.
+			CONVEX_CLOUD_ORIGIN: `http://127.0.0.1:${cloudPort}`,
 			CONVEX_SITE_ORIGIN: "http://127.0.0.1:3211",
 			DISABLE_BEACON: "true",
 		})
-		.withExposedPorts(3210, 3211)
+		.withExposedPorts({ container: 3210, host: cloudPort }, 3211)
 		// So that functions can call a server that runs next to the tests.
 		.withExtraHosts([{ host: hostName, ipAddress: "host-gateway" }])
 		.withWaitStrategy(Wait.forHttp("/version", 3210))
