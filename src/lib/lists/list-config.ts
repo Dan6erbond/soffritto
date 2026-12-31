@@ -1,4 +1,5 @@
 import type { ColumnDef, RowData } from "@tanstack/react-table";
+import type { ReactNode } from "react";
 import {
 	createDataTableConfig,
 	type DataTableConfig,
@@ -100,10 +101,31 @@ export function columnValue<TRow, TColumns>(
 	return accessorOf(id, config.columns[id])(row);
 }
 
+/** How a table shows a column. */
+export interface TableCell<TRow> {
+	cell: (row: TRow) => ReactNode;
+	/** Its share of the width, and the least it takes, in pixels. */
+	size: number;
+}
+
+/** A table shows every column of its list. */
+export type TableCells<TRow, TColumns> = {
+	[K in keyof TColumns]: TableCell<TRow>;
+};
+
+const tableCellOf = <TRow extends RowData>({
+	cell,
+	size,
+}: TableCell<TRow>): Partial<ColumnDef<DataTableFeatures, TRow>> => ({
+	size,
+	cell: ({ row }) => cell(row.original),
+});
+
 /** The columns for TanStack Table, in the current language. */
 export function tableColumnsOf<TRow extends RowData, TColumns>(
 	{ columns }: ListConfig<TRow, TColumns>,
 	texts: ColumnTexts<TColumns>,
+	cells?: TableCells<TRow, TColumns>,
 ): ColumnDef<DataTableFeatures, TRow>[] {
 	return Object.entries(columns).map(([id, column]) => {
 		const { header, options } = texts[id as keyof TColumns];
@@ -111,8 +133,8 @@ export function tableColumnsOf<TRow extends RowData, TColumns>(
 			id,
 			accessorFn: accessorOf(id, column),
 			sortDescFirst: column.sortDescFirst ?? false,
-			header: header(),
-			meta: { options: options?.() },
+			meta: { options: options?.(), label: header() },
+			...(cells && tableCellOf(cells[id as keyof TColumns])),
 		};
 	});
 }

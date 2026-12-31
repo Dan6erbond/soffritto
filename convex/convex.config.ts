@@ -12,6 +12,8 @@ const app = defineApp({
 		BETTER_AUTH_SECRET: v.optional(v.string()),
 		/** Other addresses of the app, separated by commas. */
 		TRUSTED_ORIGINS: v.optional(v.string()),
+		/** The folder with the files of Open Tandoor Data, if not the one on GitHub. */
+		OPEN_TANDOOR_DATA_URL: v.optional(v.string()),
 	},
 });
 app.use(betterAuth);

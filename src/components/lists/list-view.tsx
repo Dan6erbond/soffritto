@@ -17,35 +17,47 @@ import { m } from "#/paraglide/messages";
 const grid =
 	"grid grid-cols-[repeat(auto-fill,minmax(min(16rem,100%),1fr))] gap-4";
 
-interface ListViewProps<TRow> {
+interface ListProps<TRow> {
 	list: List<TRow>;
 	/** Shown when there is nothing at all, for example with a button to add something. */
 	empty: ReactNode;
+}
+
+interface ListViewProps<TRow> extends ListProps<TRow> {
 	children: (row: TRow) => ReactNode;
 }
 
 /** The rows of `useList` as cards. Loads more when the end comes into view. */
 export function ListView<TRow extends { _id: string }>({
+	children,
+	...props
+}: ListViewProps<TRow>) {
+	const { rows, isRefreshing } = props.list;
+	return (
+		<ListFrame {...props}>
+			<ul
+				className={cn(grid, "transition-opacity", isRefreshing && "opacity-60")}
+			>
+				{rows.map((row) => (
+					<li key={row._id}>{children(row)}</li>
+				))}
+			</ul>
+		</ListFrame>
+	);
+}
+
+/** What cards and tables share: the empty states, and loading more. */
+export function ListFrame<TRow>({
 	list,
 	empty,
 	children,
-}: ListViewProps<TRow>) {
+}: ListProps<TRow> & { children: ReactNode }) {
 	if (list.rows.length === 0 && list.isDone) {
 		return list.isFiltered ? <NothingFound /> : empty;
 	}
 	return (
 		<div aria-busy={list.isRefreshing}>
-			<ul
-				className={cn(
-					grid,
-					"transition-opacity",
-					list.isRefreshing && "opacity-60",
-				)}
-			>
-				{list.rows.map((row) => (
-					<li key={row._id}>{children(row)}</li>
-				))}
-			</ul>
+			{children}
 			{!list.isDone && <LoadMore list={list} />}
 		</div>
 	);

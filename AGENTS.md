@@ -21,7 +21,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 - Write code and comments in English. A comment explains a surprising reason, never what the code does.
 - Use the theme's colours only, such as `bg-primary`, never fixed ones. Size a component by its container (`@container`), not by the screen.
-- Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts and to name their icon buttons.
+- Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts and to name their icon buttons, and the table itself has no page buttons, because lists load more while scrolling.
 - A button that shows only an icon goes into an `IconTooltip`, which names it for the eye and for screen readers.
 - In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination.
 
@@ -63,7 +63,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 ## Lists
 
-- Show cards with `ListView` by default, and a table only where people compare columns.
+- Show cards with `ListView` by default, and a table with `ListTable` only where people compare columns. A table also needs `cells` for `useList`, and opens a row through a `StretchedLink` in one of them.
 - A list config in `src/lib/lists/<entity>.ts`, made with `createListConfig`, declares the columns once: their accessors, and whether they can be filtered and sorted. The table in the browser and the filters in Convex both read it. Give computed values an `accessorFn`.
 - The page adds the names and choices of the columns, as `texts` for `useList`. Never import `src/paraglide` in code that Convex uses, because Convex can't load it after a build.
 - The query returns the row type of the list config. Its arguments come from `listArgsOf`, its result from `pageOf` and its page from `paginateList`, whose `toRow` turns a stored document into a row. `toRow` runs for every document that's read, so keep it cheap. Sorting needs an index, so a computed column can only be filtered. A search and the archived records come in a fixed order, which `listOrder` names and the toolbar shows.
@@ -72,6 +72,13 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. The same goes for `sortName` from `namedSchema`, which sorts a localized name: make it with a function such as `foodSortName`, and index it once per language. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
 - After changing what `searchText` or `sortName` holds, run `npx convex run search:rebuild '{"table":"…"}'`.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
+
+## Foods and long jobs
+
+- `foods` are templates that all workspaces share. Only the import writes them, and it never touches an ingredient.
+- A source of foods is an entry in `foodSourceSchema` and `src/lib/food-sources.ts`, and an adapter in `convex/lib/food_sources/` that turns its data into `sourceFoodSchema`. A value that can't be true counts as unknown.
+- A job that is too long for one function is an `internalAction` that saves in batches through a `jobMutation`, as in `convex/lib/food_imports.ts`. Its record holds the progress, and a scheduled function marks it as failed if it breaks off.
+- Convex refuses file names with hyphens in `convex/`, and packages that need `global`.
 
 ## Rich text
 
