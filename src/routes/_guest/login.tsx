@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { authErrorText } from "#/components/auth/auth-error-text";
 import { FocusedPage } from "#/components/focused-page";
@@ -7,15 +7,11 @@ import { parsedSubmit } from "#/components/form/submit";
 import { useAppForm } from "#/components/form/use-app-form";
 import { FieldError } from "#/components/ui/field";
 import { authClient } from "#/lib/auth-client";
-import { openAfterSignIn, redirectSearchSchema } from "#/lib/redirect";
+import { openAfterSignIn } from "#/lib/redirect";
 import { signInSchema } from "#/lib/schemas/user";
 import { m } from "#/paraglide/messages";
 
-export const Route = createFileRoute("/login")({
-	validateSearch: redirectSearchSchema,
-	beforeLoad: ({ context, search }) => {
-		if (context.token) throw redirect({ href: search.redirect ?? "/" });
-	},
+export const Route = createFileRoute("/_guest/login")({
 	component: Login,
 });
 

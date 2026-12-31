@@ -21,5 +21,18 @@ export default defineConfig({
 		trace: "retain-on-failure",
 		locale: "en-US",
 	},
-	projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+	projects: [
+		{
+			name: "setup",
+			testMatch: "*.setup.ts",
+			use: devices["Desktop Chrome"],
+			// A second try would find the account of the first.
+			retries: 0,
+		},
+		{
+			name: "chromium",
+			use: devices["Desktop Chrome"],
+			dependencies: ["setup"],
+		},
+	],
 });

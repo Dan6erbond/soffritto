@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { customCtx, NoOp } from "convex-helpers/server/customFunctions";
 import { zCustomMutation, zCustomQuery } from "convex-helpers/server/zod4";
-import type { Permission } from "#/lib/permissions";
+import { isAdmin, type Permission } from "#/lib/permissions";
 import {
 	type MutationCtx,
 	mutation,
@@ -49,6 +49,26 @@ export const authedQuery = zCustomQuery(query, customCtx(authedQueryCtx));
 export const authedMutation = zCustomMutation(
 	mutation,
 	customCtx(authedMutationCtx),
+);
+
+function requireAdmin<Ctx extends AuthedQueryCtx | AuthedMutationCtx>(
+	ctx: Ctx,
+) {
+	return isAdmin(ctx.user) ? ctx : fail("not_admin");
+}
+
+/** An `authedQuery` for the admins of the instance. */
+export const adminQuery = zCustomQuery(
+	query,
+	customCtx(async (ctx: QueryCtx) => requireAdmin(await authedQueryCtx(ctx))),
+);
+
+/** An `authedMutation` for the admins of the instance. */
+export const adminMutation = zCustomMutation(
+	mutation,
+	customCtx(async (ctx: MutationCtx) =>
+		requireAdmin(await authedMutationCtx(ctx)),
+	),
 );
 
 /**

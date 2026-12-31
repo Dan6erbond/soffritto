@@ -27,6 +27,10 @@ export const newInviteLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
 export const inviteLink = ({ token }: Pick<ListedInvite, "token">) =>
 	linkOptions({ to: "/invite/$token", params: { token } });
 
+export const adminLink = linkOptions({ to: "/admin" });
+
+export const usersLink = linkOptions({ to: "/admin/users" });
+
 export const newWorkspaceLink = linkOptions({ to: "/workspaces/new" });
 
 /**

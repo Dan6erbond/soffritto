@@ -23,7 +23,8 @@
     "typecheck": "npm run i18n && tsc --noEmit && tsc --noEmit -p convex",
     "pretest": "npm run i18n",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "auth:schema": "cd convex/betterAuth && npx auth@1.7 generate --yes --config ../../scripts/auth-schema.ts --output generatedSchema.ts && biome format --write generatedSchema.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
