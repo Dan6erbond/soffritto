@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { askInChat, createInvite, expect, messageBox, test } from "./fixtures";
+import { api } from "#convex/api";
+import {
+	askInChat,
+	convexAs,
+	createInvite,
+	expect,
+	messageBox,
+	test,
+} from "./fixtures";
 
 /** An answer takes its time, above all when other tests run at once. */
 const expectSoon = expect.configure({ timeout: 20_000 });
@@ -169,4 +177,36 @@ test("the AI adds an ingredient, and undo removes it", async ({
 	await expect(badge).toBeHidden();
 	await page.goto(`${workspace.path}/ingredients`);
 	await expect(page.getByText("No ingredients yet")).toBeVisible();
+});
+
+test("a message mentions an ingredient, which opens from the chat", async ({
+	page,
+	chat,
+}) => {
+	const convex = await convexAs(page);
+	const [{ _id: workspaceId }] = await convex.query(api.workspaces.list, {});
+	await convex.mutation(api.ingredients.create, {
+		workspaceId,
+		name: { en: "Garlic" },
+		category: "produce",
+	});
+	await page.goto(chat);
+	const box = messageBox(page);
+	await expect(async () => {
+		await box.fill("");
+		await box.pressSequentially("What goes with @gar");
+		await expect(page.getByRole("menuitem", { name: "Garlic" })).toBeVisible({
+			timeout: 3000,
+		});
+	}).toPass();
+	// Enter picks from the menu first, and sends only when that's closed.
+	await box.press("Enter");
+	await expect(box).toHaveText(/What goes with\s+Garlic/);
+	await expect(page).toHaveURL(chat);
+	await box.press("Enter");
+
+	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
+	const badge = page.getByRole("main").getByRole("link", { name: "Garlic" });
+	await badge.click();
+	await expect(page.getByRole("dialog", { name: "Garlic" })).toBeVisible();
 });
