@@ -13,10 +13,11 @@ import {
 	shownIngredientSchema,
 	updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
+import { internal } from "./_generated/api";
 import { hasFoods as foodsExist, requireFood } from "./lib/foods";
 import {
-	internalAction,
 	jobMutation,
+	jobWorkflow,
 	workspaceMutation,
 	workspaceQuery,
 } from "./lib/functions";
@@ -32,12 +33,10 @@ import {
 	pickFood,
 	requireIngredient,
 	restoreIngredient,
-	runAddingFoods,
 	addFoodBatch as saveFoodBatch,
 	startAddingFoods,
 	updateIngredient,
 } from "./lib/ingredients";
-import { getWorkspace } from "./lib/workspaces";
 
 const ingredientId = idField("ingredients");
 const ingredientListArgs = listArgsOf(ingredientList);
@@ -122,22 +121,20 @@ export const addAllFoods = workspaceMutation({
 	},
 });
 
-const addFoodsArgs = z.object({ workspaceId: idField("workspaces") });
-
-export const runAddAllFoods = internalAction({
-	args: addFoodsArgs.extend({ startedBy: z.string() }),
-	returns: z.null(),
-	handler: async (ctx, job) => {
-		await runAddingFoods(ctx, job);
-		return null;
-	},
+export const addFoodsWorkflow = jobWorkflow(async (step, { jobId }) => {
+	let cursor: string | null = null;
+	do {
+		cursor = await step.runMutation(internal.ingredients.addFoodBatch, {
+			jobId,
+			cursor,
+		});
+	} while (cursor !== null);
 });
 
 export const addFoodBatch = jobMutation({
-	args: addFoodsArgs.extend({ cursor: z.string().nullable() }),
+	args: { cursor: z.string().nullable() },
 	returns: z.string().nullable(),
-	handler: async (ctx, { workspaceId, cursor }) =>
-		saveFoodBatch(ctx, await getWorkspace(ctx, workspaceId), cursor),
+	handler: (ctx, { cursor }) => saveFoodBatch(ctx, ctx.job, cursor),
 });
 
 export const update = workspaceMutation({

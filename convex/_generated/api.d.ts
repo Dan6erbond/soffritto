@@ -16,6 +16,7 @@ import type * as http from "../http.js";
 import type * as ingredients from "../ingredients.js";
 import type * as instance from "../instance.js";
 import type * as invites from "../invites.js";
+import type * as jobs from "../jobs.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
@@ -29,6 +30,7 @@ import type * as lib_functions from "../lib/functions.js";
 import type * as lib_ingredients from "../lib/ingredients.js";
 import type * as lib_instance from "../lib/instance.js";
 import type * as lib_invites from "../lib/invites.js";
+import type * as lib_jobs from "../lib/jobs.js";
 import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_onboarding from "../lib/onboarding.js";
@@ -55,6 +57,7 @@ declare const fullApi: ApiFromModules<{
   ingredients: typeof ingredients;
   instance: typeof instance;
   invites: typeof invites;
+  jobs: typeof jobs;
   "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/auth_config": typeof lib_auth_config;
@@ -68,6 +71,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ingredients": typeof lib_ingredients;
   "lib/instance": typeof lib_instance;
   "lib/invites": typeof lib_invites;
+  "lib/jobs": typeof lib_jobs;
   "lib/lists": typeof lib_lists;
   "lib/members": typeof lib_members;
   "lib/onboarding": typeof lib_onboarding;
@@ -108,4 +112,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   betterAuth: import("../betterAuth/_generated/component.js").ComponentApi<"betterAuth">;
+  workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
 };

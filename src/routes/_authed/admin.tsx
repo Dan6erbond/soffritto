@@ -23,7 +23,7 @@ function AdminLayout() {
 	if (!isAdmin(useMe())) return <NotFoundPage />;
 
 	return (
-		<AppFrame switcher={<LeaveAdmin />} items={adminItems}>
+		<AppFrame switcher={<LeaveAdmin />} items={adminItems} jobs={{}}>
 			<Outlet />
 		</AppFrame>
 	);

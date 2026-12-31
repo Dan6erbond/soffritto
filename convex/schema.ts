@@ -1,8 +1,9 @@
 import { defineSchema, defineTable } from "convex/server";
 import { zodOutputToConvex } from "convex-helpers/server/zod4";
-import { foodImportSchema, foodSchema } from "#/lib/schemas/food-data";
+import { foodSchema } from "#/lib/schemas/food-data";
 import { ingredientSchema } from "#/lib/schemas/ingredient";
 import { workspaceInviteSchema } from "#/lib/schemas/invite";
+import { jobSchema } from "#/lib/schemas/job";
 import {
 	workspaceMemberSchema,
 	workspaceSchema,
@@ -15,9 +16,19 @@ export default defineSchema({
 		.index("by_sortName_de", ["sortName.de"])
 		.index("by_updatedAt", ["updatedAt"])
 		.searchIndex("search_text", { searchField: "searchText" }),
-	foodImports: defineTable(zodOutputToConvex(foodImportSchema))
-		.index("by_source", ["source"])
-		.index("by_source_and_finishedAt", ["source", "finishedAt"]),
+	jobs: defineTable(zodOutputToConvex(jobSchema))
+		.index("by_workspaceId", ["workspaceId"])
+		.index("by_workspaceId_and_kind_and_source", [
+			"workspaceId",
+			"kind",
+			"source",
+		])
+		.index("by_workspaceId_and_kind_and_source_and_finishedAt", [
+			"workspaceId",
+			"kind",
+			"source",
+			"finishedAt",
+		]),
 	workspaces: defineTable(zodOutputToConvex(workspaceSchema)).index("by_slug", [
 		"slug",
 	]),

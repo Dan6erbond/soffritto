@@ -18,14 +18,14 @@ import type {
 	IngredientFields,
 	updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
-import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { ActionCtx } from "../_generated/server";
 import schema from "../schema";
 import type { ArchiveCtx, AuthedMutationCtx, Reader, Writer } from "./context";
 import { fail } from "./errors";
 import { countFoods, MAX_FOODS, readFoods, searchFoods } from "./foods";
+import { advanceJob, startJob } from "./jobs";
 import { paginateList, searchWords } from "./lists";
+import { getWorkspace } from "./workspaces";
 
 /** How many search results to compare with a name. */
 const MAX_SIMILAR = 50;
@@ -342,37 +342,24 @@ export async function startAddingFoods(
 	ctx: AuthedMutationCtx,
 	{ _id: workspaceId }: Doc<"workspaces">,
 ) {
-	await ctx.scheduler.runAfter(0, internal.ingredients.runAddAllFoods, {
-		workspaceId,
-		startedBy: ctx.user.id,
-	});
-}
-
-/** Keeps no record of its progress: whoever starts it again adds only what is missing. */
-export async function runAddingFoods(
-	ctx: ActionCtx,
-	job: { workspaceId: Id<"workspaces">; startedBy: string },
-) {
-	let cursor: string | null = null;
-	do {
-		cursor = await ctx.runMutation(internal.ingredients.addFoodBatch, {
-			...job,
-			cursor,
-		});
-	} while (cursor !== null);
+	const total = await countFoods(ctx);
+	await startJob(ctx, { kind: "addFoods", workspaceId, total });
 }
 
 /** Adds one batch of all foods, and returns where the next one starts. */
 export async function addFoodBatch(
 	ctx: Writer,
-	workspace: Doc<"workspaces">,
+	job: Doc<"jobs">,
 	cursor: string | null,
 ): Promise<string | null> {
+	if (!job.workspaceId) throw new Error("Foods are added to a workspace.");
+	const workspace = await getWorkspace(ctx, job.workspaceId);
 	const { page, isDone, continueCursor } = await readFoods(ctx, {
 		cursor,
 		numItems: FOODS_PER_BATCH,
 	});
 	// One after the other, because two foods can have the same name.
 	for (const food of page) await addFood(ctx, workspace, food);
+	await advanceJob(ctx, job, { done: page.length });
 	return isDone ? null : continueCursor;
 }

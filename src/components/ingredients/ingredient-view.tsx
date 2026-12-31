@@ -2,6 +2,7 @@ import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
 import { ExternalLink } from "#/components/external-link";
 import { NutritionList } from "#/components/foods/nutrition-list";
+import { SourceLicences } from "#/components/foods/source-licences";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
 import { useLocalized } from "#/hooks/use-localized";
@@ -67,11 +68,12 @@ export function IngredientView({
 			{foodIds && (
 				<Section title={m.food_source()}>
 					{typedKeys(foodIds).map((source) => (
-						<p key={source}>
+						<div key={source}>
 							<ExternalLink href={foodSources[source].link}>
 								{foodSources[source].name}
 							</ExternalLink>
-						</p>
+							<SourceLicences source={source} />
+						</div>
 					))}
 				</Section>
 			)}
