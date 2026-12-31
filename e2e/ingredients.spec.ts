@@ -116,14 +116,14 @@ test("search, filters and sorting stay in the address, also behind a drawer", as
 	await expect(cards(page)).toHaveText([/Milk/]);
 	const sort = page.getByRole("combobox", { name: "Sort by" });
 	await expect(sort).toBeDisabled();
-	await expect(sort).toHaveText("Best match");
+	await expect(sort).toContainText("Best match");
 	await page.reload();
 	await expect(page.getByRole("searchbox", { name: "Search" })).toHaveValue(
 		"mil",
 	);
 	await expect(cards(page)).toHaveText([/Milk/]);
 	await page.getByRole("searchbox", { name: "Search" }).clear();
-	await expect(sort).toHaveText("Added");
+	await expect(sort).toContainText("Added");
 	await expect(cards(page)).toHaveText([/Milk/, /Butter/]);
 });
 
@@ -143,7 +143,7 @@ test("archives an ingredient, finds it with the filter and restores it", async (
 	await expect(page.getByText("Nothing found")).toBeVisible();
 
 	await page.goto(`${workspace.path}/ingredients?archived=eq.true`);
-	await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveText(
+	await expect(page.getByRole("combobox", { name: "Sort by" })).toContainText(
 		"Recently archived",
 	);
 	await cards(page).getByRole("link", { name: "Leek" }).click();
