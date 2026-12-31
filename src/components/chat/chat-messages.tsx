@@ -19,9 +19,11 @@ import { MessageScrollerItem } from "#/components/ui/message-scroller";
 import { Trace, TraceLine, TraceTitle } from "#/components/ui/trace";
 import { type ChatEntry, useRunningAnswer } from "#/hooks/use-chat";
 import { runState } from "#/lib/chats";
+import { withoutMentionLinks } from "#/lib/mentions";
 import type { ListedRun } from "#/lib/schemas/chat";
 import { m } from "#/paraglide/messages";
 import { Markdown } from "./markdown";
+import { MentionedText } from "./mentioned-text";
 import { MessageParts } from "./message-parts";
 
 const textOf = (messages: UIMessage[]) =>
@@ -71,7 +73,9 @@ function Question({ author, text }: { author: string; text: string }) {
 			<MessageContent>
 				<MessageHeader>{author}</MessageHeader>
 				<Bubble align="end" variant="secondary">
-					<BubbleContent className="whitespace-pre-wrap">{text}</BubbleContent>
+					<BubbleContent className="whitespace-pre-wrap">
+						<MentionedText text={text} />
+					</BubbleContent>
 				</Bubble>
 			</MessageContent>
 		</Message>
@@ -93,7 +97,7 @@ function Answer({ entry: { run, messages } }: { entry: AnswerEntry }) {
 							variant="ghost"
 							size="sm"
 							aria-label={m.chat_copy()}
-							text={text}
+							text={withoutMentionLinks(text)}
 						/>
 					</div>
 				)}

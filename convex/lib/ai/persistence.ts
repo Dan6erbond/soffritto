@@ -4,6 +4,7 @@ import {
 	defineMessageStore,
 	defineMetadataStore,
 } from "@tanstack/ai-persistence";
+import { mentionsIn } from "#/lib/mentions";
 import type { Sent } from "#/lib/schemas/chat";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
@@ -15,7 +16,7 @@ type TranscriptPage = {
 	isDone: boolean;
 };
 
-/** Who sent a message is worked out each time, so it's never saved with it. */
+/** What the AI reads before a message is worked out each time, so it's never saved with it. */
 const toSaved = ({ name: _name, ...message }: ModelMessage) =>
 	JSON.stringify(message);
 
@@ -27,6 +28,18 @@ export function convexPersistence(
 	const chat = { workspaceId: ctx.workspace._id, chatId };
 	/** What is in the table, because the package always hands over the whole transcript. */
 	let saved: string[] = [];
+
+	/** Saves the AI from looking up what the last question mentions. */
+	async function describeMentions(loaded: ModelMessage[]) {
+		const asked = [...loaded].reverse().find(({ role }) => role === "user");
+		if (typeof asked?.content !== "string") return;
+		if (mentionsIn(asked.content).length === 0) return;
+		const facts: string = await ctx.runQuery(internal.mentions.describe, {
+			workspaceId: chat.workspaceId,
+			text: asked.content,
+		});
+		asked.name = [asked.name, facts].filter(Boolean).join("\n");
+	}
 
 	const messages = defineMessageStore({
 		async loadThread() {
@@ -47,6 +60,7 @@ export function convexPersistence(
 				}
 				isDone = page.isDone;
 			}
+			await describeMentions(loaded);
 			return loaded;
 		},
 		async saveThread(_threadId, transcript) {

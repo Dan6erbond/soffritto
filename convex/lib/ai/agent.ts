@@ -15,6 +15,7 @@ import { withPersistence } from "@tanstack/ai-persistence";
 import { omit } from "es-toolkit";
 import { titleFrom } from "#/lib/chats";
 import type { ErrorCode } from "#/lib/errors";
+import { withoutMentionLinks } from "#/lib/mentions";
 import type { ModelChoice } from "#/lib/schemas/ai-provider";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
@@ -25,6 +26,7 @@ import { serverTool } from "./convex_tool";
 import { codeOfFailure } from "./failures";
 import { convexPersistence } from "./persistence";
 import { chatPrompt } from "./prompts/chat";
+import { mentionsPrompt } from "./prompts/mentions";
 import { titlePrompt } from "./prompts/title";
 import { toolsPrompt, withoutToolsPrompt } from "./prompts/tools";
 import { saveStream } from "./stream";
@@ -124,6 +126,7 @@ export async function answerChat(
 				systemPrompts: [
 					chatPrompt,
 					run.canUseTools ? toolsPrompt : withoutToolsPrompt,
+					mentionsPrompt,
 					contextBlock({
 						workspace: workspace.name,
 						members: run.members,
@@ -179,6 +182,7 @@ async function nameChat(
 	const text = messages
 		.map(({ message }) => JSON.parse(message).content)
 		.filter((content) => typeof content === "string")
+		.map(withoutMentionLinks)
 		.join("\n\n")
 		.slice(0, 4000);
 	try {
