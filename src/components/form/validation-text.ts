@@ -11,6 +11,8 @@ const texts: Record<ValidationKey, () => string> = {
 	number_invalid: m.validation_number_invalid,
 	food_name_length: m.validation_food_name_length,
 	nutrition_too_high: m.validation_nutrition_too_high,
+	measure_unknown: m.validation_measure_unknown,
+	measure_circular: m.validation_measure_circular,
 	reason_length: m.validation_reason_length,
 };
 

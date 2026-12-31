@@ -198,3 +198,64 @@ test("loads more while scrolling, and keeps the place behind a drawer", async ({
 	await expect(page.getByRole("dialog")).toBeHidden();
 	await expect(last).toBeInViewport();
 });
+
+test("weighs measures through each other, and shows the nutrition of one", async ({
+	page,
+	workspace,
+}) => {
+	await (await openForm(page, workspace)).fill("Garlic");
+	await pickCategory(page, "Fruit and vegetables");
+	await page.getByRole("textbox", { name: "Calories" }).fill("150");
+
+	const amounts = page.getByRole("textbox", { name: "How much one is" });
+	const units = page.getByRole("combobox", { name: "Unit" });
+	const names = page.getByRole("textbox", { name: "Measure" });
+	const addMeasure = async (name: string, amount: string, unit?: string) => {
+		await page.getByRole("button", { name: "Add measure" }).click();
+		await names.last().fill(name);
+		await amounts.last().fill(amount);
+		if (!unit) return;
+		await units.last().click();
+		await page.getByRole("option", { name: unit, exact: true }).click();
+	};
+	await addMeasure("Bunch", "");
+	await addMeasure("Clove", "4,5");
+	await addMeasure("Bulb", "10", "Clove");
+
+	// What comes after a removed measure keeps its values.
+	const remove = page.getByRole("button", { name: "Remove measure" });
+	await remove.first().click();
+	await expect(amounts).toHaveCount(2);
+	await expect(amounts.first()).toHaveValue("4,5");
+	await expect(units.last()).toContainText("Clove");
+
+	// A clove can't be made of the bulb that is made of cloves.
+	await units.first().click();
+	await page.getByRole("option", { name: "Bulb", exact: true }).click();
+	await page.getByRole("button", { name: "Save" }).click();
+	await expect(
+		page.getByText("This measure leads back to itself.").first(),
+	).toBeVisible();
+	await units.first().click();
+	await page.getByRole("option", { name: "g", exact: true }).click();
+	await names.first().fill("Toe");
+	await page.getByRole("button", { name: "Save" }).click();
+
+	const drawer = page.getByRole("dialog", { name: "Garlic" });
+	await expect(drawer).toContainText("1 Toe = 4.5 g");
+	await expect(drawer).toContainText("1 Bulb = 10 Toe");
+	await drawer.getByRole("combobox", { name: "Nutrition for" }).click();
+	await page.getByRole("option", { name: "1 Bulb (45 g)" }).click();
+	await expect(drawer).toContainText("67.5");
+
+	await drawer.getByRole("link", { name: "Edit" }).click();
+	// The bulb is still counted in the measure that goes.
+	await remove.first().click();
+	await expect(remove).toHaveCount(1);
+	await page.getByRole("button", { name: "Save" }).click();
+	await expect(page.getByText("This measure no longer exists.")).toBeVisible();
+	await remove.click();
+	await page.getByRole("button", { name: "Save" }).click();
+	await expect(drawer).toContainText("150");
+	await expect(drawer).not.toContainText("Toe");
+});
