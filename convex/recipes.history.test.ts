@@ -1,8 +1,9 @@
 import type { FunctionArgs } from "convex/server";
+import { millisecondsInDay } from "date-fns/constants";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { errorCodeOf } from "#/lib/errors";
 import { plainToRichText } from "#/lib/schemas/rich-text";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { finishJob, seedWorkspace, setupConvex } from "./test.setup";
 
@@ -152,6 +153,34 @@ test("restoring a version is one more change", async () => {
 		"yield",
 	]);
 	expect(await events()).toHaveLength(3);
+});
+
+test("an old photo comes back until it's deleted", async () => {
+	const { t, member, recipe, change, versions, show } = await setup();
+	const upload = () =>
+		t.run((ctx) =>
+			ctx.storage.store(new Blob(["photo"], { type: "image/webp" })),
+		);
+	await change({ photo: await upload() });
+	const first = (await show()).photoId;
+	await change({ photo: await upload() });
+	const second = (await show()).photoId;
+	const [, { id: version }] = (await versions()).page;
+	await member.mutation(restoreVersion, { ...recipe, version });
+	expect(await show()).toMatchObject({
+		photoId: first,
+		photoUrl: expect.any(String),
+	});
+
+	const [, { id: withSecond }] = (await versions()).page;
+	const now = Date.now();
+	vi.setSystemTime(now + 31 * millisecondsInDay);
+	await t.mutation(internal.files.deleteRemoved, {});
+	// Or everyone would have to sign in again.
+	vi.setSystemTime(now);
+	await member.mutation(restoreVersion, { ...recipe, version: withSecond });
+	expect(second).not.toBe(first);
+	expect((await show()).photoId).toBe(first);
 });
 
 test("a version is refused if the recipe would contain itself", async () => {
