@@ -6,7 +6,7 @@ export default defineConfig({
 		include: ["convex/**/*.test.ts", "src/**/*.test.ts"],
 		// As close to where Convex runs functions as it gets on this machine.
 		environment: "edge-runtime",
-		server: { deps: { inline: ["convex-test", "@convex-dev/better-auth"] } },
+		server: { deps: { inline: ["convex-test", /@convex-dev/] } },
 		env: {
 			SITE_URL: "http://localhost:3000",
 			BETTER_AUTH_SECRET: "only-for-tests-only-for-tests-only-for-tests",

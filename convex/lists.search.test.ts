@@ -29,7 +29,7 @@ type Model = DataModelFromSchemaDefinition<typeof schema>;
 
 const modules = import.meta.glob("./_generated/*.js");
 
-const { triggers, rebuildSearchText } = createSearch<Model>({
+const { triggers, rebuildTable } = createSearch<Model>({
 	dishes: { searchText: (dish) => dish.name },
 });
 
@@ -135,7 +135,7 @@ test("a rebuild fills the records that were written without the trigger", async 
 	expect((await search("?search=crepe")).names).toEqual([]);
 
 	const rebuild = (cursor: string | null) =>
-		t.run((ctx) => rebuildSearchText(ctx, "dishes", cursor));
+		t.run((ctx) => rebuildTable(triggers.wrapDB(ctx), "dishes", cursor));
 	const cursor = await rebuild(null);
 	expect(cursor).not.toBeNull();
 	expect(await rebuild(cursor)).toBeNull();

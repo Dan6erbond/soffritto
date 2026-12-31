@@ -23,6 +23,7 @@ import type * as http from "../http.js";
 import type * as ingredients from "../ingredients.js";
 import type * as instance from "../instance.js";
 import type * as invites from "../invites.js";
+import type * as jobs from "../jobs.js";
 import type * as lib_ai_adapters from "../lib/ai/adapters.js";
 import type * as lib_ai_addresses from "../lib/ai/addresses.js";
 import type * as lib_ai_agent from "../lib/ai/agent.js";
@@ -46,6 +47,7 @@ import type * as lib_auth_config from "../lib/auth_config.js";
 import type * as lib_chat_runs from "../lib/chat_runs.js";
 import type * as lib_chats from "../lib/chats.js";
 import type * as lib_context from "../lib/context.js";
+import type * as lib_counts from "../lib/counts.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_files from "../lib/files.js";
 import type * as lib_food_imports from "../lib/food_imports.js";
@@ -56,11 +58,13 @@ import type * as lib_functions from "../lib/functions.js";
 import type * as lib_ingredients from "../lib/ingredients.js";
 import type * as lib_instance from "../lib/instance.js";
 import type * as lib_invites from "../lib/invites.js";
+import type * as lib_jobs from "../lib/jobs.js";
 import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_secrets from "../lib/secrets.js";
+import type * as lib_triggers from "../lib/triggers.js";
 import type * as lib_undo from "../lib/undo.js";
 import type * as lib_users from "../lib/users.js";
 import type * as lib_workspaces from "../lib/workspaces.js";
@@ -91,6 +95,7 @@ declare const fullApi: ApiFromModules<{
   ingredients: typeof ingredients;
   instance: typeof instance;
   invites: typeof invites;
+  jobs: typeof jobs;
   "lib/ai/adapters": typeof lib_ai_adapters;
   "lib/ai/addresses": typeof lib_ai_addresses;
   "lib/ai/agent": typeof lib_ai_agent;
@@ -114,6 +119,7 @@ declare const fullApi: ApiFromModules<{
   "lib/chat_runs": typeof lib_chat_runs;
   "lib/chats": typeof lib_chats;
   "lib/context": typeof lib_context;
+  "lib/counts": typeof lib_counts;
   "lib/errors": typeof lib_errors;
   "lib/files": typeof lib_files;
   "lib/food_imports": typeof lib_food_imports;
@@ -124,11 +130,13 @@ declare const fullApi: ApiFromModules<{
   "lib/ingredients": typeof lib_ingredients;
   "lib/instance": typeof lib_instance;
   "lib/invites": typeof lib_invites;
+  "lib/jobs": typeof lib_jobs;
   "lib/lists": typeof lib_lists;
   "lib/members": typeof lib_members;
   "lib/onboarding": typeof lib_onboarding;
   "lib/search": typeof lib_search;
   "lib/secrets": typeof lib_secrets;
+  "lib/triggers": typeof lib_triggers;
   "lib/undo": typeof lib_undo;
   "lib/users": typeof lib_users;
   "lib/workspaces": typeof lib_workspaces;
@@ -166,4 +174,6 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   betterAuth: import("../betterAuth/_generated/component.js").ComponentApi<"betterAuth">;
+  workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
+  aggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"aggregate">;
 };

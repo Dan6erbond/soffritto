@@ -19,7 +19,7 @@ import {
 } from "./lib/chat_runs";
 import {
 	internalWorkspaceMutation,
-	jobMutation,
+	laterMutation,
 	workspaceMutation,
 	workspaceQuery,
 } from "./lib/functions";
@@ -90,7 +90,7 @@ export const settle = internalWorkspaceMutation({
 	},
 });
 
-export const checkAlive = jobMutation({
+export const checkAlive = laterMutation({
 	args: chatRunIdSchema,
 	returns: z.null(),
 	handler: async (ctx, { runId }) => {
@@ -99,7 +99,7 @@ export const checkAlive = jobMutation({
 	},
 });
 
-export const deleteMorePieces = jobMutation({
+export const deleteMorePieces = laterMutation({
 	args: chatRunIdSchema,
 	returns: z.null(),
 	handler: async (ctx, { runId }) => {
