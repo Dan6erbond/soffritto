@@ -19,6 +19,8 @@ export const workspaceSchema = auditableSchema.extend({
 	categoryOrder: z.array(foodCategorySchema).optional(),
 	/** Missing in the oldest workspaces. Read it with `measureRegionOf`. */
 	measureRegion: measureRegionSchema.optional(),
+	/** Missing until its owner has been through the onboarding. */
+	completedOnboardingAt: z.number().optional(),
 });
 
 export const workspaceRoleSchema = z.enum(["owner", "member"]);
@@ -57,7 +59,12 @@ export const updateMeasureRegionSchema = z.object({
 
 /** A workspace as one of its members sees it. */
 export const memberWorkspaceSchema = workspaceSchema
-	.pick({ name: true, slug: true, categoryOrder: true })
+	.pick({
+		name: true,
+		slug: true,
+		categoryOrder: true,
+		completedOnboardingAt: true,
+	})
 	.extend({
 		_id: idField("workspaces"),
 		measureRegion: measureRegionSchema,

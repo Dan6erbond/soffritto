@@ -18,6 +18,7 @@ import type {
 } from "./context";
 import { fail } from "./errors";
 import { addMember, getMember, listMemberships } from "./members";
+import { listOnboardingSteps } from "./onboarding";
 
 /** For the id in a record of ours, so a missing workspace is an error. */
 export async function getWorkspace(ctx: Reader, id: Id<"workspaces">) {
@@ -35,9 +36,16 @@ function asSeenBy(
 	member: Doc<"workspaceMembers">,
 	workspace: Doc<"workspaces">,
 ): MemberWorkspace {
-	const { _id, name, slug, categoryOrder } = workspace;
-	const measureRegion = measureRegionOf(workspace);
-	return { _id, name, slug, categoryOrder, measureRegion, role: member.role };
+	const { _id, name, slug, categoryOrder, completedOnboardingAt } = workspace;
+	return {
+		_id,
+		name,
+		slug,
+		categoryOrder,
+		completedOnboardingAt,
+		measureRegion: measureRegionOf(workspace),
+		role: member.role,
+	};
 }
 
 /**
@@ -85,7 +93,13 @@ export async function createWorkspace(
 	values: z.output<typeof newWorkspaceSchema>,
 ) {
 	const slug = await findFreeSlug(ctx, values.name);
-	const workspaceId = await ctx.db.insert("workspaces", { ...values, slug });
+	const steps = await listOnboardingSteps(ctx);
+	const workspaceId = await ctx.db.insert("workspaces", {
+		...values,
+		slug,
+		// Without steps it's done. Otherwise it would start as soon as there is one.
+		completedOnboardingAt: steps.length === 0 ? Date.now() : undefined,
+	});
 	await addMember(ctx, workspaceId, ctx.user.id, "owner");
 	return slug;
 }
@@ -99,4 +113,12 @@ export async function updateWorkspace(
 		| z.output<typeof updateMeasureRegionSchema>,
 ) {
 	await ctx.db.patch("workspaces", workspace._id, changes);
+}
+
+export async function completeOnboarding(
+	ctx: Writer,
+	{ _id, completedOnboardingAt }: Doc<"workspaces">,
+) {
+	if (completedOnboardingAt !== undefined) return;
+	await ctx.db.patch("workspaces", _id, { completedOnboardingAt: Date.now() });
 }

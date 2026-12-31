@@ -36,6 +36,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Link to a record with its function in `src/lib/links.ts`. A new route at the root also goes into `reservedSlugs`.
 - A preference that the server needs for the first page is a cookie in `src/lib/cookies.ts`. Components read and change it with `useCookieState`.
 - A new place in the navigation is one entry in `src/components/navigation/items.ts`, in the list for a workspace or in the one for admins.
+- A question for the owner of a new workspace is a step in `onboardingStepSchema`, with a label and icon in `src/lib/onboarding.ts`, a screen in `src/components/onboarding/` that calls `onDone`, and an entry in `convex/lib/onboarding.ts` that says whether the instance offers it.
 - A drawer with its own address is a child route of the page behind it, with a `RouteDrawer`, or a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`. Links between a page and its drawers add `behindDrawer`, so that the page keeps its filters and its place.
 - Pages of a record follow the ingredients: the list, with drawers to create, show and edit. One form serves creating and editing. One view shows a record it's given and loads nothing itself.
 - A record that others point to is archived, never deleted. Its schema takes in `archivableSchema`, `ctx.archive` and `ctx.restore` write those fields, and its indexes have `archivedAt` after `workspaceId`. A list with an `archived` column reads what `archivedScope` says, so it never reads what it won't show.

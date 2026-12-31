@@ -18,6 +18,7 @@ test("the creator becomes the owner", async () => {
 			slug: "unsere-kueche",
 			measureRegion: "metric",
 			role: "owner",
+			completedOnboardingAt: expect.any(Number),
 		},
 	]);
 	expect(slug).toBe("unsere-kueche");
@@ -81,6 +82,7 @@ test("owners can rename it, members can't, and the address stays", async () => {
 		slug,
 		measureRegion: "metric",
 		role: "member",
+		completedOnboardingAt: expect.any(Number),
 	});
 });
 

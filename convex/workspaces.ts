@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { onboardingStepSchema } from "#/lib/schemas/onboarding";
 import {
 	memberWorkspaceSchema,
 	newWorkspaceSchema,
@@ -11,9 +12,12 @@ import {
 	authedMutation,
 	authedQuery,
 	workspaceMutation,
+	workspaceQuery,
 } from "./lib/functions";
+import { listOnboardingSteps } from "./lib/onboarding";
 import {
 	createWorkspace,
+	completeOnboarding as finishOnboarding,
 	getMyWorkspace,
 	listMyWorkspaces,
 	updateWorkspace,
@@ -61,6 +65,23 @@ export const updateMeasureRegion = workspaceMutation({
 	returns: z.null(),
 	handler: async (ctx, changes) => {
 		await updateWorkspace(ctx, ctx.workspace, changes);
+		return null;
+	},
+});
+
+export const onboardingSteps = workspaceQuery({
+	allow: "workspace.onboard",
+	args: {},
+	returns: onboardingStepSchema.array(),
+	handler: (ctx) => listOnboardingSteps(ctx),
+});
+
+export const completeOnboarding = workspaceMutation({
+	allow: "workspace.onboard",
+	args: {},
+	returns: z.null(),
+	handler: async (ctx) => {
+		await finishOnboarding(ctx, ctx.workspace);
 		return null;
 	},
 });
