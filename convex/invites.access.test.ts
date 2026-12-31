@@ -1,3 +1,4 @@
+import { subDays } from "date-fns";
 import { expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import { seedWorkspace, setupConvex, signUp } from "./test.setup";
@@ -83,9 +84,19 @@ test("nobody joins with a withdrawn or unknown invite", async () => {
 	);
 });
 
+test("the list leaves out invites that were used or withdrawn", async () => {
+	const { outsider, owner, token, invite, workspaceId } = await seedInvite();
+	const used = await owner.mutation(create, { workspaceId });
+	await outsider.mutation(accept, { token: used });
+	expect(await owner.query(list, { workspaceId })).toMatchObject([{ token }]);
+
+	await owner.mutation(revoke, { workspaceId, inviteId: invite._id });
+	expect(await owner.query(list, { workspaceId })).toEqual([]);
+});
+
 test("nobody joins with an invite from eight days ago", async () => {
 	vi.useFakeTimers({
-		now: Date.now() - 8 * 24 * 60 * 60 * 1000,
+		now: subDays(Date.now(), 8),
 		toFake: ["Date"],
 	});
 	const { t, token } = await seedInvite().finally(() => vi.useRealTimers());

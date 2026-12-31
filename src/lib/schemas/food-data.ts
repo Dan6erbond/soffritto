@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { auditSchema } from "./common/audit";
+import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { namedSchema } from "./common/named";
 import { searchableSchema } from "./common/searchable";
@@ -40,7 +40,7 @@ export const foodDetailsSchema = listedFoodSchema.extend(
 );
 export type FoodDetails = z.infer<typeof foodDetailsSchema>;
 
-export const foodImportSchema = auditSchema.extend({
+export const foodImportSchema = auditableSchema.extend({
 	source: foodSourceSchema,
 	/** Foods saved so far, and how many of them were new or had changed. */
 	total: z.number(),

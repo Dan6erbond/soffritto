@@ -5,9 +5,9 @@ import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
 import { useLocalized } from "#/hooks/use-localized";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
+import { formatNumber } from "#/lib/format-number";
 import type { ShownIngredient } from "#/lib/schemas/ingredient";
 import { m } from "#/paraglide/messages";
-import { getLocale } from "#/paraglide/runtime";
 import { ArchivedBadge } from "./archived-badge";
 
 /**
@@ -51,9 +51,7 @@ export function IngredientView({
 						<EntityBadge kind="ingredient" id={partOf.ingredientId} />
 						{partOf.gramsPerWhole !== undefined &&
 							m.ingredient_from_one_whole({
-								grams: new Intl.NumberFormat(getLocale()).format(
-									partOf.gramsPerWhole,
-								),
+								grams: formatNumber(partOf.gramsPerWhole),
 							})}
 					</div>
 				</Section>

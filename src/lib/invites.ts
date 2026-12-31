@@ -1,9 +1,8 @@
+import { addDays } from "date-fns";
 import type { z } from "zod";
 import type { workspaceInviteSchema } from "./schemas/invite";
 
-const INVITE_LIFETIME = 7 * 24 * 60 * 60 * 1000;
-
-export const inviteExpiry = () => Date.now() + INVITE_LIFETIME;
+export const inviteExpiry = () => addDays(Date.now(), 7).getTime();
 
 type InviteTimes = Pick<
 	z.infer<typeof workspaceInviteSchema>,
