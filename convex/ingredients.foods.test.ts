@@ -232,3 +232,38 @@ test("outsiders can't use foods in a workspace", async () => {
 		}
 	}
 });
+
+test("a new workspace starts with the onboarding, if there are foods", async () => {
+	const { owner, member, outsider, workspaceId } = await setup();
+	const { completeOnboarding, list, onboardingSteps } = api.workspaces;
+	const doneAt = async () =>
+		(await owner.query(list))[0]?.completedOnboardingAt;
+	expect(await doneAt()).toBeUndefined();
+	expect(await owner.query(onboardingSteps, { workspaceId })).toEqual([
+		"foods",
+	]);
+	for (const [user, code] of [
+		[member, "not_allowed"],
+		[outsider, "workspace_not_found"],
+	] as const) {
+		for (const call of [
+			() => user.query(onboardingSteps, { workspaceId }),
+			() => user.mutation(completeOnboarding, { workspaceId }),
+		]) {
+			await expect(call()).rejects.toThrow(code);
+		}
+	}
+
+	await owner.mutation(completeOnboarding, { workspaceId });
+	const first = await doneAt();
+	expect(first).toBeTypeOf("number");
+	vi.advanceTimersByTime(1000);
+	await owner.mutation(completeOnboarding, { workspaceId });
+	expect(await doneAt()).toBe(first);
+});
+
+test("without foods, a new workspace has no onboarding, also later", async () => {
+	const { owner } = await setup({ withFoods: false });
+	const [workspace] = await owner.query(api.workspaces.list);
+	expect(workspace?.completedOnboardingAt).toBeTypeOf("number");
+});

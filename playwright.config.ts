@@ -36,7 +36,7 @@ export default defineConfig({
 			dependencies: ["setup"],
 		},
 		{
-			// Imported foods are offered in every workspace, so this comes last.
+			// Importing foods changes what a new workspace shows, so this comes last.
 			name: "foods",
 			testMatch: "foods.spec.ts",
 			use: devices["Desktop Chrome"],
