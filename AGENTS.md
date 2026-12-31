@@ -9,6 +9,7 @@ Imports go in one direction. Biome reports an import that goes the other way.
 3. `convex/*.ts` holds the queries, mutations and actions, which are thin wrappers around `convex/lib/`. Define them with the helpers in `convex/lib/functions.ts`, such as `authedQuery`, never with Convex's own `query`, `mutation` or `action`. If no helper fits, add one there. Declare `args` and `returns` with Zod schemas.
 
 Convex code imports from `src/lib/` through the `#/lib/` alias.
+App code imports the files Convex generates through `#convex/`, such as `#convex/api`.
 
 Environment variables are declared in one place: `src/lib/env.ts` for the app, `convex/convex.config.ts` for Convex functions, which read them with `env` from `convex/_generated/server`. Never read `process.env` elsewhere in them.
 

@@ -87,6 +87,7 @@
 										"group": [
 											"**/convex/**",
 											"!convex/**",
+											"#convex/**",
 											"#/components/**",
 											"#/hooks/**",
 											"#/routes/**"
