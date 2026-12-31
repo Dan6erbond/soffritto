@@ -24,6 +24,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts and to name their icon buttons, and the table itself has no page buttons, because lists load more while scrolling.
 - A button that shows only an icon goes into an `IconTooltip`, which names it for the eye and for screen readers.
 - In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination. Never read records only to count them: add a `TableAggregate` in `convex/lib/counts.ts` and register it in `convex/lib/triggers.ts`.
+- Never edit the files in `convex/_generated/` and `convex/betterAuth/_generated/`, and commit them, because type checks need them. After a merge conflict, take either side and let `npx convex dev` write them again.
 
 ## Workspaces and entities
 
