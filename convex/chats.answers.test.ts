@@ -11,7 +11,8 @@ import type { Id } from "./_generated/dataModel";
 import { convexPersistence } from "./lib/ai/persistence";
 import { finishJob, seedAi, serveAi, setupConvex } from "./test.setup";
 
-const { answer, get, messages, send } = api.chats;
+const answer = api.chatAnswers.write;
+const { get, messages, send } = api.chats;
 const { pieces, stop } = api.chatRuns;
 
 const reader = { language: "en", timeZone: "Europe/Zurich" };

@@ -34,7 +34,7 @@ export function AppSidebar({ switcher, items }: AppSidebarProps) {
 			<SidebarContent>
 				<SidebarGroup role="navigation" aria-label={m.nav_label()}>
 					<SidebarMenu>
-						{items.map(({ label, icon: Icon, link, exact }) => (
+						{items.map(({ label, icon: Icon, link, exact, Below }) => (
 							<SidebarMenuItem key={label()}>
 								<SidebarMenuButton
 									tooltip={label()}
@@ -49,6 +49,7 @@ export function AppSidebar({ switcher, items }: AppSidebarProps) {
 									<Icon />
 									<span>{label()}</span>
 								</SidebarMenuButton>
+								{Below && <Below />}
 							</SidebarMenuItem>
 						))}
 					</SidebarMenu>

@@ -11,6 +11,7 @@
 import type * as admin from "../admin.js";
 import type * as aiProviders from "../aiProviders.js";
 import type * as auth from "../auth.js";
+import type * as chatAnswers from "../chatAnswers.js";
 import type * as chatRuns from "../chatRuns.js";
 import type * as chats from "../chats.js";
 import type * as crons from "../crons.js";
@@ -71,6 +72,7 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   aiProviders: typeof aiProviders;
   auth: typeof auth;
+  chatAnswers: typeof chatAnswers;
   chatRuns: typeof chatRuns;
   chats: typeof chats;
   crons: typeof crons;

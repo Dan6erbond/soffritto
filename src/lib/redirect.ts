@@ -9,7 +9,7 @@ export const redirectSearchSchema = z.object({
 		.catch(undefined),
 });
 
-// Both load the page anew. The server then hands over the right token, and
+// All load the page anew. The server then hands over the right token, and
 // nothing of the previous user stays in memory.
 export function openAfterSignIn(path = "/") {
 	window.location.assign(path);
@@ -17,4 +17,9 @@ export function openAfterSignIn(path = "/") {
 
 export function openLogin() {
 	window.location.assign("/login");
+}
+
+/** The start page finds a workspace that the person still has. */
+export function openHome() {
+	window.location.assign("/");
 }

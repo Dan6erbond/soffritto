@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import { api } from "./_generated/api";
 import { seedAi, serveAi, setupConvex, signUp } from "./test.setup";
 
-const { answer, get, list, messages, send } = api.chats;
+const answer = api.chatAnswers.write;
+const { get, list, messages, send } = api.chats;
 const { pieces, stop } = api.chatRuns;
 
 const firstPage = { paginationOpts: { numItems: 10, cursor: null } };

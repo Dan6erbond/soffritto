@@ -8,10 +8,8 @@ import {
 	listedChatSchema,
 	listedMessageSchema,
 	openChatSchema,
-	readerSchema,
 	sendMessageSchema,
 } from "#/lib/schemas/chat";
-import { answerChat } from "./lib/ai/agent";
 import {
 	getChat,
 	listChats,
@@ -27,7 +25,6 @@ import {
 import {
 	internalWorkspaceMutation,
 	internalWorkspaceQuery,
-	workspaceAction,
 	workspaceMutation,
 	workspaceQuery,
 } from "./lib/functions";
@@ -65,16 +62,6 @@ export const send = workspaceMutation({
 	args: sendMessageSchema,
 	returns: chatIdSchema.extend(chatRunIdSchema.shape),
 	handler: (ctx, message) => sendMessage(ctx, ctx.workspace, message),
-});
-
-/** Writes the answer to a message that was just sent. Runs until the AI is done. */
-export const answer = workspaceAction({
-	args: chatRunIdSchema.extend(readerSchema.shape),
-	returns: z.null(),
-	handler: async (ctx, args) => {
-		await answerChat(ctx, args);
-		return null;
-	},
 });
 
 export const readTranscript = internalWorkspaceQuery({

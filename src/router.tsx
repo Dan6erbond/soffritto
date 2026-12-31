@@ -22,7 +22,9 @@ export function getRouter() {
 	const router = createRouter({
 		routeTree,
 		context: { queryClient, convexQueryClient },
-		scrollRestoration: true,
+		// A chat opens at its end and follows its answers, so an old position would only disturb it.
+		scrollRestoration: ({ location }) =>
+			!/^\/[^/]+\/chat\//.test(location.pathname),
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
 	});

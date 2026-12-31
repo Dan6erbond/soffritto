@@ -1,0 +1,185 @@
+import type { UIMessage } from "@tanstack/ai/client";
+import { ChevronRight, CircleAlert, ScrollText } from "lucide-react";
+import { CopyButton } from "#/components/copy-button";
+import { errorTexts } from "#/components/error-text";
+import { Bubble, BubbleContent } from "#/components/ui/bubble";
+import { Button } from "#/components/ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "#/components/ui/collapsible";
+import { Marker, MarkerContent, MarkerIcon } from "#/components/ui/marker";
+import {
+	Message,
+	MessageContent,
+	MessageHeader,
+} from "#/components/ui/message";
+import { MessageScrollerItem } from "#/components/ui/message-scroller";
+import { Trace, TraceLine, TraceTitle } from "#/components/ui/trace";
+import { type ChatEntry, useRunningAnswer } from "#/hooks/use-chat";
+import { runState } from "#/lib/chats";
+import type { ListedRun } from "#/lib/schemas/chat";
+import { m } from "#/paraglide/messages";
+import { Markdown } from "./markdown";
+import { MessageParts } from "./message-parts";
+
+const textOf = (messages: UIMessage[]) =>
+	messages
+		.flatMap(({ parts }) => parts)
+		.map((part) => (part.type === "text" ? part.content : ""))
+		.filter(Boolean)
+		.join("\n\n");
+
+type AnswerEntry = Extract<ChatEntry, { type: "answer" }>;
+
+export function ChatMessages({
+	entries,
+	onRetry,
+}: {
+	entries: ChatEntry[];
+	onRetry: (text?: string) => void;
+}) {
+	return entries.map((entry, index) => (
+		<MessageScrollerItem
+			key={entry.id}
+			messageId={entry.id}
+			scrollAnchor={entry.type === "question"}
+			className="space-y-4"
+		>
+			{entry.type === "question" ? (
+				<Question
+					author={entry.author.username}
+					text={textOf([entry.message])}
+				/>
+			) : (
+				<>
+					{entry.run.summary && <Shortened summary={entry.run.summary} />}
+					<Answer entry={entry} />
+					{index === entries.length - 1 && (
+						<EndedEarly entry={entry} onRetry={onRetry} />
+					)}
+				</>
+			)}
+		</MessageScrollerItem>
+	));
+}
+
+function Question({ author, text }: { author: string; text: string }) {
+	return (
+		<Message align="end">
+			<MessageContent>
+				<MessageHeader>{author}</MessageHeader>
+				<Bubble align="end" variant="secondary">
+					<BubbleContent className="whitespace-pre-wrap">{text}</BubbleContent>
+				</Bubble>
+			</MessageContent>
+		</Message>
+	);
+}
+
+function Answer({ entry: { run, messages } }: { entry: AnswerEntry }) {
+	if (messages.length === 0) return <RunningAnswer run={run} />;
+	const text = textOf(messages);
+	return (
+		<Message>
+			<MessageContent>
+				{messages.map(({ id, parts }) => (
+					<MessageParts key={id} parts={parts} />
+				))}
+				{text && (
+					<div className="-ms-2">
+						<CopyButton
+							variant="ghost"
+							size="sm"
+							aria-label={m.chat_copy()}
+							text={text}
+						/>
+					</div>
+				)}
+			</MessageContent>
+		</Message>
+	);
+}
+
+function RunningAnswer({ run }: { run: ListedRun }) {
+	const messages = useRunningAnswer(run).filter(
+		({ parts }) => parts.length > 0,
+	);
+	const isRunning = runState(run) === "running";
+	if (messages.length === 0) {
+		return (
+			isRunning && (
+				<Trace>
+					<TraceLine status="running">
+						<TraceTitle>{m.chat_thinking()}</TraceTitle>
+					</TraceLine>
+				</Trace>
+			)
+		);
+	}
+	return (
+		<Message>
+			<MessageContent>
+				{messages.map(({ id, parts }, index) => (
+					<MessageParts
+						key={id}
+						parts={parts}
+						isWriting={isRunning && index === messages.length - 1}
+					/>
+				))}
+			</MessageContent>
+		</Message>
+	);
+}
+
+/** Says why an answer isn't whole, and goes on with it. */
+function EndedEarly({
+	entry: { run, messages },
+	onRetry,
+}: {
+	entry: AnswerEntry;
+	onRetry: (text?: string) => void;
+}) {
+	const state = runState(run);
+	if (state === "running" || state === "done") return null;
+	const hasText = messages.length > 0;
+	return (
+		<Marker role="status">
+			<MarkerIcon>
+				<CircleAlert />
+			</MarkerIcon>
+			<MarkerContent>
+				{run.error ? errorTexts[run.error]() : m.chat_stopped()}
+			</MarkerContent>
+			<Button
+				variant="outline"
+				size="sm"
+				onClick={() => onRetry(hasText ? m.chat_continue_message() : undefined)}
+			>
+				{hasText ? m.chat_continue() : m.chat_retry()}
+			</Button>
+		</Marker>
+	);
+}
+
+/** Where the AI got a summary instead of what was said before. */
+function Shortened({ summary }: { summary: string }) {
+	return (
+		<Collapsible className="group/shortened">
+			<Marker variant="separator" render={<CollapsibleTrigger />}>
+				<MarkerIcon>
+					<ScrollText />
+				</MarkerIcon>
+				<MarkerContent>{m.chat_shortened()}</MarkerContent>
+				<ChevronRight
+					aria-hidden
+					className="shrink-0 transition-transform group-data-open/shortened:rotate-90"
+				/>
+			</Marker>
+			<CollapsibleContent className="mt-3 rounded-lg bg-muted p-3">
+				<Markdown isWriting={false}>{summary}</Markdown>
+			</CollapsibleContent>
+		</Collapsible>
+	);
+}

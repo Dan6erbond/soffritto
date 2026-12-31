@@ -1,5 +1,6 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { AiProviderType, ListedAiProvider } from "./schemas/ai-provider";
+import type { ListedChat } from "./schemas/chat";
 import type { ListedFood } from "./schemas/food-data";
 import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
@@ -38,6 +39,18 @@ export const categoriesLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
 		to: "/$workspace/settings/categories",
 		params: { workspace: slug },
 	});
+
+/** Without a chat, it opens a new one. */
+export const chatLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	chat?: Pick<ListedChat, "_id">,
+) =>
+	chat
+		? linkOptions({
+				to: "/$workspace/chat/$id",
+				params: { workspace: slug, id: chat._id },
+			})
+		: linkOptions({ to: "/$workspace/chat", params: { workspace: slug } });
 
 export const aiLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
 	linkOptions({ to: "/$workspace/settings/ai", params: { workspace: slug } });

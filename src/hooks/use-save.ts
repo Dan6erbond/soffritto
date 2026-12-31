@@ -22,17 +22,22 @@ export function useSave<Mutation extends FunctionReference<"mutation">>(
 		saved,
 		optimistic,
 	}: {
-		saved: () => string;
+		/** Left out only for what people see at once where they did it, such as a message. */
+		saved?: () => string;
 		/** Shows the change at once, by changing the queries that will show it. */
 		optimistic?: OptimisticUpdate<FunctionArgs<Mutation>>;
-	},
+	} = {},
 ) {
 	const mutate = useConvexMutation(mutation);
 	const run = optimistic ? mutate.withOptimisticUpdate(optimistic) : mutate;
 	return useMutation({
-		mutationFn: (args: FunctionArgs<Mutation>) =>
+		mutationFn: (
+			args: FunctionArgs<Mutation>,
+		): Promise<FunctionReturnType<Mutation>> =>
 			run(...([args] as OptionalRestArgs<Mutation>)),
-		onSuccess: () => toast.success(saved()),
+		onSuccess: () => {
+			if (saved) toast.success(saved());
+		},
 		onError: showError,
 	});
 }

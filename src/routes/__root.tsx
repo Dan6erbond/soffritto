@@ -54,7 +54,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 			},
 			{
 				name: "viewport",
-				content: "width=device-width, initial-scale=1",
+				// The keyboard of a phone makes the page smaller, instead of covering its end.
+				content:
+					"width=device-width, initial-scale=1, interactive-widget=resizes-content",
 			},
 			{
 				title: pageTitle(matches),

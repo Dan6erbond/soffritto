@@ -1,3 +1,6 @@
+import type { ServerResponse } from "node:http";
+import { json } from "node:stream/consumers";
+import { setTimeout as sleep } from "node:timers/promises";
 import { serveToConvex } from "./server";
 
 /** The only key that the server below takes. */
@@ -5,9 +8,14 @@ export const aiKey = "sk-e2e-right-key-1234";
 
 /** Stands in for an AI provider with an OpenAI-compatible API and three models. */
 export const serveAi = () =>
-	serveToConvex((request, response) => {
+	serveToConvex(async (request, response) => {
 		if (request.headers.authorization !== `Bearer ${aiKey}`) {
 			response.writeHead(401).end();
+			return;
+		}
+		if (request.url === "/v1/chat/completions") {
+			const { messages } = (await json(request)) as ChatRequest;
+			await writeAnswer(JSON.stringify(messages), response);
 			return;
 		}
 		if (request.url !== "/v1/models") {
@@ -25,3 +33,44 @@ export const serveAi = () =>
 			}),
 		);
 	});
+
+type ChatRequest = { messages: unknown[] };
+
+/** What was asked last decides about the answer, so that tests can't disturb each other. */
+async function writeAnswer(messages: string, response: ServerResponse) {
+	const asked = (question: string) =>
+		messages.lastIndexOf(question) > messages.lastIndexOf('"assistant"');
+	if (asked("Break off")) {
+		response.writeHead(500).end();
+		return;
+	}
+	let isOpen = true;
+	response.on("close", () => {
+		isOpen = false;
+	});
+	response.setHeader("Content-Type", "text/event-stream");
+	const send = (data: object) =>
+		response.write(
+			`data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk", model: "basil", ...data })}\n\n`,
+		);
+	const write = (content: string) =>
+		send({ choices: [{ index: 0, delta: { role: "assistant", content } }] });
+
+	if (messages.includes("Write a title")) {
+		write("Counting steps");
+	} else if (asked("Count to 40")) {
+		for (let line = 1; line <= 40 && isOpen; line++) {
+			write(`${line}. Step ${line}\n`);
+			await sleep(200);
+		}
+	} else if (asked("Never stop")) {
+		while (isOpen) {
+			write("on and on ");
+			await sleep(100);
+		}
+	} else {
+		write("Toast it with **butter**.");
+	}
+	send({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+	response.end("data: [DONE]\n\n");
+}

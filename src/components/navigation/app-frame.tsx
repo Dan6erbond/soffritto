@@ -22,7 +22,7 @@ export function AppFrame({ switcher, items, children }: AppFrameProps) {
 	return (
 		<SidebarProvider open={open} onOpenChange={setOpen}>
 			<AppSidebar switcher={switcher} items={items} />
-			<div className="flex min-w-0 flex-1 flex-col">
+			<div className="flex min-w-0 flex-1 flex-col has-data-fills-screen:h-dvh">
 				<header className="flex h-14 items-center gap-2 border-b px-4">
 					<IconTooltip label={m.sidebar_toggle()}>
 						<SidebarTrigger className="hidden md:inline-flex" />

@@ -103,6 +103,19 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A key of someone else's service is stored with `encryptSecret`, for one use that `usedFor` names, and only an action opens it. No query returns it, not even encrypted.
 - Before calling an address that people typed in, use `requireAllowedAddress`, and never follow a redirect.
 
+## Chat
+
+- The AI answers in a Convex action, `convex/chatAnswers.ts`, with `chat()` of TanStack AI. A mutation saves the message and starts a run first, so that people see it at once. Closing the page doesn't stop an answer.
+- An action that uses an adapter gets a file of its own in `convex/`. Each function loads its whole file, and the SDKs of the providers would slow down every query next to it.
+- A run (`chatRuns`) is one answer. While it's written, `saveStream` keeps it in pieces (`chatPieces`), and everyone reads those with a query. `settleRun` ends every run: it saves the text, sets the outcome and removes the pieces in one mutation. `checkRun` ends a run whose action broke off.
+- Messages are stored as the `ModelMessage` of TanStack AI, through `convexPersistence`. The names of the authors are only added to what the model gets.
+- A prompt is a file in `convex/lib/ai/prompts/`. What the model needs to know about the reader, such as the language, is an argument of it.
+- An error of a provider becomes one of our codes in `convex/lib/ai/failures.ts`, which the chat shows with a button to go on.
+- `MessageParts` shows what the AI wrote, with one component per type of part. A new type is one more case in it.
+- Text of the AI is shown with `Markdown`, which loads no pictures, because their address could carry what was said to another server.
+- A page that fills the screen has `data-fills-screen` on its `main`.
+- Tests never call a real model: `serveAi` in `convex/test.setup.ts` writes scripted answers, and in end-to-end tests the question decides about the answer, in `e2e/setup/ai-server.ts`.
+
 ## Rich text
 
 - A field for formatted text uses `richTextCodec` in the form's schema and `richTextSchema` in tables and arguments, and is edited with `field.RichTextField`. Fill the form with `z.encode`.
