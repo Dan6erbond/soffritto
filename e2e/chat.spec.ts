@@ -55,6 +55,8 @@ test("a chat streams for everyone in the workspace, and survives a reload", asyn
 	await askInChat(other.page, "How do I toast bread?");
 	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
 	await expect(page.getByText(other.username)).toBeVisible();
+	// Each question and each answer says when it was sent.
+	await expectSoon(page.getByRole("main").getByRole("time")).toHaveCount(4);
 
 	// The AI has named it, in every place that shows its title.
 	await expectSoon(sidebar(page).getByRole("link")).toHaveText([

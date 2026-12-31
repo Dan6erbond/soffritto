@@ -76,7 +76,13 @@ type LoadedChat = NonNullable<Awaited<ReturnType<typeof loadChat>>>;
 
 /** A question of a person, or an answer of the AI, which can have several messages. */
 export type ChatEntry =
-	| { type: "question"; id: string; author: PublicUser; message: UIMessage }
+	| {
+			type: "question";
+			id: string;
+			author: PublicUser;
+			sentAt: number;
+			message: UIMessage;
+	  }
 	| { type: "answer"; id: string; run: ListedRun; messages: UIMessage[] };
 
 /**
@@ -112,10 +118,12 @@ function entriesOf(rows: ListedMessage[], lastRun?: ListedRun) {
 		return answer as Extract<ChatEntry, { type: "answer" }>;
 	};
 	for (const message of shownMessages(rows.map((row) => row.message))) {
-		const { author, run } = rowOf.get(message.id) ?? {};
-		if (author)
-			entries.push({ type: "question", id: message.id, author, message });
-		else if (run) answerOf(run).messages.push(message);
+		const row = rowOf.get(message.id);
+		if (row?.author) {
+			const { author, sentAt } = row;
+			const { id } = message;
+			entries.push({ type: "question", id, author, sentAt, message });
+		} else if (row?.run) answerOf(row.run).messages.push(message);
 	}
 	if (lastRun) answerOf(lastRun).run = lastRun;
 	return entries;
