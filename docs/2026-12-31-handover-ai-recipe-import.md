@@ -6,15 +6,15 @@
 
 **Next**: once the pull requests of the chat and of the recipes are merged into `main`, build #83 on `main`, then #112.
 
-**Needs Ravi**: merge the two stacks, and settle the two open tasks below.
+**Needs Ravi**: merge the two stacks, and say whether the order of work in the epic should be updated.
 
-Badges: 🔴 needs Ravi, 🟠 blocked, 🟡 open.
+Badges: 🔴 needs Ravi, 🟠 blocked, ✅ done.
 
 ## Decisions
 
 - **An import is a background job.** Ravi suggested it, so that closing the page doesn't stop an import. A new table, `recipeImports`, points to the job and holds the input and the recipe read so far. It's deleted after a day, and only the person who started the import sees it.
 - **The AI looks up ingredients itself**, although the import from a link already matches names without AI. That code still reads the amounts, and matches what the AI leaves open.
-- **The AI chooses the tags.** It gets a tool that lists the tags of the workspace, and may add new ones.
+- **The AI chooses the tags.** It gets a tool that lists the tags of the workspace, and may add new ones. The setting from [Choose which tags an imported recipe brings (#109)](https://github.com/Dan6erbond/soffritto/pull/109) counts only for links.
 - **The import box switches between link, text and files**, with an explicit "Import with AI" button.
 - **Owners pick several models.** If the first one fails, people choose another one from a menu.
 - **The files stay as the source of the recipe, "Stop" keeps what was read, and unsure lines get the existing "Check" badge.**
@@ -22,11 +22,11 @@ Badges: 🔴 needs Ravi, 🟠 blocked, 🟡 open.
 
 ## Tasks
 
-### 🔴 Confirm that the tag setting doesn't limit the AI
+### ✅ ~~Confirm that the tag setting doesn't limit the AI~~
 
-**Status**: needs decision
+**Status**: done
 
-[Choose which tags an imported recipe brings (#109)](https://github.com/Dan6erbond/soffritto/pull/109) adds a setting for the workspace, which by default fills in only tags that exist. Ravi said that the AI should choose for itself which tags to add, so #83 lets it add new ones whatever the setting says. The setting then counts only for links. The alternative is that the AI follows the setting too, and its new tags are only offered.
+**Reason**: Ravi confirmed on 31 December 2026 that the AI chooses the tags, whatever the workspace's setting says. #83 says so.
 
 ### 🔴 Update the order of work in the epic
 
