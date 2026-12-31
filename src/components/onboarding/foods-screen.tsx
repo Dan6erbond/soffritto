@@ -10,10 +10,12 @@ export function FoodsScreen({ onDone }: OnboardingScreenProps) {
 	return (
 		<div className="flex flex-col items-start gap-4">
 			<p className="text-muted-foreground">
-				{m.onboarding_foods_text({ count: formatNumber(count) })}
+				{count === null
+					? m.foods_still_importing()
+					: m.onboarding_foods_text({ count: formatNumber(count) })}
 			</p>
 			<Button
-				disabled={isPending || count === undefined}
+				disabled={isPending || count == null}
 				onClick={async () => {
 					await addAll();
 					await onDone();

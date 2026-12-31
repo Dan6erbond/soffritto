@@ -1,3 +1,5 @@
+import aggregate from "@convex-dev/aggregate/convex.config.js";
+import workflow from "@convex-dev/workflow/convex.config.js";
 import { defineApp } from "convex/server";
 import { v } from "convex/values";
 import betterAuth from "./betterAuth/convex.config";
@@ -21,5 +23,9 @@ const app = defineApp({
 	},
 });
 app.use(betterAuth);
+// Runs the steps of our jobs. See convex/lib/jobs.ts.
+app.use(workflow);
+// Counts records without reading them. See convex/lib/counts.ts.
+app.use(aggregate);
 
 export default app;
