@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import type { ArchiveFields } from "#/lib/schemas/common/archivable";
-import type { AuditFields } from "#/lib/schemas/common/audit";
+import type { AuditFields } from "#/lib/schemas/common/auditable";
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import type { DatabaseWriter } from "../_generated/server";
 

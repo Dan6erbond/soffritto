@@ -54,27 +54,28 @@ export async function getJoinedSlug(ctx: AuthedQueryCtx, token: string) {
 	return member && (await getWorkspace(ctx, member.workspaceId)).slug;
 }
 
-/** The newest first, with those that are over. Only their times tell them apart. */
+/** The newest first, with expired ones: a query doesn't run again as time goes by. */
 export async function listInvites(
 	ctx: AuthedQueryCtx,
 	workspace: Doc<"workspaces">,
 ): Promise<ListedInvite[]> {
 	const invites = await ctx.db
 		.query("workspaceInvites")
-		.withIndex("by_workspaceId", (q) => q.eq("workspaceId", workspace._id))
+		.withIndex("by_workspaceId_and_acceptedAt_and_revokedAt", (q) =>
+			q
+				.eq("workspaceId", workspace._id)
+				.eq("acceptedAt", undefined)
+				.eq("revokedAt", undefined),
+		)
 		.order("desc")
 		.take(100);
 	return Promise.all(
-		invites.map(
-			async ({ _id, token, expiresAt, acceptedAt, revokedAt, createdBy }) => ({
-				_id,
-				token,
-				expiresAt,
-				acceptedAt,
-				revokedAt,
-				invitedBy: (await getUser(ctx, createdBy)).username,
-			}),
-		),
+		invites.map(async ({ _id, token, expiresAt, createdBy }) => ({
+			_id,
+			token,
+			expiresAt,
+			invitedBy: (await getUser(ctx, createdBy)).username,
+		})),
 	);
 }
 

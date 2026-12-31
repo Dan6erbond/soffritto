@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { auditSchema } from "./common/audit";
+import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { publicUserSchema } from "./user";
 import { workspaceSchema } from "./workspace";
 
 /** Whether it can still be used follows from its times: see `inviteState`. */
-export const workspaceInviteSchema = auditSchema.extend({
+export const workspaceInviteSchema = auditableSchema.extend({
 	workspaceId: idField("workspaces"),
 	/** The secret part of the link. */
 	token: z.string(),
@@ -24,9 +24,9 @@ export const invitePreviewSchema = workspaceInviteSchema
 		invitedBy: publicUserSchema.shape.username,
 	});
 
-/** An invite as the owners see it. */
+/** An invite that nobody has used or revoked, as the owners see it. */
 export const listedInviteSchema = invitePreviewSchema
-	.omit({ workspaceName: true })
+	.pick({ expiresAt: true, invitedBy: true })
 	.extend({
 		_id: idField("workspaceInvites"),
 		token: workspaceInviteSchema.shape.token,

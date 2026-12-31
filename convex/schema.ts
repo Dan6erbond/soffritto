@@ -26,7 +26,11 @@ export default defineSchema({
 		.index("by_userId", ["userId"]),
 	workspaceInvites: defineTable(zodOutputToConvex(workspaceInviteSchema))
 		.index("by_token", ["token"])
-		.index("by_workspaceId", ["workspaceId"]),
+		.index("by_workspaceId_and_acceptedAt_and_revokedAt", [
+			"workspaceId",
+			"acceptedAt",
+			"revokedAt",
+		]),
 	ingredients: defineTable(zodOutputToConvex(ingredientSchema))
 		.index("by_workspaceId_and_archivedAt", ["workspaceId", "archivedAt"])
 		.index("by_workspaceId_and_archivedAt_and_updatedAt", [

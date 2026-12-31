@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * For a record that is archived instead of deleted, because others point to it:
- * `auditSchema.extend(archivableSchema.shape)`. `ctx.archive` and `ctx.restore` write
+ * `auditableSchema.extend(archivableSchema.shape)`. `ctx.archive` and `ctx.restore` write
  * both of these fields.
  */
 export const archivableSchema = z.object({
