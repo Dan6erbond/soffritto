@@ -172,15 +172,6 @@
 	"member_leave_title": "Leave {workspace}?",
 	"member_leave_description": "You lose access at once. What you added stays. To come back, you need a new invite.",
 	"member_left": "You left {workspace}",
-	"instance_role_admin": "Admin",
-	"instance_role_user": "User",
-	"error_not_admin": "Only admins can do this.",
-	"setup_title": "Welcome to Soffritto",
-	"setup_text": "This app is new and has no accounts yet. Create the first one. It becomes the admin, who looks after everyone else's accounts.",
-	"admin_title": "Administration",
-	"admin_text": "Here you look after what everyone in this app shares. Workspaces stay private: you only see the ones you are a member of.",
-	"admin_overview": "Overview",
-	"admin_leave": "Back to your workspace",
 	"close": "Close",
 	"field_in_language": "{field} ({language})",
 	"language_add": "Add {language}",
@@ -197,8 +188,13 @@
 	"unit_tbsp": "tbsp",
 	"unit_cup": [
 		{
-			"declarations": ["input count", "local form = count: plural"],
-			"selectors": ["form"],
+			"declarations": [
+				"input count",
+				"local form = count: plural"
+			],
+			"selectors": [
+				"form"
+			],
 			"match": {
 				"form=one": "cup",
 				"form=other": "cups"
@@ -210,8 +206,13 @@
 	"unit_fl_oz": "fl oz",
 	"unit_pinch": [
 		{
-			"declarations": ["input count", "local form = count: plural"],
-			"selectors": ["form"],
+			"declarations": [
+				"input count",
+				"local form = count: plural"
+			],
+			"selectors": [
+				"form"
+			],
 			"match": {
 				"form=one": "pinch",
 				"form=other": "pinches"
@@ -220,8 +221,13 @@
 	],
 	"unit_piece": [
 		{
-			"declarations": ["input count", "local form = count: plural"],
-			"selectors": ["form"],
+			"declarations": [
+				"input count",
+				"local form = count: plural"
+			],
+			"selectors": [
+				"form"
+			],
 			"match": {
 				"form=one": "piece",
 				"form=other": "pieces"
@@ -262,6 +268,38 @@
 	"category_coffee_and_tea": "Coffee and tea",
 	"category_alcohol": "Alcohol",
 	"category_other": "Other",
+	"instance_role_admin": "Admin",
+	"instance_role_user": "User",
+	"error_not_admin": "Only admins can do this.",
+	"setup_title": "Welcome to Soffritto",
+	"setup_text": "This app is new and has no accounts yet. Create the first one. It becomes the admin, who looks after everyone else's accounts.",
+	"admin_title": "Administration",
+	"admin_text": "Here you look after what everyone in this app shares. Workspaces stay private: you only see the ones you are a member of.",
+	"admin_overview": "Overview",
+	"admin_leave": "Back to your workspace",
+	"validation_reason_length": "Use up to 200 characters.",
+	"auth_error_suspended": "This account is suspended. Ask an admin of this app.",
+	"error_user_not_found": "This account does not exist.",
+	"error_last_admin": "You are the only admin. Make someone else an admin first.",
+	"error_suspend_self": "You can't suspend yourself.",
+	"users_title": "Users",
+	"users_hint": "See everyone in this app, choose admins and suspend accounts.",
+	"user_joined": "Joined",
+	"user_role": "Role",
+	"user_is_suspended": "Suspended",
+	"user_suspended_reason": "Reason: {reason}",
+	"user_make_admin": "Make admin",
+	"user_remove_admin": "Remove admin role",
+	"user_leave_admin_title": "Give up your admin role?",
+	"user_leave_admin_description": "You lose access to the administration at once. Only another admin can give the role back.",
+	"user_suspend": "Suspend",
+	"user_suspend_title": "Suspend {username}?",
+	"user_suspend_description": "They are signed out everywhere and can't sign in. Their workspaces and content stay. You can restore access at any time.",
+	"user_suspended": "{username} suspended",
+	"user_restore": "Restore access",
+	"user_restored": "{username} can sign in again",
+	"field_suspend_reason": "Reason (optional)",
+	"field_suspend_reason_hint": "Only admins see this.",
 	"error_food_import_running": "These foods are already being imported.",
 	"table_hide_column": "Hide",
 	"foods_title": "Foods",
@@ -286,29 +324,6 @@
 	"food_count": "{count} foods",
 	"licence_database": "Database:",
 	"licence_contents": "Contents:",
-	"validation_reason_length": "Use up to 200 characters.",
-	"auth_error_suspended": "This account is suspended. Ask an admin of this app.",
-	"error_user_not_found": "This account does not exist.",
-	"error_last_admin": "You are the only admin. Make someone else an admin first.",
-	"error_suspend_self": "You can't suspend yourself.",
-	"users_title": "Users",
-	"users_hint": "See everyone in this app, choose admins and suspend accounts.",
-	"user_joined": "Joined",
-	"user_role": "Role",
-	"user_is_suspended": "Suspended",
-	"user_suspended_reason": "Reason: {reason}",
-	"user_make_admin": "Make admin",
-	"user_remove_admin": "Remove admin role",
-	"user_leave_admin_title": "Give up your admin role?",
-	"user_leave_admin_description": "You lose access to the administration at once. Only another admin can give the role back.",
-	"user_suspend": "Suspend",
-	"user_suspend_title": "Suspend {username}?",
-	"user_suspend_description": "They are signed out everywhere and can't sign in. Their workspaces and content stay. You can restore access at any time.",
-	"user_suspended": "{username} suspended",
-	"user_restore": "Restore access",
-	"user_restored": "{username} can sign in again",
-	"field_suspend_reason": "Reason (optional)",
-	"field_suspend_reason_hint": "Only admins see this.",
 	"foods_hint": "Import ready-made foods, and look through them.",
 	"error_ingredient_not_found": "This ingredient does not exist in this workspace.",
 	"archived": "Archived",

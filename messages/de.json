@@ -172,15 +172,6 @@
 	"member_leave_title": "{workspace} verlassen?",
 	"member_leave_description": "Dein Zugriff endet sofort. Was du hinzugefügt hast, bleibt. Für die Rückkehr brauchst du eine neue Einladung.",
 	"member_left": "Du hast {workspace} verlassen",
-	"instance_role_admin": "Admin",
-	"instance_role_user": "Benutzer",
-	"error_not_admin": "Das können nur Admins.",
-	"setup_title": "Willkommen bei Soffritto",
-	"setup_text": "Diese App ist neu und hat noch keine Konten. Erstelle das erste. Es wird zum Admin und verwaltet alle weiteren Konten.",
-	"admin_title": "Administration",
-	"admin_text": "Hier verwaltest du, was alle in dieser App gemeinsam nutzen. Bereiche bleiben privat: Du siehst nur die, in denen du Mitglied bist.",
-	"admin_overview": "Übersicht",
-	"admin_leave": "Zurück zum Bereich",
 	"close": "Schließen",
 	"field_in_language": "{field} ({language})",
 	"language_add": "{language} hinzufügen",
@@ -197,8 +188,13 @@
 	"unit_tbsp": "EL",
 	"unit_cup": [
 		{
-			"declarations": ["input count", "local form = count: plural"],
-			"selectors": ["form"],
+			"declarations": [
+				"input count",
+				"local form = count: plural"
+			],
+			"selectors": [
+				"form"
+			],
 			"match": {
 				"form=one": "Tasse",
 				"form=other": "Tassen"
@@ -210,8 +206,13 @@
 	"unit_fl_oz": "fl oz",
 	"unit_pinch": [
 		{
-			"declarations": ["input count", "local form = count: plural"],
-			"selectors": ["form"],
+			"declarations": [
+				"input count",
+				"local form = count: plural"
+			],
+			"selectors": [
+				"form"
+			],
 			"match": {
 				"form=one": "Prise",
 				"form=other": "Prisen"
@@ -220,8 +221,13 @@
 	],
 	"unit_piece": [
 		{
-			"declarations": ["input count", "local form = count: plural"],
-			"selectors": ["form"],
+			"declarations": [
+				"input count",
+				"local form = count: plural"
+			],
+			"selectors": [
+				"form"
+			],
 			"match": {
 				"form=one": "Stück",
 				"form=other": "Stück"
@@ -262,6 +268,38 @@
 	"category_coffee_and_tea": "Kaffee und Tee",
 	"category_alcohol": "Alkohol",
 	"category_other": "Anderes",
+	"instance_role_admin": "Admin",
+	"instance_role_user": "Benutzer",
+	"error_not_admin": "Das können nur Admins.",
+	"setup_title": "Willkommen bei Soffritto",
+	"setup_text": "Diese App ist neu und hat noch keine Konten. Erstelle das erste. Es wird zum Admin und verwaltet alle weiteren Konten.",
+	"admin_title": "Administration",
+	"admin_text": "Hier verwaltest du, was alle in dieser App gemeinsam nutzen. Bereiche bleiben privat: Du siehst nur die, in denen du Mitglied bist.",
+	"admin_overview": "Übersicht",
+	"admin_leave": "Zurück zum Bereich",
+	"validation_reason_length": "Verwende höchstens 200 Zeichen.",
+	"auth_error_suspended": "Dieses Konto ist gesperrt. Wende dich an einen Admin dieser App.",
+	"error_user_not_found": "Dieses Konto gibt es nicht.",
+	"error_last_admin": "Du bist der einzige Admin. Mache zuerst jemand anderen zum Admin.",
+	"error_suspend_self": "Du kannst dich nicht selbst sperren.",
+	"users_title": "Benutzer",
+	"users_hint": "Sieh alle in dieser App, ernenne Admins und sperre Konten.",
+	"user_joined": "Beigetreten",
+	"user_role": "Rolle",
+	"user_is_suspended": "Gesperrt",
+	"user_suspended_reason": "Grund: {reason}",
+	"user_make_admin": "Zum Admin machen",
+	"user_remove_admin": "Adminrolle entziehen",
+	"user_leave_admin_title": "Deine Adminrolle abgeben?",
+	"user_leave_admin_description": "Du verlierst sofort den Zugang zur Administration. Nur ein anderer Admin kann dir die Rolle zurückgeben.",
+	"user_suspend": "Sperren",
+	"user_suspend_title": "{username} sperren?",
+	"user_suspend_description": "Die Person wird überall abgemeldet und kann sich nicht anmelden. Ihre Bereiche und Inhalte bleiben. Du kannst den Zugang jederzeit wiederherstellen.",
+	"user_suspended": "{username} gesperrt",
+	"user_restore": "Zugang wiederherstellen",
+	"user_restored": "{username} kann sich wieder anmelden",
+	"field_suspend_reason": "Grund (optional)",
+	"field_suspend_reason_hint": "Das sehen nur Admins.",
 	"error_food_import_running": "Diese Lebensmittel werden schon importiert.",
 	"table_hide_column": "Ausblenden",
 	"foods_title": "Lebensmittel",
@@ -286,29 +324,6 @@
 	"food_count": "{count} Lebensmittel",
 	"licence_database": "Datenbank:",
 	"licence_contents": "Inhalte:",
-	"validation_reason_length": "Verwende höchstens 200 Zeichen.",
-	"auth_error_suspended": "Dieses Konto ist gesperrt. Wende dich an einen Admin dieser App.",
-	"error_user_not_found": "Dieses Konto gibt es nicht.",
-	"error_last_admin": "Du bist der einzige Admin. Mache zuerst jemand anderen zum Admin.",
-	"error_suspend_self": "Du kannst dich nicht selbst sperren.",
-	"users_title": "Benutzer",
-	"users_hint": "Sieh alle in dieser App, ernenne Admins und sperre Konten.",
-	"user_joined": "Beigetreten",
-	"user_role": "Rolle",
-	"user_is_suspended": "Gesperrt",
-	"user_suspended_reason": "Grund: {reason}",
-	"user_make_admin": "Zum Admin machen",
-	"user_remove_admin": "Adminrolle entziehen",
-	"user_leave_admin_title": "Deine Adminrolle abgeben?",
-	"user_leave_admin_description": "Du verlierst sofort den Zugang zur Administration. Nur ein anderer Admin kann dir die Rolle zurückgeben.",
-	"user_suspend": "Sperren",
-	"user_suspend_title": "{username} sperren?",
-	"user_suspend_description": "Die Person wird überall abgemeldet und kann sich nicht anmelden. Ihre Bereiche und Inhalte bleiben. Du kannst den Zugang jederzeit wiederherstellen.",
-	"user_suspended": "{username} gesperrt",
-	"user_restore": "Zugang wiederherstellen",
-	"user_restored": "{username} kann sich wieder anmelden",
-	"field_suspend_reason": "Grund (optional)",
-	"field_suspend_reason_hint": "Das sehen nur Admins.",
 	"foods_hint": "Importiere fertige Lebensmittel und sieh sie durch.",
 	"error_ingredient_not_found": "Diese Zutat gibt es in diesem Bereich nicht.",
 	"archived": "Archiviert",
