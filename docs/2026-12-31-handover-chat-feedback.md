@@ -6,19 +6,27 @@
 
 **Next**: Review and merge the pull requests in the order of the tasks below. After that, dictation is the last part of issue 81.
 
-**Needs you**: Merging, and a try with a real model. All my checks used a stand-in for the AI provider, so how well real models write mentions and read photos and PDFs is still open.
+**Needs you**: Merging, three decisions about files in the chat, and a try with a real model. All my checks used a stand-in for the AI provider, so how well real models write mentions and read photos and PDFs is still open.
 
 Legend: 🔴 needs you, 🟠 blocked by someone else, 🟡 open or in progress, 🔵 issue to file, ⚪ out of scope, ✅ done, ➖ moot
 
 ## Worth knowing before the review
 
-**Files are limited to 10 MB per call to the AI, not 20 MB as in the issue.** A Convex action has 64 MB of memory for everything, and a file is in memory several times while it's sent. The newest files go first. A file that doesn't fit is only named to the AI.
-
-**A message needs a text.** Photos or PDFs alone can't be sent.
+**I chose three things about files without asking you**, before your wish to be asked first reached me. They're the first task below.
 
 **Every question sends the files of the chat again**, because models don't remember them. Long chats with many photos therefore cost more.
 
 ## Tasks
+
+### 🔴 Decide about files in the chat
+
+**Status**: needs you
+
+**Size**: All files of one call to the AI may have 10 MB together, and issue 81 says 20 MB. A Convex action has 64 MB of memory for everything, and a file is in memory several times while it's sent. The newest files go first, and the AI gets only the name of a file that doesn't fit. I recommend 10 MB until someone reaches the limit.
+
+**Files without a text**: A message needs a text at the moment. Sending only a photo would be handy on a phone, so I recommend allowing it as a small follow-up.
+
+**A file that the model can't read**: It can still be sent. A line warns before sending, and the AI gets only the name. The alternative is to block sending. I recommend the warning, because the model can be changed later in the same chat.
 
 ### 🔴 Merge "Connect AI providers to a workspace"
 
@@ -52,6 +60,8 @@ Legend: 🔴 needs you, 🟠 blocked by someone else, 🟡 open or in progress, 
 
 **Checks**: All checks on GitHub pass.
 
+**Different from the product spec**: The spec wants one query for the names of all badges in a message. Each badge asks for its own name, because the shared `EntityBadge` works that way. People don't notice it, but a chat with very many mentions makes more queries than needed.
+
 **Small flaws**: The badge has the same background as the bubble of a question, so only its icon and weight set it apart there. If you press Enter while the menu is still searching, the message is sent.
 
 ### 🔴 Merge "Attach photos and PDFs in the chat"
@@ -62,9 +72,23 @@ Legend: 🔴 needs you, 🟠 blocked by someone else, 🟡 open or in progress, 
 
 **What changed**: Files can be picked, pasted or dropped on the message box. A line warns if the picked model can't read one of them.
 
-**Checks**: The function tests pass locally. The end-to-end tests on GitHub, with a new one for files, were still running when this was written; the pull request shows their result.
+**Checks**: All checks on GitHub pass, with a new end-to-end test that sends a photo.
 
 **Not checked**: A real model, a real PDF, and pasting a photo.
+
+### 🟡 Take over the Edge setup for the end-to-end tests
+
+**Status**: open
+
+**What is missing**: The local branch `e2e-edge-on-arm` has one commit that isn't pushed: "Run the end-to-end tests in Edge on Windows on ARM". It belongs into the pull request for the chat (97). I had nothing else to push there, and a push of its own costs a build on Vercel. It should go along with the next change to that pull request.
+
+### 🟠 Move the scripted chat answers to aimock
+
+**Status**: blocked
+
+**Waits for**: The change from our own stand-in to aimock (`@copilotkit/aimock`, a ready-made mock for AI providers). Another session is making it in "Connect AI providers to a workspace" (91).
+
+**What is missing**: When that branch is merged into the ones above it, the scripted answers in `e2e/setup/ai-server.ts` have to move to aimock. That includes the new answer "I see a pot.", which the stand-in gives when a message contains a photo.
 
 ### 🟡 Add dictation
 
