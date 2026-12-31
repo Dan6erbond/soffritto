@@ -1,5 +1,6 @@
 import { MappedIcon } from "#/components/choices/mapped-icon";
 import { LinkCard, StretchedLink } from "#/components/lists/stretched-link";
+import { Photo } from "#/components/photo";
 import {
 	CardAction,
 	CardDescription,
@@ -14,7 +15,7 @@ import type { IngredientRow } from "#/lib/schemas/ingredient";
 import { ArchivedBadge } from "./archived-badge";
 
 export function IngredientCard({ ingredient }: { ingredient: IngredientRow }) {
-	const { category, archivedAt } = ingredient;
+	const { category, archivedAt, photoUrl } = ingredient;
 	const workspace = useWorkspace();
 	const name = useLocalized()(ingredient.name);
 
@@ -34,11 +35,15 @@ export function IngredientCard({ ingredient }: { ingredient: IngredientRow }) {
 					{archivedAt && <ArchivedBadge />}
 				</CardDescription>
 				<CardAction>
-					<MappedIcon
-						icons={foodCategoryIcons}
-						value={category}
-						className="size-5 text-primary"
-					/>
+					{photoUrl ? (
+						<Photo url={photoUrl} className="size-12" />
+					) : (
+						<MappedIcon
+							icons={foodCategoryIcons}
+							value={category}
+							className="size-5 text-primary"
+						/>
+					)}
 				</CardAction>
 			</CardHeader>
 		</LinkCard>

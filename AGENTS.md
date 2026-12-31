@@ -62,8 +62,18 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`, and picked with `field.ChoiceField` in a form, or in a `Select` with `choiceItems` elsewhere. Call a label only while rendering, so that it's in the right language.
 - Content that people translate is `localized(schema)`, whatever the schema is. Components read it with `useLocalized` and pass the language on as `lang`, everything else uses `pickLanguage`. It's edited with `field.LocalizedField`, which takes a function for the input of one language.
 - In a form's schema, a localized field is `localizedInput(typed, stored)`, and another group of optional fields is `filledInput(typed, stored)`. Both drop what was left empty. A number is typed into a `TextField` and read by `numberInput`, which also takes "1,5" and "1½". Fill the form with `z.encode`.
+- An amount is `amountSchema` in tables, `amountInput` in a form's schema, and an `AmountField` in the form, which offers the food's own `measures`. Show it as it was entered, with `AmountText`.
+- Convert amounts with `src/lib/units.ts` when they're shown, and never store the result. It returns undefined for what can't be known, such as the weight of a pinch: then show the amount as it is, without an error.
+- A field group in a list gets its path as `key`, because it never follows a changed path. A list whose entries depend on each other leaves out `mode="array"`, which renders only when the length changes.
 - Save through `useSave`. It shows what was saved and what failed. What someone drags or ticks has to stay where they put it, so give it an `optimistic` update.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
+
+## Photos
+
+- A record holds a `photoId`, which points to `files`. Its schema for creating takes a `photo` of `uploadedPhotoSchema`, which `savePhoto` in `convex/lib/files.ts` turns into the `photoId`, and queries add `photoUrl` with `withPhotoUrl`. In a list, do that for the finished page, not in `toRow`.
+- In a form, the schema is `photoInput` and the field is `field.PhotoField`. It uploads at once and hands over the upload when the form is saved. Show a photo with `Photo`.
+- Convex storage serves a file to everyone who has its address. Give the address only to people who may see the record, and never return a storage id.
+- Daily jobs in `convex/crons.ts` delete uploads that nobody saved, and files that their record let go of.
 
 ## Lists
 

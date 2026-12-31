@@ -90,6 +90,9 @@ export const IngredientForm = withForm({
 						</form.Subscribe>
 					}
 				/>
+				<form.AppField name="photo">
+					{(field) => <field.PhotoField label={m.photo()} />}
+				</form.AppField>
 				<FieldSet>
 					<FieldLegend variant="label">{m.ingredient_origin()}</FieldLegend>
 					<form.AppField

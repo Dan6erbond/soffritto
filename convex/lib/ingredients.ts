@@ -14,16 +14,23 @@ import {
 	suggestedFoodSchema,
 } from "#/lib/schemas/food-data";
 import type {
+	EnteredIngredient,
 	findIngredientSchema,
-	IngredientFields,
 	updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
 import schema from "../schema";
-import type { ArchiveCtx, AuthedMutationCtx, Reader, Writer } from "./context";
+import type {
+	ArchiveCtx,
+	AuthedMutationCtx,
+	FileReader,
+	Reader,
+	Writer,
+} from "./context";
 import { fail } from "./errors";
+import { savePhoto, withPhotoUrl } from "./files";
 import { countFoods, MAX_FOODS, readFoods, searchFoods } from "./foods";
 import { paginateList, searchWords } from "./lists";
 
@@ -45,6 +52,16 @@ export async function getIngredient(
 	const id = ctx.db.normalizeId("ingredients", address);
 	const ingredient = id && (await ctx.db.get(id));
 	return ingredient?.workspaceId === workspace._id ? ingredient : null;
+}
+
+/** An ingredient with the address of its photo, for everything that shows one. */
+export async function showIngredient(
+	ctx: FileReader,
+	workspace: Doc<"workspaces">,
+	address: string,
+) {
+	const ingredient = await getIngredient(ctx, workspace, address);
+	return ingredient && withPhotoUrl(ctx, ingredient);
 }
 
 export async function requireIngredient(
@@ -169,11 +186,23 @@ async function checkPartOf(
 	}
 }
 
+export async function listIngredientsWithPhotos(
+	ctx: FileReader,
+	workspace: Doc<"workspaces">,
+	args: Parameters<typeof listIngredients>[2],
+) {
+	const { page, ...paging } = await listIngredients(ctx, workspace, args);
+	return {
+		...paging,
+		page: await Promise.all(page.map((row) => withPhotoUrl(ctx, row))),
+	};
+}
+
 /** With the `food` it's made from, the ingredient is linked to that. */
 export async function createIngredient(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
-	values: IngredientFields,
+	values: EnteredIngredient,
 	food?: Doc<"foods">,
 ) {
 	if (food && (await getIngredientOfFood(ctx, workspace, food))) {
@@ -182,7 +211,7 @@ export async function createIngredient(
 	await checkPartOf(ctx, workspace, values);
 	return ctx.db.insert("ingredients", {
 		workspaceId: workspace._id,
-		...values,
+		...(await savePhoto(ctx, workspace, values)),
 		foodIds: food && { [food.source]: food._id },
 	});
 }
@@ -190,11 +219,15 @@ export async function createIngredient(
 export async function updateIngredient(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
-	{ _id }: Doc<"ingredients">,
+	{ _id, photoId }: Doc<"ingredients">,
 	changes: z.output<typeof updateIngredientSchema>,
 ) {
 	await checkPartOf(ctx, workspace, changes, _id);
-	await ctx.db.patch("ingredients", _id, changes);
+	await ctx.db.patch(
+		"ingredients",
+		_id,
+		await savePhoto(ctx, workspace, changes, photoId),
+	);
 }
 
 export async function archiveIngredient(
