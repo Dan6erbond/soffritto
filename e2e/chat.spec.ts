@@ -8,6 +8,7 @@ import {
 	messageBox,
 	test,
 } from "./fixtures";
+import { screenshot } from "./screenshot";
 
 /** An answer takes its time, above all when other tests run at once. */
 const expectSoon = expect.configure({ timeout: 20_000 });
@@ -196,6 +197,7 @@ test("the AI asks before it archives, also after a reload", async ({
 		name: "Should the AI do this?",
 	});
 	await expectSoon(question.getByRole("link", { name: "Leek" })).toBeVisible();
+	await screenshot(page, "approval");
 	await page.reload();
 	await question.getByRole("button", { name: "Yes, do it" }).click();
 	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
@@ -211,12 +213,14 @@ test("a question has choices to tap, and a suggestion is taken with Tab", async 
 	await askInChat(page, "Which leek");
 	const choice = page.getByRole("button", { name: "The green one" });
 	await expectSoon(choice).toBeEnabled();
+	await screenshot(page, "question");
 	await choice.click();
 	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
 	await expect(choice).toBeDisabled();
 
 	await askInChat(page, "Suggest something");
 	await expectSoon(page.getByText("How long?")).toBeVisible();
+	await screenshot(page, "suggestion");
 	await messageBox(page).press("Tab");
 	await expect(messageBox(page)).toHaveText("How long?");
 	// Without a suggestion, Tab moves on.

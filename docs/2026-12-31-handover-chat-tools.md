@@ -1,0 +1,101 @@
+# Handover: tools in the chat
+
+**Goal**: The AI in the chat can work with the workspace, but asks before big changes, and everything it changed can be undone. This is the issue [Let the chat use tools, with approval and undo](https://github.com/Dan6erbond/soffritto/issues/80), plus the search part of [issue 82](https://github.com/Dan6erbond/soffritto/issues/82).
+
+**State**: Approvals, questions with choices, suggested messages and web search are built, in the draft pull request [Let the chat ask first, ask questions, suggest replies and search the web](https://github.com/Dan6erbond/soffritto/pull/106). It builds on [pull request 97](https://github.com/Dan6erbond/soffritto/pull/97), the chat itself. Lint, types, the check for duplicates and the function tests pass. No real AI provider has been tried yet.
+
+**Next**: Try it with a real model, then fix what that shows.
+
+**Needs you**: Try the steps in the pull request with your own key, and merge pull request 97 first.
+
+Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
+
+## Tasks
+
+### 🔴 Try the tools with a real model
+
+**Status**: needs you
+
+**Why**: All tests use scripted answers. They can't show whether a model picks the right tool, suggests messages worth sending, or whether each provider accepts its search tool.
+
+**How**: Follow "Try it" in the pull request. `AI_KEY=… AI_MODEL=anthropic/claude-sonnet-5.6 npm run test:model` also asks a real model six questions through OpenRouter, including one with an instruction hidden in an ingredient. It costs a little and has never run.
+
+### 🟡 Look at the cards and the faded suggestion
+
+**Status**: open
+
+**Why**: Nobody has seen them on a screen yet. The end-to-end tests passed on GitHub, but locally the computer was too busy: Convex stopped queries after its limit of one second, and the app showed "Something went wrong".
+
+**How**: With Docker running, `E2E_SCREENSHOTS=on npm run test:e2e -- chat.spec.ts` saves pictures named `approval`, `question` and `suggestion` in `e2e/.output`.
+
+### 🟡 Show the model next to the person in `UserAvatar`
+
+**Status**: open
+
+**Why**: The issue asks for it. Records already store which model changed them, but no page on this branch shows who changed a record, so there's no place for it yet.
+
+### ⚪ Load tools only when they're needed
+
+**Status**: out of scope
+
+**Why**: The issue leaves this off until there are many tools.
+
+### ⚪ Tools for recipes
+
+**Status**: out of scope
+
+**Why**: Recipes don't exist on this branch. A new tool is a file in [`convex/lib/ai/tools/`](../convex/lib/ai/tools/), and `AGENTS.md` lists what else it needs.
+
+### ✅ ~~Ask before archiving, or changing more than five things~~
+
+**Status**: done
+
+<details>
+<summary>How it works</summary>
+
+[`convex/lib/chat_questions.ts`](../convex/lib/chat_questions.ts) is the only place that answers an open tool call. After a yes it starts a new run, with the rights of the person who said yes. The names on the card come from [`src/lib/ai/tool-subjects.ts`](../src/lib/ai/tool-subjects.ts).
+
+</details>
+
+### ✅ ~~Ask questions with choices~~
+
+**Status**: done
+
+<details>
+<summary>How it works</summary>
+
+The tool is `ask_user`. A tapped choice becomes the result of the tool call, and a typed answer works too. The buttons are in [`src/components/chat/tool-question.tsx`](../src/components/chat/tool-question.tsx).
+
+</details>
+
+### ✅ ~~Suggest the next message~~
+
+**Status**: done
+
+<details>
+<summary>How it works</summary>
+
+The tool is `suggest_reply`, and the answer ends with it, so it needs no further call to the model. [`src/components/chat/suggestion-plugin.tsx`](../src/components/chat/suggestion-plugin.tsx) shows it as faded text in the message box. Tab or the right arrow takes it.
+
+</details>
+
+### ✅ ~~Search the web, with sources~~
+
+**Status**: done
+
+<details>
+<summary>How it works</summary>
+
+[`convex/lib/ai/search.ts`](../convex/lib/ai/search.ts) turns on the provider's own search for models with the ability `search`. The same file rewrites old searches for providers that can't read them.
+
+</details>
+
+## Files shared with the chat feedback work
+
+Pull request 97 is still changing, and this branch touches three files it owns, so conflicts are most likely there:
+
+- [`message-editor.tsx`](../src/components/chat/message-editor.tsx) mounts the suggestion and uses it as the placeholder
+- [`message-box.tsx`](../src/components/chat/message-box.tsx) passes the suggestion on
+- [`models-form.tsx`](../src/components/ai/models-form.tsx) offers the ability to search only for providers that have it
+
+The reasons for the decisions are in the pull request, under "Decisions".
