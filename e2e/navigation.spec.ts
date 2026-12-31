@@ -84,3 +84,17 @@ test.describe("on a small phone", () => {
 		});
 	}
 });
+
+test("an icon button says what it does, also before signing in", async ({
+	page,
+}) => {
+	await page.goto("/login");
+	await expect(async () => {
+		await page.mouse.move(0, 0);
+		await page.getByRole("button", { name: "Dark" }).hover();
+		await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(
+			"Dark",
+			{ timeout: 1000 },
+		);
+	}).toPass();
+});

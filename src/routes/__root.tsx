@@ -16,6 +16,7 @@ import { ConvexQueryCacheProvider } from "convex-helpers/react/cache";
 import { useEffect } from "react";
 import { ErrorPage, NotFoundPage } from "#/components/error-pages";
 import { Toaster } from "#/components/ui/sonner";
+import { TooltipProvider } from "#/components/ui/tooltip";
 import { useCookieState } from "#/hooks/use-cookie-state";
 import { authClient } from "#/lib/auth-client";
 import { getToken } from "#/lib/auth-server";
@@ -94,7 +95,9 @@ function Root() {
 		>
 			<ConvexQueryCacheProvider>
 				<NuqsAdapter>
-					<Outlet />
+					<TooltipProvider>
+						<Outlet />
+					</TooltipProvider>
 				</NuqsAdapter>
 			</ConvexQueryCacheProvider>
 		</ConvexBetterAuthProvider>
