@@ -89,7 +89,7 @@ export function ModelPicker({
 					<div
 						ref={scroller}
 						hidden={items.length === 0}
-						className="max-h-72 overflow-y-auto overscroll-contain rounded-lg border p-1"
+						className="scrollbar-thin scrollbar-track-transparent max-h-72 overflow-y-auto overscroll-contain rounded-lg border p-1"
 					>
 						<ComboboxList
 							className="relative max-h-none overflow-visible p-0"
