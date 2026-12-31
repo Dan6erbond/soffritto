@@ -12,7 +12,6 @@ import {
 	type Measure,
 } from "#/lib/schemas/food";
 import {
-	foodSourceSchema,
 	type SuggestedFood,
 	suggestedFoodSchema,
 } from "#/lib/schemas/food-data";
@@ -21,9 +20,7 @@ import type {
 	findIngredientSchema,
 	updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
-import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { ActionCtx } from "../_generated/server";
 import type {
 	ArchiveCtx,
 	AuthedMutationCtx,
@@ -31,11 +28,15 @@ import type {
 	Reader,
 	Writer,
 } from "./context";
+import { type Counter, linkedFoodCount } from "./counts";
 import { fail } from "./errors";
 import { savePhoto, withPhotoUrl } from "./files";
-import { countFoods, MAX_FOODS, readFoods, searchFoods } from "./foods";
+import { isImportingFoods } from "./food_imports";
+import { countFoods, readFoods, searchFoods } from "./foods";
+import { advanceJob, startJob } from "./jobs";
 import { searchWords } from "./lists";
 import { listOfWorkspace, searchWorkspace } from "./workspace_lists";
+import { getWorkspace } from "./workspaces";
 
 /** How many search results to compare with a name. */
 const MAX_SIMILAR = 50;
@@ -384,57 +385,46 @@ export async function suggestFoods(
 	return suggestions;
 }
 
-/** How many foods aren't linked to an ingredient of the workspace. */
-export async function countNewFoods(ctx: Reader, workspace: Doc<"workspaces">) {
-	const linked = await Promise.all(
-		foodSourceSchema.options.map((source) =>
-			ctx.db
-				.query("ingredients")
-				.withIndex(`by_workspaceId_and_foodIds_${source}`, (q) =>
-					q.eq("workspaceId", workspace._id).gt(`foodIds.${source}`, undefined),
-				)
-				.take(MAX_FOODS),
-		),
-	);
-	return (await countFoods(ctx)) - linked.flat().length;
+/**
+ * How many foods aren't linked to an ingredient of the workspace. Null while foods are
+ * being imported, because the number would keep rising.
+ */
+export async function countNewFoods(
+	ctx: Counter & Reader,
+	{ _id: namespace }: Doc<"workspaces">,
+) {
+	if (await isImportingFoods(ctx)) return null;
+	const [all, linked] = await Promise.all([
+		countFoods(ctx),
+		linkedFoodCount.sum(ctx, { namespace }),
+	]);
+	return all - linked;
 }
 
 export async function startAddingFoods(
 	ctx: AuthedMutationCtx,
 	{ _id: workspaceId }: Doc<"workspaces">,
 ) {
-	await ctx.scheduler.runAfter(0, internal.ingredients.runAddAllFoods, {
-		workspaceId,
-		startedBy: ctx.user.id,
-	});
-}
-
-/** Keeps no record of its progress: whoever starts it again adds only what is missing. */
-export async function runAddingFoods(
-	ctx: ActionCtx,
-	job: { workspaceId: Id<"workspaces">; startedBy: string },
-) {
-	let cursor: string | null = null;
-	do {
-		cursor = await ctx.runMutation(internal.ingredients.addFoodBatch, {
-			...job,
-			cursor,
-		});
-	} while (cursor !== null);
+	if (await isImportingFoods(ctx)) fail("job_running");
+	const total = await countFoods(ctx);
+	await startJob(ctx, { kind: "addFoods", workspaceId, total });
 }
 
 /** Adds one batch of all foods, and returns where the next one starts. */
 export async function addFoodBatch(
 	ctx: Writer,
-	workspace: Doc<"workspaces">,
+	job: Doc<"jobs">,
 	cursor: string | null,
 ): Promise<string | null> {
+	if (!job.workspaceId) throw new Error("Foods are added to a workspace.");
+	const workspace = await getWorkspace(ctx, job.workspaceId);
 	const { page, isDone, continueCursor } = await readFoods(ctx, {
 		cursor,
 		numItems: FOODS_PER_BATCH,
 	});
 	// One after the other, because two foods can have the same name.
 	for (const food of page) await addFood(ctx, workspace, food);
+	await advanceJob(ctx, job, { done: page.length });
 	return isDone ? null : continueCursor;
 }
 

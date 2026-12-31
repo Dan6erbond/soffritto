@@ -1,6 +1,5 @@
 import { mapValues } from "es-toolkit";
 import { z } from "zod";
-import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { namedSchema } from "./common/named";
 import { searchableSchema } from "./common/searchable";
@@ -52,31 +51,3 @@ export const foodDetailsSchema = listedFoodSchema.extend(
 	foodFieldsSchema.shape,
 );
 export type FoodDetails = z.infer<typeof foodDetailsSchema>;
-
-export const foodImportSchema = auditableSchema.extend({
-	source: foodSourceSchema,
-	/** Foods saved so far, and how many of them were new or had changed. */
-	total: z.number(),
-	added: z.number(),
-	updated: z.number(),
-	finishedAt: z.number().optional(),
-	failedAt: z.number().optional(),
-});
-
-export const listedFoodImportSchema = foodImportSchema.pick({
-	total: true,
-	added: true,
-	updated: true,
-	finishedAt: true,
-	failedAt: true,
-});
-export type ListedFoodImport = z.infer<typeof listedFoodImportSchema>;
-
-/** Where the import of a source stands. Null if there was none. */
-export const foodSourceStatusSchema = z.object({
-	source: foodSourceSchema,
-	latest: listedFoodImportSchema.nullable(),
-	/** Tells how many foods there are, also while the next import runs. */
-	latestFinished: listedFoodImportSchema.nullable(),
-});
-export type FoodSourceStatus = z.infer<typeof foodSourceStatusSchema>;
