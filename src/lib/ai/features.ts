@@ -3,6 +3,7 @@ import type {
 	AiModelKind,
 	ListedAiProvider,
 	ModelChoice,
+	OfferedModel,
 } from "../schemas/ai-provider";
 
 /** What each feature needs, and whether people can pick among several models. */
@@ -18,13 +19,13 @@ export const aiFeatures: Record<
 
 /** Every connected model that a feature could use. */
 export const modelsFor = (
-	providers: readonly Pick<ListedAiProvider, "_id" | "models">[],
+	providers: readonly Pick<ListedAiProvider, "_id" | "name" | "models">[],
 	feature: AiFeature,
-): ModelChoice[] =>
-	providers.flatMap(({ _id, models }) =>
+): OfferedModel[] =>
+	providers.flatMap(({ _id, name, models }) =>
 		models
 			.filter(({ kind }) => kind === aiFeatures[feature].kind)
-			.map(({ id }) => ({ providerId: _id, model: id })),
+			.map(({ id }) => ({ providerId: _id, model: id, provider: name })),
 	);
 
 export const isSameModel = (a: ModelChoice, b: ModelChoice) =>

@@ -172,6 +172,12 @@ export const modelChoiceSchema = z.object({
 });
 export type ModelChoice = z.infer<typeof modelChoiceSchema>;
 
+/** A model for people to pick, with the name of its provider. */
+export const offeredModelSchema = modelChoiceSchema.extend({
+	provider: z.string(),
+});
+export type OfferedModel = z.infer<typeof offeredModelSchema>;
+
 /** The features that are on. An object each, so that they can get more settings. */
 export const aiFeaturesSchema = z.partialRecord(
 	aiFeatureSchema,

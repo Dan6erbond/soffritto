@@ -1,16 +1,25 @@
+import { ChevronDown } from "lucide-react";
 import { MappedIcon } from "#/components/choices/mapped-icon";
-import { Field, FieldDescription, FieldLabel } from "#/components/ui/field";
+import { Button } from "#/components/ui/button";
 import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "#/components/ui/select";
+	DropdownMenu,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
+import { Field, FieldDescription, FieldLabel } from "#/components/ui/field";
 import { useAiProviders } from "#/hooks/use-ai-providers";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
-import { aiFeatures, isSameModel, modelsFor } from "#/lib/ai/features";
+import {
+	aiFeatures,
+	hasModel,
+	isSameModel,
+	modelsFor,
+} from "#/lib/ai/features";
 import { aiFeatureIcons, aiFeatureLabels } from "#/lib/ai/labels";
 import {
 	type AiFeature,
@@ -19,6 +28,7 @@ import {
 } from "#/lib/schemas/ai-provider";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
+import { ModelGroups } from "./model-groups";
 
 /** Turns each AI feature on, by picking its models. */
 export function FeatureModels() {
@@ -57,38 +67,13 @@ function FeatureField({ feature }: { feature: AiFeature }) {
 	const pick = (models: ModelChoice[]) =>
 		save.mutate({ workspaceId, feature, models });
 
-	const labelOf = ({ providerId, model }: ModelChoice) => {
-		const provider = providers.find(({ _id }) => _id === providerId);
-		return provider ? `${model} · ${provider.name}` : model;
-	};
 	const { hasModelMenu } = aiFeatures[feature];
 	const available = modelsFor(providers, feature);
 	const picked = workspace.aiFeatures?.[feature]?.models ?? [];
 	const off =
 		available.length > 0 ? m.ai_feature_off() : m.ai_feature_no_model();
-
-	const content = (
-		<>
-			<SelectTrigger id={`feature-${feature}`} className="w-full">
-				<SelectValue>
-					{picked.length > 0 ? picked.map(labelOf).join(", ") : off}
-				</SelectValue>
-			</SelectTrigger>
-			<SelectContent>
-				{!hasModelMenu && <SelectItem value={null}>{off}</SelectItem>}
-				{available.map((choice) => (
-					<SelectItem key={labelOf(choice)} value={choice}>
-						{labelOf(choice)}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</>
-	);
-	const props = {
-		disabled: available.length === 0,
-		isItemEqualToValue: (a: ModelChoice | null, b: ModelChoice | null) =>
-			a === b || (!!a && !!b && isSameModel(a, b)),
-	};
+	const keyOf = ({ providerId, model }: ModelChoice) =>
+		`${providerId} ${model}`;
 
 	return (
 		<Field>
@@ -96,21 +81,75 @@ function FeatureField({ feature }: { feature: AiFeature }) {
 				<MappedIcon icons={aiFeatureIcons} value={feature} />
 				{aiFeatureLabels[feature]()}
 			</FieldLabel>
-			{hasModelMenu ? (
-				<Select {...props} multiple value={picked} onValueChange={pick}>
-					{content}
-				</Select>
-			) : (
-				<Select
-					{...props}
-					value={picked[0] ?? null}
-					onValueChange={(choice: ModelChoice | null) =>
-						pick(choice ? [choice] : [])
+			<DropdownMenu>
+				<DropdownMenuTrigger
+					disabled={available.length === 0}
+					render={
+						<Button
+							id={`feature-${feature}`}
+							variant="outline"
+							className="w-full justify-between font-normal"
+						/>
 					}
 				>
-					{content}
-				</Select>
-			)}
+					<span className="truncate">
+						{picked.map(({ model }) => model).join(", ") || off}
+					</span>
+					<ChevronDown />
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="start">
+					{hasModelMenu ? (
+						<ModelGroups models={available}>
+							{({ providerId, model }) => {
+								const choice = { providerId, model };
+								return (
+									<DropdownMenuCheckboxItem
+										key={keyOf(choice)}
+										checked={hasModel(picked, choice)}
+										onCheckedChange={(isPicked) =>
+											pick(
+												isPicked
+													? [...picked, choice]
+													: picked.filter(
+															(other) => !isSameModel(other, choice),
+														),
+											)
+										}
+									>
+										<span className="wrap-anywhere">{model}</span>
+									</DropdownMenuCheckboxItem>
+								);
+							}}
+						</ModelGroups>
+					) : (
+						<DropdownMenuRadioGroup value={picked[0] ? keyOf(picked[0]) : ""}>
+							<DropdownMenuRadioItem
+								value=""
+								closeOnClick
+								onClick={() => pick([])}
+							>
+								{off}
+							</DropdownMenuRadioItem>
+							<DropdownMenuSeparator />
+							<ModelGroups models={available}>
+								{({ providerId, model }) => {
+									const choice = { providerId, model };
+									return (
+										<DropdownMenuRadioItem
+											key={keyOf(choice)}
+											value={keyOf(choice)}
+											closeOnClick
+											onClick={() => pick([choice])}
+										>
+											<span className="wrap-anywhere">{model}</span>
+										</DropdownMenuRadioItem>
+									);
+								}}
+							</ModelGroups>
+						</DropdownMenuRadioGroup>
+					)}
+				</DropdownMenuContent>
+			</DropdownMenu>
 			{hasModelMenu && available.length > 1 && (
 				<FieldDescription>{m.ai_feature_several()}</FieldDescription>
 			)}
