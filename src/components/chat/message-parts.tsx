@@ -24,6 +24,8 @@ export function MessageParts({
 }) {
 	return parts.map((part, index) => {
 		const isOpen = isWriting && index === parts.length - 1;
+		// The message box shows it.
+		if (part.type === "tool-call" && part.name === "suggest_reply") return null;
 		if (part.type === "tool-call") {
 			const result = parts.find(
 				(other): other is ToolResultPart =>

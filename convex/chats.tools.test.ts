@@ -1,9 +1,9 @@
 import { convertSchemaToJsonSchema } from "@tanstack/ai";
 import { afterEach, expect, test, vi } from "vitest";
-import { shownMessages } from "#/lib/chats";
+import { shownMessages, suggestionOf } from "#/lib/chats";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { chatTools } from "./lib/ai/tools";
+import { chatTools, talkingTools } from "./lib/ai/tools";
 import { seedAi, serveAi, setupConvex } from "./test.setup";
 
 const { create, get, update } = api.ingredients;
@@ -362,6 +362,65 @@ test("changing more than five things needs a yes, and is undone as a whole", asy
 	expect(await show(otherId)).toMatchObject({ nutrition: { kcal: 600 } });
 });
 
+const question = {
+	question: "Which leek?",
+	options: [{ label: "The green one" }, { label: "The white one" }],
+};
+
+test("a question waits for a tap, and the answer goes on with it", async () => {
+	const { use, owner, workspaceId } = await seedTools();
+	const { toolCall, calls } = await use([{ tool: "ask_user", args: question }]);
+	// Nothing was written after the question, except the title.
+	expect(calls).toHaveLength(2);
+	const reply = (reply: { answer: string } | { approved: boolean }) =>
+		owner.mutation(api.chatRuns.reply, { ...toolCall, reply });
+	await expect(reply({ approved: true })).rejects.toThrow("chat_not_found");
+	const runId = await reply({ answer: "The green one" });
+	await expect(reply({ answer: "The white one" })).rejects.toThrow(
+		"chat_already_answered",
+	);
+	const next = serveAi(["Good choice."]);
+	await owner.action(api.chatAnswers.write, {
+		workspaceId,
+		runId: runId ?? expect.fail("Nothing goes on."),
+	});
+	expect(next).toHaveLength(1);
+	expect(next[0].messages.at(-1)).toMatchObject({
+		role: "tool",
+		content: JSON.stringify({ answer: "The green one" }),
+	});
+});
+
+test("a typed answer works, too", async () => {
+	const { use, member, workspaceId, model } = await seedTools();
+	const { chatId } = await use([{ tool: "ask_user", args: question }]);
+	const calls = serveAi(["Fine."]);
+	const { runId } = await member.mutation(api.chats.send, {
+		workspaceId,
+		chatId,
+		text: "Both",
+		model,
+		timeZone,
+	});
+	await member.action(api.chatAnswers.write, { workspaceId, runId });
+	const [tool, typed] = calls[0].messages.slice(-2);
+	expect(tool.content).toContain("may be the answer");
+	expect(typed.content).toContain("Both");
+});
+
+test("a suggestion ends the answer without another turn, unless nothing was said", async () => {
+	const { use } = await seedTools();
+	const suggest = { tool: "suggest_reply", args: { text: "And for 8?" } };
+	const { calls, parts } = await use(["Here you go.", suggest]);
+	// The answer and the title.
+	expect(calls).toHaveLength(2);
+	expect(suggestionOf([{ id: "1", role: "assistant", parts }])).toBe(
+		"And for 8?",
+	);
+	const silent = await use([suggest]);
+	expect(silent.calls).toHaveLength(3);
+});
+
 type JsonSchema = {
 	description?: string;
 	properties?: Record<string, JsonSchema>;
@@ -387,29 +446,29 @@ function undescribed(schema: JsonSchema, path: string): string[] {
 	];
 }
 
-const schemaOf = ({ definition }: (typeof chatTools)[number]) =>
-	convertSchemaToJsonSchema(definition.inputSchema) as JsonSchema;
+const definitions = [
+	...talkingTools,
+	...chatTools.map(({ definition }) => definition),
+];
+const schemaOf = ({ inputSchema }: (typeof definitions)[number]) =>
+	convertSchemaToJsonSchema(inputSchema) as JsonSchema;
 /** Names of languages explain themselves. */
 const isLanguage = (path: string) => /\.(en|de)$/.test(path);
 
 test("every argument of a tool has a description", () => {
-	const missing = chatTools.flatMap((tool) =>
-		undescribed(schemaOf(tool), tool.definition.name),
+	const missing = definitions.flatMap((tool) =>
+		undescribed(schemaOf(tool), tool.name),
 	);
 	expect(missing.filter((path) => !isLanguage(path))).toEqual([]);
 });
 
 test("the tools stay small, and their first sentences too", () => {
-	for (const { definition } of chatTools) {
-		const [first] = definition.description.split(". ");
-		expect(first.length, definition.name).toBeLessThan(120);
+	for (const { name, description } of definitions) {
+		const [first] = description.split(". ");
+		expect(first.length, name).toBeLessThan(120);
 	}
 	const sent = JSON.stringify(
-		chatTools.map((tool) => [
-			tool.definition.name,
-			tool.definition.description,
-			schemaOf(tool),
-		]),
+		definitions.map((tool) => [tool.name, tool.description, schemaOf(tool)]),
 	);
 	// About four characters are a token.
 	expect(sent.length / 4).toBeLessThan(5000);

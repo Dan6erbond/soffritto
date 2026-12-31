@@ -1,6 +1,7 @@
 import {
 	type AnyTextAdapter,
 	chat,
+	combineStrategies,
 	defineChatMiddleware,
 	maxIterations,
 } from "@tanstack/ai";
@@ -28,10 +29,16 @@ import { chatPrompt } from "./prompts/chat";
 import { titlePrompt } from "./prompts/title";
 import { toolsPrompt, withoutToolsPrompt } from "./prompts/tools";
 import { saveStream } from "./stream";
-import { chatTools } from "./tools";
+import { chatTools, talkingTools } from "./tools";
+import { endsWithSuggestion } from "./tools/suggest_reply";
 
 /** What every call that may use tools has in common. */
-export const agentOptions = { agentLoopStrategy: maxIterations(20) };
+export const agentOptions = {
+	agentLoopStrategy: combineStrategies([
+		maxIterations(20),
+		({ messages }) => !endsWithSuggestion(messages),
+	]),
+};
 
 /** Leaves room for the answer. */
 const SHARE_OF_CONTEXT = 0.75;
@@ -137,7 +144,12 @@ export async function answerChat(
 				runId,
 				abortController,
 				tools: run.canUseTools
-					? chatTools.map((tool) => serverTool(ctx, runId, countChange, tool))
+					? [
+							...talkingTools,
+							...chatTools.map((tool) =>
+								serverTool(ctx, runId, countChange, tool),
+							),
+						]
 					: [],
 				systemPrompts: [
 					chatPrompt,

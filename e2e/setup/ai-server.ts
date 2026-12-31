@@ -94,6 +94,20 @@ async function writeAnswer(messages: string, response: ServerResponse) {
 			category: "herbs_and_spices",
 		});
 		finish_reason = "tool_calls";
+	} else if (asked("Archive ")) {
+		const id = messages.match(/.*Archive (\w+)/)?.[1];
+		use("archive_ingredients", { ingredientIds: [id] });
+		finish_reason = "tool_calls";
+	} else if (asked("Which leek")) {
+		use("ask_user", {
+			question: "Green or white?",
+			options: [{ label: "The green one" }, { label: "The white one" }],
+		});
+		finish_reason = "tool_calls";
+	} else if (asked("Suggest something")) {
+		write("Roast it.");
+		use("suggest_reply", { text: "How long?" });
+		finish_reason = "tool_calls";
 	} else {
 		write("Toast it with **butter**.");
 	}

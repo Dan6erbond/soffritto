@@ -124,9 +124,12 @@ export async function closeOpenCalls(
 		const hasBegun =
 			lastRun?.continues === runId && run?.approvedCalls?.includes(call.id);
 		const why = hasBegun ? "brokeOff" : "cancelled";
+		const reason = isQuestion(call)
+			? "They wrote a message instead, which may be the answer."
+			: reasons[why];
 		await saveResult(ctx, chat, runId, end + index, call, {
 			notRun: why,
-			reason: reasons[why],
+			reason,
 		});
 	}
 }

@@ -21,7 +21,7 @@ import {
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { isSameModel } from "#/lib/ai/features";
-import { runState } from "#/lib/chats";
+import { runState, suggestionOf } from "#/lib/chats";
 import { chatLink } from "#/lib/links";
 import type { OfferedModel } from "#/lib/schemas/ai-provider";
 import { m } from "#/paraglide/messages";
@@ -57,6 +57,11 @@ export function OpenChat({ loaded }: OpenChatProps) {
 
 	const run = chat.lastRun;
 	const isRunning = run !== undefined && runState(run) === "running";
+	const last = entries.at(-1);
+	const suggestion =
+		last?.type === "answer" && !isRunning
+			? suggestionOf(last.messages)
+			: undefined;
 	const sendText = (text?: string) =>
 		model &&
 		send({
@@ -108,6 +113,7 @@ export function OpenChat({ loaded }: OpenChatProps) {
 										onModelChange={setPicked}
 										onSend={async (text) => sendText(text)}
 										isSending={isSending}
+										suggestion={suggestion}
 										onStop={
 											isRunning
 												? () => stop.mutate({ workspaceId, runId: run._id })

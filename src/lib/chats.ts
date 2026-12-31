@@ -7,6 +7,7 @@ import {
 } from "@tanstack/ai/client";
 import { z } from "zod";
 import { CHAT_TITLE_LENGTH, type ListedRun } from "./schemas/chat";
+import { suggestReplySchema } from "./schemas/chat-tool";
 
 /** One line that fits into the list of chats. */
 export function titleFrom(text: string) {
@@ -45,6 +46,16 @@ export function parseJson(text: unknown): unknown {
 	} catch {
 		return undefined;
 	}
+}
+
+/** What the AI thinks could be written next, from the messages of its answer. */
+export function suggestionOf(messages: UIMessage[]) {
+	const last = messages
+		.at(-1)
+		?.parts.filter(({ type }) => type !== "tool-result")
+		.at(-1);
+	if (last?.type !== "tool-call" || last.name !== "suggest_reply") return;
+	return suggestReplySchema.safeParse(parseJson(last.arguments)).data?.text;
 }
 
 /** Saved messages as the interface shows them, where a tool call holds its result. */

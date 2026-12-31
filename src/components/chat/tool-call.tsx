@@ -1,6 +1,7 @@
 import type { MessagePart } from "@tanstack/ai/client";
 import { useQuery } from "convex/react";
 import { Undo2, Wrench } from "lucide-react";
+import { z } from "zod";
 import { EntityBadge } from "#/components/entities/entity-badge";
 import { entityTypes } from "#/components/entities/entity-types";
 import { Button } from "#/components/ui/button";
@@ -31,11 +32,12 @@ import {
 import { toolSubjects } from "#/lib/ai/tool-subjects";
 import { parseJson } from "#/lib/chats";
 import { type ListedAction, notRunSchema } from "#/lib/schemas/chat";
-import { chatToolSchema } from "#/lib/schemas/chat-tool";
+import { askUserSchema, chatToolSchema } from "#/lib/schemas/chat-tool";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
 import type { Id } from "#convex/dataModel";
 import { ToolApproval } from "./tool-approval";
+import { ToolQuestion } from "./tool-question";
 
 export type ToolCallPart = Extract<MessagePart, { type: "tool-call" }>;
 export type ToolResultPart = Extract<MessagePart, { type: "tool-result" }>;
@@ -65,6 +67,20 @@ export function ToolCall({
 
 	const name = chatToolSchema.safeParse(call.name).data;
 	const title = name ? chatToolLabels[name]() : call.name;
+	const question = askUserSchema.safeParse(parseJson(call.arguments)).data;
+	if (name === "ask_user" && question) {
+		const { data } = z
+			.object({ answer: z.string() })
+			.safeParse(parseJson(result?.content));
+		return (
+			<ToolQuestion
+				{...replying}
+				question={question}
+				answer={data?.answer}
+				isOpen={state === "open"}
+			/>
+		);
+	}
 	const subjects = name && toolSubjects[name];
 	if (state === "open" && subjects) {
 		return (

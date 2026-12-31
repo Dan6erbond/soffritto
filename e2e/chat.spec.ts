@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { askInChat, createInvite, expect, messageBox, test } from "./fixtures";
+import { api } from "#convex/api";
+import {
+	askInChat,
+	convexAs,
+	createInvite,
+	expect,
+	messageBox,
+	test,
+} from "./fixtures";
 
 /** An answer takes its time, above all when other tests run at once. */
 const expectSoon = expect.configure({ timeout: 20_000 });
@@ -167,4 +175,49 @@ test("the AI adds an ingredient, and undo removes it", async ({
 	await expect(badge).toBeHidden();
 	await page.goto(`${workspace.path}/ingredients`);
 	await expect(page.getByText("No ingredients yet")).toBeVisible();
+});
+
+test("the AI asks before it archives, also after a reload", async ({
+	page,
+	chat,
+}) => {
+	const convex = await convexAs(page);
+	const [{ _id: workspaceId }] = await convex.query(api.workspaces.list, {});
+	const id = await convex.mutation(api.ingredients.create, {
+		workspaceId,
+		name: { en: "Leek" },
+		category: "produce",
+	});
+	await page.goto(chat);
+	await askInChat(page, `Archive ${id}`);
+	const question = page.getByRole("region", {
+		name: "Should the AI do this?",
+	});
+	await expectSoon(question.getByRole("link", { name: "Leek" })).toBeVisible();
+	await page.reload();
+	await question.getByRole("button", { name: "Yes, do it" }).click();
+	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
+	await expect(question).toBeHidden();
+	await expectSoon(page.getByRole("button", { name: "Undo" })).toBeVisible();
+});
+
+test("a question has choices to tap, and a suggestion is taken with Tab", async ({
+	page,
+	chat,
+}) => {
+	await page.goto(chat);
+	await askInChat(page, "Which leek");
+	const choice = page.getByRole("button", { name: "The green one" });
+	await expectSoon(choice).toBeEnabled();
+	await choice.click();
+	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
+	await expect(choice).toBeDisabled();
+
+	await askInChat(page, "Suggest something");
+	await expectSoon(page.getByText("How long?")).toBeVisible();
+	await messageBox(page).press("Tab");
+	await expect(messageBox(page)).toHaveText("How long?");
+	// Without a suggestion, Tab moves on.
+	await messageBox(page).press("Tab");
+	await expect(messageBox(page)).not.toBeFocused();
 });
