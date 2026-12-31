@@ -60,11 +60,11 @@ In a test, use `test` from `e2e/fixtures.ts`. Its `user` is a new account for th
 
 ## Deploying
 
-`npm run deploy` works with any Convex: set `CONVEX_DEPLOY_KEY`, or the two `CONVEX_SELF_HOSTED_` values, and `SITE_URL` to the address of the app. It builds the app for that Convex, deploys the functions, and sets `SITE_URL` and `BETTER_AUTH_SECRET` in Convex. An existing secret is kept.
+`npm run deploy` works with any Convex: set `CONVEX_DEPLOY_KEY`, or the two `CONVEX_SELF_HOSTED_` values, and `SITE_URL` to the address of the app. It builds the app for that Convex, deploys the functions, sets `SITE_URL` and `BETTER_AUTH_SECRET` in Convex, and runs the migrations in `convex/migrations.ts` that haven't run there yet. An existing secret is kept.
 
 If the stored data doesn't fit the new schema, the deployment fails. With `npm run deploy -- --reset-on-schema-mismatch`, it **deletes all data in that Convex**, accounts included, and tries again.
 
-On Vercel, `vercel.json` runs this for you, with the reset turned on while the app is in development. The project needs:
+On Vercel, `vercel.json` runs this for you, with the reset turned on for previews only. If a production deployment doesn't fit the stored data, it fails and the data stays. The project needs:
 
 - the [Convex integration](https://vercel.com/marketplace/convex), which gives builds access to Convex. Production has one Convex, and each other branch gets its own. Without the integration, add `CONVEX_DEPLOY_KEY` yourself: a production key for the Production environment, and a preview key for the Preview environment.
 - **Enable access to System Environment Variables**, in the project's environment variables. The addresses come from there, so you don't need `SITE_URL`.
