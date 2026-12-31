@@ -327,5 +327,14 @@
 	"food_count": "{count} Lebensmittel",
 	"licence_database": "Datenbank:",
 	"licence_contents": "Inhalte:",
-	"foods_hint": "Importiere fertige Lebensmittel und sieh sie durch."
+	"foods_hint": "Importiere fertige Lebensmittel und sieh sie durch.",
+	"error_food_not_found": "Dieses Lebensmittel gibt es nicht mehr.",
+	"error_food_already_linked": "Eine andere Zutat verwendet dieses fertige Lebensmittel schon.",
+	"foods_starter": "Fertige Lebensmittel",
+	"food_linked": "Ausgefüllt mit {name}",
+	"food_unlink": "Verknüpfung mit dem Lebensmittel entfernen",
+	"foods_add_all": "Fertige Lebensmittel importieren",
+	"foods_add_all_text": "{count} Lebensmittel sind hier neu. Wenn du schon eine Zutat mit demselben Namen hast, wird sie mit dem Lebensmittel verknüpft, und nur ihre leeren Felder werden ausgefüllt.",
+	"foods_add_all_none": "Alle fertigen Lebensmittel sind schon in deinen Zutaten.",
+	"foods_add_all_started": "Die Lebensmittel werden hinzugefügt und erscheinen nach und nach in der Liste."
 }

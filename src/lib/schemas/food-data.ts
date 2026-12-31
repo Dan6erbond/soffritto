@@ -1,3 +1,4 @@
+import { mapValues } from "es-toolkit";
 import { z } from "zod";
 import { auditSchema } from "./common/audit";
 import { idField } from "./common/id";
@@ -21,6 +22,18 @@ export const foodSchema = searchableSchema
 	.extend(sourceFoodSchema.shape)
 	.extend(namedSchema.shape)
 	.extend({ source: foodSourceSchema });
+
+/** For each source, the food that an ingredient is linked to. */
+export const foodIdsSchema = z.object(
+	mapValues(foodSourceSchema.enum, () => idField("foods").optional()),
+);
+
+/** A food that the form of an ingredient suggests, with what it fills in. */
+export const suggestedFoodSchema = foodFieldsSchema.extend({
+	_id: idField("foods"),
+	source: foodSourceSchema,
+});
+export type SuggestedFood = z.infer<typeof suggestedFoodSchema>;
 
 /** A food in the table for admins. */
 export const listedFoodSchema = foodSchema

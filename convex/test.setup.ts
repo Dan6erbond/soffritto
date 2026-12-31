@@ -1,6 +1,10 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
+import { vi } from "vitest";
+import type { Language } from "#/lib/schemas/common/localized";
 import { signUpRequestSchema } from "#/lib/schemas/user";
+import type de from "../e2e/open-tandoor-data/de.json";
+import type en from "../e2e/open-tandoor-data/en.json";
 import { api, components } from "./_generated/api";
 import authSchema from "./betterAuth/schema";
 import { createAuth } from "./lib/auth";
@@ -52,4 +56,20 @@ export async function seedWorkspace(t: TestConvex) {
 	const token = await owner.mutation(api.invites.create, { workspaceId });
 	await member.mutation(api.invites.accept, { token });
 	return { workspace, owner, member, outsider };
+}
+
+/** Answers downloads of foods with these files. An error stands for a server that is down. */
+export function serveFoods(
+	files: Record<Language, typeof en | typeof de> | "error",
+) {
+	vi.stubGlobal("fetch", async (url: string) => {
+		if (files === "error") return new Response("", { status: 503 });
+		return Response.json(files[url.endsWith("/de.json") ? "de" : "en"]);
+	});
+}
+
+/** Runs what a mutation has just scheduled. Needs `vi.useFakeTimers()`. */
+export async function finishJob(t: TestConvex) {
+	vi.advanceTimersByTime(1);
+	await t.finishInProgressScheduledFunctions();
 }

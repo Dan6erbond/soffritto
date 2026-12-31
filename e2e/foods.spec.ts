@@ -1,5 +1,8 @@
 import { clickToOpen, expect, test } from "./fixtures";
 
+// The first test imports the foods that the others use.
+test.describe.configure({ mode: "serial" });
+
 test("an admin imports foods, finds them and opens one", async ({
 	adminPage: page,
 }) => {
@@ -37,4 +40,47 @@ test("an admin imports foods, finds them and opens one", async ({
 	await page.goto("/admin/foods?category=inArray.cheese");
 	await expect(rows).toHaveCount(2);
 	await expect(table).toContainText("Fontina");
+});
+
+test("a food fills in a new ingredient, and all others follow at once", async ({
+	page,
+	workspace,
+}) => {
+	await page.goto(`${workspace.path}/ingredients`);
+	await page.getByRole("link", { name: "Add ingredient" }).first().click();
+	const calories = page.getByRole("textbox", { name: "Calories" });
+	await page.getByRole("textbox", { name: "Name", exact: true }).fill("lemo");
+	await calories.fill("30");
+	await page
+		.getByRole("group", { name: "Starter foods" })
+		.getByRole("button", { name: "Lemon", exact: true })
+		.click();
+	await expect(
+		page.getByText("Filled in from Open Tandoor Data"),
+	).toBeVisible();
+	await expect(
+		page.getByRole("textbox", { name: "Name (German)" }),
+	).toHaveValue("Zitrone");
+	await expect(page.getByRole("combobox", { name: "Category" })).toHaveValue(
+		"Fruit and vegetables",
+	);
+	await expect(calories).toHaveValue("30");
+	await page.getByRole("button", { name: "Save" }).click();
+
+	const drawer = page.getByRole("dialog", { name: "Lemon" });
+	await expect(
+		drawer.getByRole("link", { name: "Open Tandoor Data" }),
+	).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(drawer).toBeHidden();
+
+	const importAll = page.getByRole("button", { name: "Import starter foods" });
+	const dialog = page.getByRole("dialog", { name: "Import starter foods" });
+	await importAll.click();
+	await expect(dialog).toContainText("32 foods are new here.");
+	await dialog.getByRole("button", { name: "Import" }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole("link", { name: "Carrot" })).toBeVisible();
+	await importAll.click();
+	await expect(dialog).toContainText("Every starter food is already");
 });

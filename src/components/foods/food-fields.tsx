@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { z } from "zod";
 import { withFieldGroup } from "#/components/form/use-app-form";
 import { FieldLegend, FieldSet } from "#/components/ui/field";
@@ -20,7 +21,8 @@ export const foodFieldNames = {
 /** What a food is made of, in every form that edits one. */
 export const FoodFields = withFieldGroup({
 	defaultValues: emptyFood,
-	render: ({ group }) => (
+	props: { belowName: undefined as ReactNode },
+	render: ({ group, belowName }) => (
 		<>
 			<group.AppField name="name">
 				{(field) => (
@@ -29,6 +31,7 @@ export const FoodFields = withFieldGroup({
 					</field.LocalizedField>
 				)}
 			</group.AppField>
+			{belowName}
 			<group.AppField name="category">
 				{(field) => (
 					<field.ChoiceField

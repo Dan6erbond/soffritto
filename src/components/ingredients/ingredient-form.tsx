@@ -2,7 +2,7 @@ import { convexQuery } from "@convex-dev/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useDebounceValue } from "usehooks-ts";
-import type { z } from "zod";
+import { z } from "zod";
 import {
 	emptyFood,
 	FoodFields,
@@ -13,43 +13,93 @@ import { withForm } from "#/components/form/use-app-form";
 import { useLocalized } from "#/hooks/use-localized";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { ingredientLink } from "#/lib/links";
-import type {
+import { pickLanguage } from "#/lib/schemas/common/localized";
+import type { SuggestedFood } from "#/lib/schemas/food-data";
+import {
 	ingredientFormSchema,
-	ShownIngredient,
+	type ShownIngredient,
 } from "#/lib/schemas/ingredient";
+import { typedKeys } from "#/lib/typed-keys";
 import { m } from "#/paraglide/messages";
+import { getLocale } from "#/paraglide/runtime";
 import { api } from "#convex/api";
+import { FoodSuggestions } from "./food-suggestions";
 
 type IngredientValues = z.input<typeof ingredientFormSchema>;
 type IngredientId = ShownIngredient["_id"];
 
 export const emptyIngredient: IngredientValues = emptyFood;
 
-/** For creating an ingredient and for changing one, which is `editing`. */
+type FoodLink = {
+	food: SuggestedFood | undefined;
+	onChange: (food: SuggestedFood | undefined) => void;
+};
+
+/**
+ * For creating an ingredient and for changing one, which is `editing`. With a `foodLink`,
+ * it suggests foods, and says which one was picked.
+ */
 export const IngredientForm = withForm({
 	defaultValues: emptyIngredient,
-	props: { editing: undefined as IngredientId | undefined },
-	render: ({ form, editing }) => (
-		<FormRoot form={form}>
-			<form.Subscribe selector={(state) => state.values.name}>
-				{(name) => (
-					<ExistingIngredient
-						names={Object.values(name ?? {})}
-						except={editing}
-					/>
-				)}
-			</form.Subscribe>
-			<FoodFields form={form} fields={foodFieldNames} />
-			<form.AppField name="notes">
-				{(field) => (
-					<field.LocalizedField label={m.ingredient_notes()}>
-						{(input) => <field.RichTextField {...input} size="small" />}
-					</field.LocalizedField>
-				)}
-			</form.AppField>
-			<form.SubmitButton>{m.save()}</form.SubmitButton>
-		</FormRoot>
-	),
+	props: {
+		editing: undefined as IngredientId | undefined,
+		foodLink: undefined as FoodLink | undefined,
+	},
+	render: ({ form, editing, foodLink }) => {
+		/** Fills in the name, and every other field that is still empty. */
+		function pickFood(food: SuggestedFood | undefined) {
+			foodLink?.onChange(food);
+			if (!food) return;
+			const filled = z.encode(ingredientFormSchema, food);
+			for (const name of typedKeys(filled)) {
+				const { data, success } = ingredientFormSchema.shape[name].safeParse(
+					form.state.values[name],
+				);
+				const isEmpty = success
+					? data === undefined
+					: form.state.values[name] == null;
+				if (name === "name" || isEmpty) {
+					form.setFieldValue(name, filled[name]);
+				}
+			}
+		}
+
+		return (
+			<FormRoot form={form}>
+				<FoodFields
+					form={form}
+					fields={foodFieldNames}
+					belowName={
+						<form.Subscribe selector={(state) => state.values.name}>
+							{(name) => (
+								<>
+									<ExistingIngredient
+										names={Object.values(name ?? {})}
+										except={editing}
+									/>
+									{foodLink && (
+										<FoodSuggestions
+											text={pickLanguage(name, getLocale())?.value ?? ""}
+											food={foodLink.food}
+											onPick={pickFood}
+										/>
+									)}
+								</>
+							)}
+						</form.Subscribe>
+					}
+				/>
+				<form.AppField name="notes">
+					{(field) => (
+						<field.LocalizedField label={m.ingredient_notes()}>
+							{(input) => <field.RichTextField {...input} size="small" />}
+						</field.LocalizedField>
+					)}
+				</form.AppField>
+				<form.SubmitButton>{m.save()}</form.SubmitButton>
+			</FormRoot>
+		);
+	},
 });
 
 /** Points to an ingredient that already has the name someone is typing. */

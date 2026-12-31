@@ -1,3 +1,4 @@
+import type { PaginationOptions } from "convex/server";
 import { stream } from "convex-helpers/server/stream";
 import { isEqual, mapValues } from "es-toolkit";
 import { foodList } from "#/lib/lists/foods";
@@ -11,9 +12,14 @@ import {
 	type SourceFood,
 	sourceFoodSchema,
 } from "#/lib/schemas/food-data";
+import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
 import type { Reader, Writer } from "./context";
-import { paginateList } from "./lists";
+import { fail } from "./errors";
+import { paginateList, searchWords } from "./lists";
+
+/** More than all sources have together, and few enough to read at once. */
+export const MAX_FOODS = 5000;
 
 /** One page of all foods. `language` is the one to sort names in. */
 export function listFoods(
@@ -45,6 +51,32 @@ export async function getFood(
 	const foodId = ctx.db.normalizeId("foods", id);
 	const food = foodId && (await ctx.db.get("foods", foodId));
 	return food && foodDetailsSchema.parse(food);
+}
+
+export async function requireFood(ctx: Reader, id: Id<"foods">) {
+	return (await ctx.db.get("foods", id)) ?? fail("food_not_found");
+}
+
+/** The foods that match a text, the best first. Read only as many as you need. */
+export function searchFoods(ctx: Reader, text: string) {
+	return ctx.db
+		.query("foods")
+		.withSearchIndex("search_text", (q) =>
+			q.search("searchText", searchWords(text)),
+		);
+}
+
+/** For work that goes through all foods in batches. */
+export function readFoods(ctx: Reader, paginationOpts: PaginationOptions) {
+	return ctx.db.query("foods").paginate(paginationOpts);
+}
+
+export async function countFoods(ctx: Reader) {
+	return (await ctx.db.query("foods").take(MAX_FOODS)).length;
+}
+
+export async function hasFoods(ctx: Reader) {
+	return (await ctx.db.query("foods").first()) !== null;
 }
 
 /**

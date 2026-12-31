@@ -6,25 +6,33 @@ import { namedSchema } from "./common/named";
 import { searchableSchema } from "./common/searchable";
 import { updateSchemaOf } from "./common/update";
 import { foodFieldsSchema, foodFormSchema } from "./food";
+import { foodIdsSchema } from "./food-data";
 import { richTextCodec, richTextSchema } from "./rich-text";
 
 /** What people enter about an ingredient. */
-export const createIngredientSchema = foodFieldsSchema.extend({
+export const ingredientFieldsSchema = foodFieldsSchema.extend({
 	notes: localized(richTextSchema).optional(),
 });
-export const updateIngredientSchema = updateSchemaOf(createIngredientSchema);
+export type IngredientFields = z.infer<typeof ingredientFieldsSchema>;
+
+export const createIngredientSchema = ingredientFieldsSchema.extend({
+	/** The food that the ingredient is made from, to link them. */
+	foodId: idField("foods").optional(),
+});
+export const updateIngredientSchema = updateSchemaOf(ingredientFieldsSchema);
 
 export const ingredientSchema = searchableSchema
-	.extend(createIngredientSchema.shape)
+	.extend(ingredientFieldsSchema.shape)
 	.extend(namedSchema.shape)
 	.extend(archivableSchema.shape)
 	.extend({
 		workspaceId: idField("workspaces"),
+		foodIds: foodIdsSchema.optional(),
 	});
 
 /** An ingredient on its own page. */
-export const shownIngredientSchema = createIngredientSchema
-	.extend(ingredientSchema.pick({ archivedAt: true }).shape)
+export const shownIngredientSchema = ingredientFieldsSchema
+	.extend(ingredientSchema.pick({ archivedAt: true, foodIds: true }).shape)
 	.extend({ _id: idField("ingredients") });
 export type ShownIngredient = z.infer<typeof shownIngredientSchema>;
 
@@ -53,5 +61,5 @@ export const findIngredientSchema = z.object({
 });
 
 export const ingredientFormSchema = foodFormSchema.extend({
-	notes: localizedInput(richTextCodec, createIngredientSchema.shape.notes),
+	notes: localizedInput(richTextCodec, ingredientFieldsSchema.shape.notes),
 });
