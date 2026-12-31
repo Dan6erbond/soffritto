@@ -30,6 +30,7 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@base-ui/utils": "^0.5.0",
+    "@convex-dev/aggregate": "^0.4.2",
     "@convex-dev/better-auth": "^0.13.1",
     "@convex-dev/react-query": "0.1.0",
     "@convex-dev/workflow": "^0.5.1",
@@ -71,6 +72,7 @@
     "@tanstack/router-core": "1.173.1",
     "@tanstack/store": "0.11.3",
     "better-auth": "~1.7.32",
+    "browser-image-compression": "^2.0.2",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
@@ -79,6 +81,7 @@
     "convex-helpers": "^0.1.140",
     "date-fns": "^4.4.0",
     "es-toolkit": "^1.54.0",
+    "format-quantity": "^3.2.1",
     "highlight.js": "^11.11.1",
     "js-cookie": "^3.0.8",
     "lexical": "0.54.0",

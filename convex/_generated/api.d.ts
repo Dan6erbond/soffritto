@@ -10,6 +10,8 @@
 
 import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
+import type * as crons from "../crons.js";
+import type * as files from "../files.js";
 import type * as foodImports from "../foodImports.js";
 import type * as foods from "../foods.js";
 import type * as http from "../http.js";
@@ -21,7 +23,9 @@ import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
 import type * as lib_context from "../lib/context.js";
+import type * as lib_counts from "../lib/counts.js";
 import type * as lib_errors from "../lib/errors.js";
+import type * as lib_files from "../lib/files.js";
 import type * as lib_food_imports from "../lib/food_imports.js";
 import type * as lib_food_sources_index from "../lib/food_sources/index.js";
 import type * as lib_food_sources_tandoor from "../lib/food_sources/tandoor.js";
@@ -35,6 +39,7 @@ import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_search from "../lib/search.js";
+import type * as lib_triggers from "../lib/triggers.js";
 import type * as lib_users from "../lib/users.js";
 import type * as lib_workspaces from "../lib/workspaces.js";
 import type * as members from "../members.js";
@@ -51,6 +56,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   auth: typeof auth;
+  crons: typeof crons;
+  files: typeof files;
   foodImports: typeof foodImports;
   foods: typeof foods;
   http: typeof http;
@@ -62,7 +69,9 @@ declare const fullApi: ApiFromModules<{
   "lib/auth": typeof lib_auth;
   "lib/auth_config": typeof lib_auth_config;
   "lib/context": typeof lib_context;
+  "lib/counts": typeof lib_counts;
   "lib/errors": typeof lib_errors;
+  "lib/files": typeof lib_files;
   "lib/food_imports": typeof lib_food_imports;
   "lib/food_sources/index": typeof lib_food_sources_index;
   "lib/food_sources/tandoor": typeof lib_food_sources_tandoor;
@@ -76,6 +85,7 @@ declare const fullApi: ApiFromModules<{
   "lib/members": typeof lib_members;
   "lib/onboarding": typeof lib_onboarding;
   "lib/search": typeof lib_search;
+  "lib/triggers": typeof lib_triggers;
   "lib/users": typeof lib_users;
   "lib/workspaces": typeof lib_workspaces;
   members: typeof members;
@@ -113,4 +123,5 @@ export declare const internal: FilterApi<
 export declare const components: {
   betterAuth: import("../betterAuth/_generated/component.js").ComponentApi<"betterAuth">;
   workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
+  aggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"aggregate">;
 };

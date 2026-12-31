@@ -13,6 +13,7 @@ import {
 	nutritionSchema,
 } from "#/lib/schemas/food";
 import type { SourceFood } from "#/lib/schemas/food-data";
+import { PIECE, pieceName } from "#/lib/units";
 import { env } from "../../_generated/server";
 
 const DEFAULT_URL =
@@ -102,9 +103,7 @@ const volumes: Record<string, "ml" | "l" | "tsp" | "tbsp" | "fl oz" | "cup"> = {
 	"unit-floz": "fl oz",
 	"unit-c": "cup",
 };
-const PIECE = "unit-pcs";
-/** The source calls it "pcs", which doesn't read well as the name of a measure. */
-const pieceNames: Record<Language, string> = { en: "Piece", de: "Stück" };
+const PIECES = "unit-pcs";
 
 const round = (value: number) => Number(value.toPrecision(4));
 
@@ -138,7 +137,7 @@ function weightsOf(conversions: Conversion[]) {
 		if (!grams) continue;
 		const ml = toMl(amount, unit);
 		if (ml) gramsPerMl ??= round(grams / ml);
-		if (unit === PIECE) gramsPerPiece ??= round(grams / amount);
+		if (unit === PIECES) gramsPerPiece ??= round(grams / amount);
 	}
 	return { gramsPerMl, gramsPerPiece };
 }
@@ -183,8 +182,9 @@ export function toFoods(files: Record<Language, File>): SourceFood[] {
 		const measures: FoodFields["measures"] = gramsPerPiece
 			? [
 					{
-						id: "piece",
-						name: pieceNames,
+						id: PIECE,
+						// The source calls it "pcs", which doesn't read well as a name.
+						name: pieceName,
 						amount: { value: gramsPerPiece, unit: "g" },
 					},
 				]

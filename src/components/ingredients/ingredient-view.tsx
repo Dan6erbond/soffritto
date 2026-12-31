@@ -1,8 +1,10 @@
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
 import { ExternalLink } from "#/components/external-link";
-import { NutritionList } from "#/components/foods/nutrition-list";
+import { FoodNutrition } from "#/components/foods/food-nutrition";
+import { FoodWeights } from "#/components/foods/food-weights";
 import { SourceLicences } from "#/components/foods/source-licences";
+import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
 import { useLocalized } from "#/hooks/use-localized";
@@ -24,13 +26,14 @@ export function IngredientView({
 	ingredient: ShownIngredient;
 }) {
 	const localize = useLocalized();
-	const { category, nutrition, partOf, archivedAt, foodIds } = ingredient;
+	const { category, partOf, archivedAt, foodIds } = ingredient;
 	const plural = localize(ingredient.pluralName);
 	const aliases = localize(ingredient.aliases);
 	const notes = localize(ingredient.notes);
 
 	return (
 		<div className="flex flex-col gap-5">
+			<Photo url={ingredient.photoUrl} className="aspect-video w-full" />
 			<div className="flex flex-wrap gap-2">
 				<MappedBadge
 					labels={foodCategoryLabels}
@@ -60,11 +63,8 @@ export function IngredientView({
 					</div>
 				</Section>
 			)}
-			{nutrition && (
-				<Section title={m.food_nutrition()}>
-					<NutritionList nutrition={nutrition} />
-				</Section>
-			)}
+			<FoodNutrition food={ingredient} />
+			<FoodWeights food={ingredient} />
 			{foodIds && (
 				<Section title={m.food_source()}>
 					{typedKeys(foodIds).map((source) => (

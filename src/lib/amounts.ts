@@ -1,3 +1,4 @@
+import { formatQuantity } from "format-quantity";
 import { numericQuantity } from "numeric-quantity";
 
 /** As in "1,500" and "12,000,000", but not "0,125". */
@@ -14,4 +15,13 @@ export function parseNumber(text: string) {
 		decimalSeparator:
 			written.includes(",") && !thousands.test(written) ? "," : ".",
 	});
+}
+
+/**
+ * A number the way recipes write it, such as "1½". Undefined if it isn't close to a
+ * common fraction, or too close to 0.
+ */
+export function formatFraction(value: number) {
+	const text = formatQuantity(value, { vulgarFractions: true });
+	return text && !text.includes(".") ? text : undefined;
 }

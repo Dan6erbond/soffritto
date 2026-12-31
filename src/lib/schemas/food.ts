@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { amountSchema, measureIdSchema } from "./common/amount";
+import { isCircular, measureIdOf, PIECE } from "#/lib/units";
+import { amountInput, amountSchema, measureIdSchema } from "./common/amount";
 import { atLeastOne, filledInput } from "./common/filled";
 import { localized, localizedInput } from "./common/localized";
 import { numberInput } from "./common/number";
@@ -68,10 +69,35 @@ export const measureSchema = z.object({
 	/** Stays when the measure is renamed, because amounts point to it. */
 	id: measureIdSchema,
 	name: localized(foodText),
-	/** In grams, or through another measure of the same food. */
-	amount: amountSchema,
+	/**
+	 * In grams, or through another measure of the same food. Missing if nobody has weighed
+	 * it, as when someone adds a clove while writing a recipe.
+	 */
+	amount: amountSchema.optional(),
 });
 export type Measure = z.infer<typeof measureSchema>;
+
+const measuresSchema = z.array(measureSchema).superRefine((measures, ctx) => {
+	for (const [index, measure] of measures.entries()) {
+		const usedId = measure.amount && measureIdOf(measure.amount);
+		const isUnknown =
+			usedId !== undefined &&
+			usedId !== PIECE &&
+			!measures.some(({ id }) => id === usedId);
+		const message = isUnknown
+			? validationKey("measure_unknown")
+			: isCircular(measure, measures) && validationKey("measure_circular");
+		// The part of the amount that the person has to change.
+		const path = [index, "amount", "unit"];
+		if (message) ctx.addIssue({ code: "custom", message, path });
+	}
+	if (new Set(measures.map(({ id }) => id)).size < measures.length) {
+		ctx.addIssue({
+			code: "custom",
+			message: validationKey("measure_circular"),
+		});
+	}
+});
 
 /** What a food is made of, both in the shared food data and in a workspace. */
 export const foodFieldsSchema = z.object({
@@ -81,12 +107,30 @@ export const foodFieldsSchema = z.object({
 	aliases: localized(z.array(foodText)).optional(),
 	category: foodCategorySchema,
 	nutrition: nutritionSchema.optional(),
-	gramsPerMl: z.number().positive().optional(),
-	measures: z.array(measureSchema).optional(),
+	gramsPerMl: z.number().positive(validationKey("number_invalid")).optional(),
+	measures: measuresSchema.optional(),
 });
 export type FoodFields = z.infer<typeof foodFieldsSchema>;
 
 const typedNumber = numberInput.optional();
+
+/** People weigh 100 ml, and we store grams per ml. */
+const weightOf100Ml = z.codec(
+	numberInput.optional(),
+	foodFieldsSchema.shape.gramsPerMl,
+	{
+		decode: (grams) => (grams === undefined ? undefined : grams / 100),
+		encode: (gramsPerMl) =>
+			gramsPerMl && Number((gramsPerMl * 100).toPrecision(6)),
+	},
+);
+
+const measureFormSchema = z.object({
+	id: measureIdSchema,
+	name: localizedInput(z.string(), measureSchema.shape.name),
+	amount: amountInput,
+});
+export type MeasureInput = z.input<typeof measureFormSchema>;
 
 /** What `FoodFields` edits, for the schema of a form. */
 export const foodFormSchema = z.object({
@@ -103,5 +147,15 @@ export const foodFormSchema = z.object({
 			carbs: typedNumber,
 		}),
 		foodFieldsSchema.shape.nutrition,
+	),
+	gramsPerMl: weightOf100Ml,
+	measures: z.codec(
+		z.array(measureFormSchema).optional(),
+		foodFieldsSchema.shape.measures,
+		{
+			decode: (measures) => (measures?.length ? measures : undefined),
+			encode: (measures) =>
+				measures as z.output<typeof measureFormSchema>[] | undefined,
+		},
 	),
 });

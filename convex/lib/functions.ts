@@ -24,7 +24,7 @@ import { archiver, withAudit } from "./audit";
 import type { AuthedMutationCtx, AuthedQueryCtx } from "./context";
 import { fail } from "./errors";
 import { getJob } from "./jobs";
-import { triggers } from "./search";
+import { triggers } from "./triggers";
 import { getCurrentUser } from "./users";
 import { requireWorkspace } from "./workspaces";
 

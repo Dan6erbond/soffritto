@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import aggregate from "@convex-dev/aggregate/test";
 import workflow from "@convex-dev/workflow/test";
 import { convexTest } from "convex-test";
 import { vi } from "vitest";
@@ -19,6 +20,7 @@ export function setupConvex() {
 	const t = convexTest(schema, modules);
 	t.registerComponent("betterAuth", authSchema, authModules);
 	workflow.register(t);
+	aggregate.register(t);
 	return t;
 }
 

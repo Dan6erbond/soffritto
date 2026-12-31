@@ -233,3 +233,21 @@ test("an ingredient comes from another one, but never from itself", async () => 
 	});
 	await expect(partOf(lemon, foreign)).rejects.toThrow("ingredient_not_found");
 });
+
+test("measures that lead back to themselves are refused", async () => {
+	const { member, workspaceId, add } = await setup();
+	const measure = (id: string, measureId: string) => ({
+		id,
+		name: { en: id },
+		amount: { value: 2, measureId },
+	});
+	const id = await add({
+		...leek,
+		measures: [{ id: "stalk", name: { en: "Stalk" } }],
+	});
+	const measures = [measure("a", "b"), measure("b", "a")];
+	await expect(add({ ...leek, measures })).rejects.toThrow("measure_circular");
+	await expect(
+		member.mutation(update, { workspaceId, ingredientId: id, measures }),
+	).rejects.toThrow("measure_circular");
+});

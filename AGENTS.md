@@ -23,7 +23,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Use the theme's colours only, such as `bg-primary`, never fixed ones. Size a component by its container (`@container`), not by the screen.
 - Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts and to name their icon buttons, and the table itself has no page buttons, because lists load more while scrolling.
 - A button that shows only an icon goes into an `IconTooltip`, which names it for the eye and for screen readers.
-- In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination.
+- In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination. Never read records only to count them: add a `TableAggregate` in `convex/lib/counts.ts` and register it in `convex/lib/triggers.ts`.
 
 ## Workspaces and entities
 
@@ -62,8 +62,18 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`, and picked with `field.ChoiceField` in a form, or in a `Select` with `choiceItems` elsewhere. Call a label only while rendering, so that it's in the right language.
 - Content that people translate is `localized(schema)`, whatever the schema is. Components read it with `useLocalized` and pass the language on as `lang`, everything else uses `pickLanguage`. It's edited with `field.LocalizedField`, which takes a function for the input of one language.
 - In a form's schema, a localized field is `localizedInput(typed, stored)`, and another group of optional fields is `filledInput(typed, stored)`. Both drop what was left empty. A number is typed into a `TextField` and read by `numberInput`, which also takes "1,5" and "1½". Fill the form with `z.encode`.
+- An amount is `amountSchema` in tables, `amountInput` in a form's schema, and an `AmountField` in the form, which offers the food's own `measures`. Show it as it was entered, with `AmountText`.
+- Convert amounts with `src/lib/units.ts` when they're shown, and never store the result. It returns undefined for what can't be known, such as the weight of a pinch: then show the amount as it is, without an error.
+- A field group in a list gets its path as `key`, because it never follows a changed path. A list whose entries depend on each other leaves out `mode="array"`, which renders only when the length changes.
 - Save through `useSave`. It shows what was saved and what failed. What someone drags or ticks has to stay where they put it, so give it an `optimistic` update.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
+
+## Photos
+
+- A record holds a `photoId`, which points to `files`. Its schema for creating takes a `photo` of `uploadedPhotoSchema`, which `savePhoto` in `convex/lib/files.ts` turns into the `photoId`, and queries add `photoUrl` with `withPhotoUrl`. In a list, do that for the finished page, not in `toRow`.
+- In a form, the schema is `photoInput` and the field is `field.PhotoField`. It uploads at once and hands over the upload when the form is saved. Show a photo with `Photo`.
+- Convex storage serves a file to everyone who has its address. Give the address only to people who may see the record, and never return a storage id.
+- Daily jobs in `convex/crons.ts` delete uploads that nobody saved, and files that their record let go of.
 
 ## Lists
 
@@ -74,7 +84,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
 - `matchesFilter` in `src/lib/lists/filters.ts` runs TanStack Table's filter functions on each row in Convex. Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
 - To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditableSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. The same goes for `sortName` from `namedSchema`, which sorts a localized name: make it with a function such as `foodSortName`, and index it once per language. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
-- After changing what `searchText` or `sortName` holds, run `npx convex run search:rebuild '{"table":"…"}'`.
+- After changing what `searchText`, `sortName` or a count holds, run `npx convex run search:rebuild '{"table":"…"}'`.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
 
 ## Foods and long jobs
@@ -82,7 +92,10 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - `foods` are templates that all workspaces share. Only the import writes them, and it never touches an ingredient.
 - An ingredient made from a food is a copy that belongs to the workspace, and `foodIds` links the two. Pickers offer foods through `useTemplates` in `entityTypes`. Every way to use a food goes through `addFood` in `convex/lib/ingredients.ts`, so that a workspace has one ingredient per food, and linking never changes a value that's there. A new source needs its index on `ingredients`.
 - A source of foods is an entry in `foodSourceSchema` and `src/lib/food-sources.ts`, and an adapter in `convex/lib/food_sources/` that turns its data into `sourceFoodSchema`. A value that can't be true counts as unknown.
-- A job that is too long for one function is an `internalAction` that saves in batches through a `jobMutation`, as in `convex/lib/food_imports.ts`. Its record holds the progress, and a scheduled function marks it as failed if it breaks off.
+- Work that is too long for one function is a job. Its kind goes in `jobKindSchema`, `workflowOf` in `convex/lib/jobs.ts` and `src/lib/job-labels.ts`. Its steps are a `jobWorkflow`, which saves in batches through a `jobMutation` with the job in `ctx.job`. `startJob` starts it, and `advanceJob` counts what's done. Steps pass on ids and cursors, never much data, and a step that runs again must not save anything twice.
+- People see jobs in the `JobsButton` of the header, and a `JobBanner` shows one kind on the page it's about. Never store the state of a job in the records it changes.
+- A function for a workspace or for the whole instance, such as those for jobs, uses `scopeQuery` or `scopeMutation`: without a `workspaceId`, only admins may call it.
+- Where data of a source is shown, name the source and its licence with `SourceLicences`.
 - Convex refuses file names with hyphens in `convex/`, and packages that need `global`.
 
 ## Rich text

@@ -26,14 +26,14 @@ import {
 	countNewFoods as countFoodsToAdd,
 	createIngredient,
 	findIngredient,
-	getIngredient,
-	listIngredients,
+	listIngredientsWithPhotos,
 	suggestFoods as listSuggestedFoods,
 	offerIngredients,
 	pickFood,
 	requireIngredient,
 	restoreIngredient,
 	addFoodBatch as saveFoodBatch,
+	showIngredient,
 	startAddingFoods,
 	updateIngredient,
 } from "./lib/ingredients";
@@ -44,21 +44,21 @@ const ingredientListArgs = listArgsOf(ingredientList);
 export const list = workspaceQuery({
 	args: ingredientListArgs.extend({ language: languageSchema }),
 	returns: pageOf(ingredientRowSchema),
-	handler: (ctx, args) => listIngredients(ctx, ctx.workspace, args),
+	handler: (ctx, args) => listIngredientsWithPhotos(ctx, ctx.workspace, args),
 });
 
 export const get = workspaceQuery({
 	// From the address, so it can be any text.
 	args: { id: z.string() },
 	returns: shownIngredientSchema.nullable(),
-	handler: (ctx, { id }) => getIngredient(ctx, ctx.workspace, id),
+	handler: (ctx, { id }) => showIngredient(ctx, ctx.workspace, id),
 });
 
 export const preview = workspaceQuery({
 	// From a mention in a text, so it can be any text.
 	args: { id: z.string() },
 	returns: previewedIngredientSchema.nullable(),
-	handler: (ctx, { id }) => getIngredient(ctx, ctx.workspace, id),
+	handler: (ctx, { id }) => showIngredient(ctx, ctx.workspace, id),
 });
 
 export const search = workspaceQuery({
@@ -99,7 +99,7 @@ export const addFood = workspaceMutation({
 		pickFood(ctx, ctx.workspace, await requireFood(ctx, foodId)),
 });
 
-/** Whether there are foods to add at all. Cheap, unlike `countNewFoods`. */
+/** Whether there are foods to add at all. */
 export const hasFoods = workspaceQuery({
 	args: {},
 	returns: z.boolean(),

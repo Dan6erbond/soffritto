@@ -21,6 +21,7 @@ export const errorTexts: Record<ErrorCode, () => string> = {
 	job_not_found: m.error_job_not_found,
 	food_not_found: m.error_food_not_found,
 	food_already_linked: m.error_food_already_linked,
+	photo_invalid: m.error_photo_invalid,
 };
 
 /** Turns an error from Convex into text. */

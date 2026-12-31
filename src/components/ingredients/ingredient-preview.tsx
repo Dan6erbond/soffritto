@@ -1,5 +1,6 @@
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { NutritionList } from "#/components/foods/nutrition-list";
+import { Photo } from "#/components/photo";
 import { Section } from "#/components/section";
 import { useIngredientPreview } from "#/hooks/use-ingredient";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
@@ -14,6 +15,7 @@ export function IngredientPreview({ id }: { id: string }) {
 
 	return (
 		<>
+			<Photo url={ingredient.photoUrl} className="aspect-video w-full" />
 			<div className="flex flex-wrap gap-2">
 				<MappedBadge
 					labels={foodCategoryLabels}

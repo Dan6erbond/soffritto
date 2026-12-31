@@ -12,6 +12,9 @@ export type ValidationKey =
 	| "number_invalid"
 	| "food_name_length"
 	| "nutrition_too_high"
+	| "measure_unknown"
+	| "measure_circular"
+	| "photo_uploading"
 	| "reason_length";
 
 export const validationKey = (key: ValidationKey) => key;

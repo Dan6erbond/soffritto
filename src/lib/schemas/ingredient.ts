@@ -8,6 +8,7 @@ import { numberInput } from "./common/number";
 import { searchableSchema } from "./common/searchable";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
+import { photoInput, uploadedPhotoSchema } from "./file";
 import { foodFieldsSchema, foodFormSchema } from "./food";
 import { foodIdsSchema } from "./food-data";
 import { richTextCodec, richTextSchema } from "./rich-text";
@@ -22,18 +23,22 @@ export const partOfSchema = z.strictObject({
 		.optional(),
 });
 
-/** What people enter about an ingredient. */
-export const ingredientFieldsSchema = foodFieldsSchema.extend({
+const ingredientFieldsSchema = foodFieldsSchema.extend({
 	partOf: partOfSchema.optional(),
 	notes: localized(richTextSchema).optional(),
 });
-export type IngredientFields = z.infer<typeof ingredientFieldsSchema>;
 
-export const createIngredientSchema = ingredientFieldsSchema.extend({
+/** What people enter about an ingredient. */
+const enteredIngredientSchema = ingredientFieldsSchema.extend({
+	photo: uploadedPhotoSchema.optional(),
+});
+export type EnteredIngredient = z.infer<typeof enteredIngredientSchema>;
+
+export const createIngredientSchema = enteredIngredientSchema.extend({
 	/** The food that the ingredient is made from, to link them. */
 	foodId: idField("foods").optional(),
 });
-export const updateIngredientSchema = updateSchemaOf(ingredientFieldsSchema);
+export const updateIngredientSchema = updateSchemaOf(enteredIngredientSchema);
 
 export const ingredientSchema = searchableSchema
 	.extend(ingredientFieldsSchema.shape)
@@ -42,12 +47,13 @@ export const ingredientSchema = searchableSchema
 	.extend({
 		workspaceId: idField("workspaces"),
 		foodIds: foodIdsSchema.optional(),
+		photoId: idField("files").optional(),
 	});
 
 /** An ingredient on its own page. */
 export const shownIngredientSchema = ingredientFieldsSchema
 	.extend(ingredientSchema.pick({ archivedAt: true, foodIds: true }).shape)
-	.extend({ _id: idField("ingredients") });
+	.extend({ _id: idField("ingredients"), photoUrl: z.string().optional() });
 export type ShownIngredient = z.infer<typeof shownIngredientSchema>;
 
 /** An ingredient in the list, with what the list shows, filters and sorts by. */
@@ -59,7 +65,11 @@ export const ingredientRowSchema = ingredientSchema
 		archivedAt: true,
 		updatedAt: true,
 	})
-	.extend({ _id: idField("ingredients"), _creationTime: z.number() });
+	.extend({
+		_id: idField("ingredients"),
+		_creationTime: z.number(),
+		photoUrl: z.string().optional(),
+	});
 export type IngredientRow = z.infer<typeof ingredientRowSchema>;
 
 /** For the badge of an ingredient and its preview. */
@@ -69,6 +79,7 @@ export const previewedIngredientSchema = shownIngredientSchema.pick({
 	category: true,
 	nutrition: true,
 	archivedAt: true,
+	photoUrl: true,
 });
 
 /** For pickers, and the hint that an ingredient exists already. */
@@ -84,6 +95,7 @@ export const findIngredientSchema = z.object({
 });
 
 export const ingredientFormSchema = foodFormSchema.extend({
+	photo: photoInput,
 	partOf: filledInput(
 		z.object({
 			ingredientId: partOfSchema.shape.ingredientId.optional(),
