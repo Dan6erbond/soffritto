@@ -4,7 +4,7 @@
 
 **State**: Everything that was asked for is built, except dictation, which was left out for time. It's spread over four pull requests that build on each other. None is merged.
 
-**Next**: Review and merge the pull requests in the order of the tasks below. After that, dictation is the last part of issue 81.
+**Next**: Move the scripted test answers to aimock, which is the first task below. Then review and merge the pull requests in the order of the tasks. After that, dictation is the last part of issue 81.
 
 **Needs you**: Merging, three decisions about files in the chat, and a try with a real model. All my checks used a stand-in for the AI provider, so how well real models write mentions and read photos and PDFs is still open.
 
@@ -12,11 +12,51 @@ Legend: 🔴 needs you, 🟠 blocked by someone else, 🟡 open or in progress, 
 
 ## Worth knowing before the review
 
-**I chose three things about files without asking you**, before your wish to be asked first reached me. They're the first task below.
+**I chose three things about files without asking you**, before your wish to be asked first reached me. They have their own task below.
 
 **Every question sends the files of the chat again**, because models don't remember them. Long chats with many photos therefore cost more.
 
 ## Tasks
+
+### 🟡 Move the scripted chat answers to aimock
+
+**Status**: open
+
+**Do this first after the reset.** aimock (`@copilotkit/aimock`, a ready-made mock for AI providers) replaces our own stand-in. It's pushed to `claude/project-thread-hn9tk3`, the branch of "Connect AI providers to a workspace" (91), as commit 36b7980. The branches above still use the old stand-in.
+
+**1. Merge it into the chat.** Merge `origin/claude/project-thread-hn9tk3` into `claude/ai-chat-79` and run `npm install`. Also merge the local branch `e2e-edge-on-arm`, so that one push covers both. Two conflicts are expected:
+
+- `AGENTS.md`: keep the line that names aimock, and drop the older one about "the only stand-in"
+- `e2e/setup/ai-server.ts`: take the version with aimock
+
+**2. Move the scripted answers into that file.** The first match wins, so they go before the catch-all, which stays last:
+
+```ts
+// Or userMessage, depending on where the app puts that text.
+ai.on({ systemMessage: "Write a title" }, { content: "Counting steps" });
+ai.on({ userMessage: "Break off" }, { error: { message: "no" }, status: 500 });
+// The content is the 40 lines, and a chunk is about one line.
+ai.on({ userMessage: "Count to 40" }, { content: lines }, { chunkSize: 12, latency: 200 });
+ai.on({ userMessage: "Never stop" }, { content: "on and on ".repeat(2000) }, { chunkSize: 10, latency: 100 });
+// Without hasToolResult, the same call repeats forever.
+ai.on(
+	{ userMessage: "Add saffron", hasToolResult: false },
+	{ toolCalls: [{ name: "create_ingredient", arguments: { name: { en: "Saffron" }, category: "herbs_and_spices" } }] },
+);
+ai.on({}, { content: "Toast it with **butter**." });
+```
+
+The error, the endless answer with a stop, the tool call and the catch-all were tried against aimock directly, but not yet with the chat.
+
+**3. Test and push once.** Run `e2e/chat.spec.ts` and `e2e/ai.spec.ts` through the queue for end-to-end tests:
+
+```bash
+bash "$(git rev-parse --git-common-dir)/e2e-queue.sh" npm run test:e2e -- e2e/chat.spec.ts e2e/ai.spec.ts
+```
+
+**4. Merge on into the mentions, then into the files.** The branches are `claude/chat-mentions-files-81` and `claude/chat-files-81`. On the files branch, the answer "I see a pot." for a message with a photo needs a `predicate`, because `userMessage` sees only text. On that branch, `e2e/fixtures.ts` also gives the test model the ability to read photos, which has to stay.
+
+**If function tests fail**: `src/lib/food-categories.test.ts` and `src/lib/unit-labels.test.ts` fail when they run beside or right after a build in the same folder. Run `npm run i18n` first. It isn't a real failure.
 
 ### 🔴 Decide about files in the chat
 
@@ -81,14 +121,6 @@ Legend: 🔴 needs you, 🟠 blocked by someone else, 🟡 open or in progress, 
 **Status**: open
 
 **What is missing**: The local branch `e2e-edge-on-arm` has one commit that isn't pushed: "Run the end-to-end tests in Edge on Windows on ARM". It belongs into the pull request for the chat (97). I had nothing else to push there, and a push of its own costs a build on Vercel. It should go along with the next change to that pull request.
-
-### 🟠 Move the scripted chat answers to aimock
-
-**Status**: blocked
-
-**Waits for**: The change from our own stand-in to aimock (`@copilotkit/aimock`, a ready-made mock for AI providers). Another session is making it in "Connect AI providers to a workspace" (91).
-
-**What is missing**: When that branch is merged into the ones above it, the scripted answers in `e2e/setup/ai-server.ts` have to move to aimock. That includes the new answer "I see a pot.", which the stand-in gives when a message contains a photo.
 
 ### 🟡 Add dictation
 
