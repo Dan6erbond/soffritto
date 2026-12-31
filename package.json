@@ -25,6 +25,7 @@
     "pretest": "npm run generate",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:model": "vitest run convex/chats.questions",
     "auth:schema": "cd convex/betterAuth && npx auth@1.7 generate --yes --config ../../scripts/auth-schema.ts --output generatedSchema.ts && biome format --write generatedSchema.ts"
   },
   "dependencies": {
@@ -51,6 +52,7 @@
     "@lexical/rich-text": "0.54.0",
     "@lexical/selection": "0.54.0",
     "@lexical/utils": "0.54.0",
+    "@openrouter/sdk": "^0.13.20",
     "@shadcn/react": "^0.3.1",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/ai": "1.16.0",

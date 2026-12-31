@@ -16,7 +16,7 @@ import { withPersistence } from "@tanstack/ai-persistence";
 import { omit } from "es-toolkit";
 import { titleFrom } from "#/lib/chats";
 import type { ErrorCode } from "#/lib/errors";
-import type { ModelChoice } from "#/lib/schemas/ai-provider";
+import type { AiProviderType, ModelChoice } from "#/lib/schemas/ai-provider";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { WorkspaceActionCtx } from "../context";
@@ -26,8 +26,10 @@ import { changeCounter, serverTool } from "./convex_tool";
 import { codeOfFailure } from "./failures";
 import { convexPersistence } from "./persistence";
 import { chatPrompt } from "./prompts/chat";
+import { searchPrompt, withoutSearchPrompt } from "./prompts/search";
 import { titlePrompt } from "./prompts/title";
 import { toolsPrompt, withoutToolsPrompt } from "./prompts/tools";
+import { searchTools, withEarlierSearches } from "./search";
 import { saveStream } from "./stream";
 import { chatTools, talkingTools } from "./tools";
 import { endsWithSuggestion } from "./tools/suggest_reply";
@@ -109,7 +111,9 @@ type ClaimedRun = {
 	chatId: Id<"chats">;
 	model: ModelChoice;
 	contextWindow?: number;
+	provider?: AiProviderType;
 	canUseTools: boolean;
+	canSearch: boolean;
 	approvedCalls: string[];
 	needsTitle: boolean;
 	members: string[];
@@ -132,6 +136,8 @@ export async function answerChat(
 		ctx.runMutation(internal.chatRuns.settle, { ...ids, error });
 	try {
 		const adapter = await adapterFor(ctx, run.model);
+		const searchTool =
+			run.canSearch && run.provider && searchTools[run.provider]?.();
 		const abortController = new AbortController();
 		const countChange = changeCounter();
 		let number = 0;
@@ -143,17 +149,21 @@ export async function answerChat(
 				threadId: run.chatId,
 				runId,
 				abortController,
-				tools: run.canUseTools
-					? [
-							...talkingTools,
-							...chatTools.map((tool) =>
-								serverTool(ctx, runId, countChange, tool),
-							),
-						]
-					: [],
+				tools: [
+					...(searchTool ? [searchTool] : []),
+					...(run.canUseTools
+						? [
+								...talkingTools,
+								...chatTools.map((tool) =>
+									serverTool(ctx, runId, countChange, tool),
+								),
+							]
+						: []),
+				],
 				systemPrompts: [
 					chatPrompt,
 					run.canUseTools ? toolsPrompt : withoutToolsPrompt,
+					searchTool ? searchPrompt : withoutSearchPrompt,
 					contextBlock({
 						workspace: workspace.name,
 						members: run.members,
@@ -173,6 +183,7 @@ export async function answerChat(
 								),
 							]
 						: []),
+					withEarlierSearches(adapter),
 					withSenders,
 					withApprovals(run.approvedCalls),
 				],

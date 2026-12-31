@@ -20,12 +20,14 @@ export const aiAbilityLabels: Record<AiAbility, () => string> = {
 	photos: m.ai_ability_photos,
 	pdfs: m.ai_ability_pdfs,
 	tools: m.ai_ability_tools,
+	search: m.ai_ability_search,
 };
 
 export const aiAbilityIcons: Record<AiAbility, IconName> = {
 	photos: "image",
 	pdfs: "file-text",
 	tools: "wrench",
+	search: "globe",
 };
 
 export const aiModelKindLabels: Record<AiModelKind, () => string> = {

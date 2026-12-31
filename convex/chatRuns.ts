@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { errorCodeSchema } from "#/lib/errors";
-import { modelChoiceSchema } from "#/lib/schemas/ai-provider";
+import {
+	aiProviderTypeSchema,
+	modelChoiceSchema,
+} from "#/lib/schemas/ai-provider";
 import {
 	callReplySchema,
 	callStateSchema,
@@ -80,7 +83,9 @@ export const claim = internalWorkspaceMutation({
 		.extend({
 			model: modelChoiceSchema,
 			contextWindow: z.number().optional(),
+			provider: aiProviderTypeSchema.optional(),
 			canUseTools: z.boolean(),
+			canSearch: z.boolean(),
 			approvedCalls: z.string().array(),
 			needsTitle: z.boolean(),
 			members: z.string().array(),
