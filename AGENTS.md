@@ -122,6 +122,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Create data by calling our own functions, never by writing to tables. In end-to-end tests, `convexAs` calls them.
 - The first account of an instance is its admin. In the function tests that's the first `signUp`, and in the end-to-end tests the `admin` that `e2e/instance.setup.ts` creates before all others.
 - In end-to-end tests, find elements by their role or label, as a person would. Retry a click that opens something until it's open.
+- An AI provider in end-to-end tests is `serveAi` in `e2e/setup/ai-server.ts`, made with aimock (`@copilotkit/aimock`). Add answers to it instead of writing another stand-in.
 
 ## Before you finish
 
