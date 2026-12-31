@@ -1,8 +1,10 @@
 import { convexQuery } from "@convex-dev/react-query";
 import { useSelector } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
+import { round } from "es-toolkit";
 import { Check, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
+import { ConfirmDialog } from "#/components/confirm-dialog";
 import { EntityPicker } from "#/components/entities/entity-picker";
 import { AmountField } from "#/components/form/amount-field";
 import { FormField } from "#/components/form/form-field";
@@ -12,19 +14,20 @@ import { IconTooltip } from "#/components/icon-tooltip";
 import { Button } from "#/components/ui/button";
 import { Field, FieldLabel } from "#/components/ui/field";
 import { Switch } from "#/components/ui/switch";
-import { useIngredientPreview } from "#/hooks/use-ingredient";
 import { useLocalized } from "#/hooks/use-localized";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { carryMeasureOver } from "#/lib/recipes/measures";
-import { amountInput, NEW_MEASURE } from "#/lib/schemas/common/amount";
+import { NEW_MEASURE } from "#/lib/schemas/common/amount";
 import type { Entity } from "#/lib/schemas/entity";
-import type { LineInput } from "#/lib/schemas/recipe-form";
+import type { LineInput, UseInput } from "#/lib/schemas/recipe-form";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 import { api } from "#convex/api";
 import { recipeInput } from "./empty-recipe";
+import { LineBalance } from "./line-balance";
 import { LineText } from "./line-text";
 import { NewInLineBadge, NewInLineFields } from "./new-in-line";
+import { useRecipeParts } from "./recipe-parts";
 
 /** One line, as text. Clicking it opens its fields. */
 export const LineFields = withForm({
@@ -44,17 +47,21 @@ export const LineFields = withForm({
 						name.startsWith(`lines[${index}].`) && !!meta?.errors.length,
 				),
 		);
-		const known = useIngredientPreview(line?.ingredient.id);
-		if (!line) return null;
+		const { parts, isUsed } = useRecipeParts();
+		const part = parts.find(({ id }) => id === line?.id);
+		if (!line || !part) return null;
 
-		const names = known ?? { name: line.ingredient.name as Entity["name"] };
-		const name = localize(names.name)?.value ?? "";
-		const removeButton = (
-			<IconTooltip label={m.recipe_line_remove({ line: name })}>
-				<Button variant="ghost" size="icon-sm" onClick={remove}>
-					<X />
-				</Button>
-			</IconTooltip>
+		const name = localize(part.food.name)?.value ?? "";
+		const removeButton = isUsed(part.id) ? (
+			<ConfirmDialog
+				trigger={<RemoveButton line={name} />}
+				title={m.recipe_line_remove_title({ line: name })}
+				description={m.recipe_line_remove_description()}
+				confirm={m.recipe_line_remove_confirm()}
+				onConfirm={remove}
+			/>
+		) : (
+			<RemoveButton line={name} onClick={remove} />
 		);
 
 		if (!isOpen && !hasMistake) {
@@ -69,27 +76,25 @@ export const LineFields = withForm({
 						>
 							<span>
 								<LineText
-									amount={amountInput.safeParse(line.amount).data}
+									amount={part.amount}
+									food={part.food}
 									note={line.note as Entity["name"] | undefined}
 									isOptional={line.isOptional}
-									food={{
-										...names,
-										measures: [
-											...(known?.measures ?? []),
-											...(line.newMeasure
-												? [
-														{
-															id: NEW_MEASURE,
-															name: line.newMeasure.name as Entity["name"],
-														},
-													]
-												: []),
-										],
-									}}
 								/>
 							</span>
 						</Button>
 						<NewInLineBadge form={form} index={index} />
+						<div className="basis-full empty:hidden">
+							<LineBalance
+								part={part}
+								onRaise={({ value }) =>
+									form.setFieldValue(
+										`lines[${index}].amount.value`,
+										String(round(value, 3)),
+									)
+								}
+							/>
+						</div>
 					</div>
 					{removeButton}
 				</div>
@@ -118,7 +123,9 @@ export const LineFields = withForm({
 						form={form}
 						fields={`lines[${index}].amount`}
 						label={m.recipe_line_amount()}
-						measures={known?.measures}
+						measures={part.food.measures?.filter(
+							({ id }) => id !== NEW_MEASURE,
+						)}
 						newMeasure={
 							localize(line.newMeasure?.name as Entity["name"] | undefined)
 								?.value || m.recipe_measure_new()
@@ -169,6 +176,19 @@ export const LineFields = withForm({
 	},
 });
 
+function RemoveButton({
+	line,
+	...props
+}: ComponentProps<typeof Button> & { line: string }) {
+	return (
+		<IconTooltip label={m.recipe_line_remove({ line })}>
+			<Button variant="ghost" size="icon-sm" {...props}>
+				<X />
+			</Button>
+		</IconTooltip>
+	);
+}
+
 /** Picks the ingredient of a line, or takes what is typed as a new one. */
 const LineIngredientField = withForm({
 	defaultValues: recipeInput,
@@ -190,10 +210,12 @@ const LineIngredientField = withForm({
 				);
 				return found?.measures ?? [];
 			};
+			const measuresBefore = await measuresOf(before.ingredient.id);
+			const measures = await measuresOf(ingredient.id);
 			const { unit, newMeasure } = carryMeasureOver(
 				before,
-				await measuresOf(before.ingredient.id),
-				await measuresOf(ingredient.id),
+				measuresBefore,
+				measures,
 			);
 			form.setFieldValue("lines", (lines) =>
 				lines.map((line) =>
@@ -201,6 +223,20 @@ const LineIngredientField = withForm({
 						? { ...line, amount: { ...line.amount, unit }, newMeasure }
 						: line,
 				),
+			);
+			const { steps } = form.state.values;
+			const isOfLine = ({ lineId }: UseInput) => lineId === before.id;
+			if (!steps.some(({ uses }) => uses?.some(isOfLine))) return;
+			form.setFieldValue(
+				"steps",
+				steps.map((step) => ({
+					...step,
+					uses: step.uses?.map((use) => {
+						if (!isOfLine(use)) return use;
+						const { unit } = carryMeasureOver(use, measuresBefore, measures);
+						return { ...use, amount: { ...use.amount, unit } };
+					}),
+				})),
 			);
 		}
 

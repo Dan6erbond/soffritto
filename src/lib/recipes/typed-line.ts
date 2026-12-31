@@ -1,7 +1,12 @@
 import { upperFirst } from "es-toolkit";
 import { NEW_MEASURE, pickedMeasure } from "#/lib/schemas/common/amount";
-import type { Language } from "#/lib/schemas/common/localized";
-import type { MatchedIngredient } from "#/lib/schemas/ingredient";
+import type { Language, Localized } from "#/lib/schemas/common/localized";
+import { numberInput } from "#/lib/schemas/common/number";
+import type { Measure } from "#/lib/schemas/food";
+import type {
+	MatchedIngredient,
+	PreviewedIngredient,
+} from "#/lib/schemas/ingredient";
 import type { LineInput } from "#/lib/schemas/recipe-form";
 import { countInWord } from "./measures";
 import type { ReadLine } from "./read-line";
@@ -53,5 +58,49 @@ export function newInLine({ ingredient, amount, newMeasure }: LineInput) {
 	return {
 		ingredient: ingredient.id ? undefined : ingredient.name,
 		measure: isCountedNew ? newMeasure?.name : undefined,
+	};
+}
+
+/** What a line in the form says about its food, together with what is stored about it. */
+export function foodOfLine(
+	{ ingredient, newMeasure }: LineInput,
+	known: Partial<PreviewedIngredient> | null | undefined,
+) {
+	const grams = newMeasure && numberInput.safeParse(newMeasure.grams).data;
+	return {
+		name: known?.name ?? (ingredient.name as Localized<string>),
+		pluralName: known?.pluralName,
+		gramsPerMl: known?.gramsPerMl,
+		measures: [
+			...(known?.measures ?? []),
+			...(newMeasure
+				? [
+						{
+							id: NEW_MEASURE,
+							name: newMeasure.name as Localized<string>,
+							amount: grams
+								? ({ value: grams, unit: "g" } as const)
+								: undefined,
+						},
+					]
+				: []),
+		],
+	};
+}
+
+/** What "1 onion" means in a step whose recipe already has a line for onions. */
+export function typedUseAmount(
+	{ amount }: ReadLine,
+	line: Pick<LineInput, "amount">,
+	measures: Measure[],
+): LineInput["amount"] {
+	if (!amount) return { value: "", unit: line.amount.unit };
+	const counted = amount.measure && countInWord(amount.measure, measures);
+	return {
+		value: String(amount.value),
+		unit:
+			amount.unit ??
+			// A measure that the food doesn't have can only be added in its line.
+			(counted && !counted.newMeasure ? counted.unit : line.amount.unit),
 	};
 }

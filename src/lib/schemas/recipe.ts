@@ -47,6 +47,17 @@ export const recipeLineSchema = z.object({
 });
 export type RecipeLine = z.infer<typeof recipeLineSchema>;
 
+/** What a step takes from a line of the recipe. */
+export const stepUseSchema = z.object({
+	/** Stays when the use is edited, because the text of the step can mention it. */
+	id: z.string().min(1),
+	lineId: z.string().min(1),
+	/** Missing for whatever the other steps leave. */
+	amount: amountSchema.optional(),
+	note: localized(shortText).optional(),
+});
+export type StepUse = z.infer<typeof stepUseSchema>;
+
 export const recipeStepSchema = z.object({
 	/** Stays when the step is edited or moved. */
 	id: z.string().min(1),
@@ -54,6 +65,7 @@ export const recipeStepSchema = z.object({
 	text: localized(richTextSchema),
 	kind: stepKindSchema.optional(),
 	minutes: minutesSchema.optional(),
+	uses: z.array(stepUseSchema).max(100).optional(),
 });
 export type RecipeStep = z.infer<typeof recipeStepSchema>;
 

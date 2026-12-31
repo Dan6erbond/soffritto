@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toListQuery } from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
 import type { Language } from "#/lib/schemas/common/localized";
+import { plainToRichText } from "#/lib/schemas/rich-text";
 import { api } from "./_generated/api";
 import { seedWorkspace, setupConvex } from "./test.setup";
 
@@ -161,6 +162,44 @@ test("changes only what is sent, and clears with null", async () => {
 	expect(recipe).not.toHaveProperty("yield");
 	expect(recipe.tags).toEqual([]);
 	expect(recipe.lines).toHaveLength(1);
+});
+
+test("steps use only lines that are there", async () => {
+	const { add, show, member, workspaceId } = await setup();
+	const text = { en: JSON.stringify(plainToRichText("Cut it.")) };
+	const use = (id: string, lineId: string) => ({ id, lineId });
+	const recipeId = await add({
+		lines: [
+			newLine("a", "Leek"),
+			newLine("b", "Garlic", {
+				value: 3,
+				newMeasure: { name: { en: "Clove" } },
+			}),
+		],
+		steps: [
+			{
+				id: "s",
+				text,
+				uses: [
+					use("1", "a"),
+					use("2", "gone"),
+					{ ...use("3", "b"), amount: { value: 1, measureId: "new" } },
+				],
+			},
+		],
+	});
+	const { lines, steps } = await show(recipeId);
+	expect(steps[0].uses).toEqual([
+		use("1", "a"),
+		{ ...use("3", "b"), amount: { ...lines[1].amount, value: 1 } },
+	]);
+
+	await member.mutation(update, {
+		workspaceId,
+		recipeId,
+		lines: [lines[0]],
+	});
+	expect((await show(recipeId)).steps[0].uses).toEqual([use("1", "a")]);
 });
 
 test("outsiders can neither see nor change recipes", async () => {

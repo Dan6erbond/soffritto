@@ -11,6 +11,8 @@ import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
 import { stepKindSchema } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
 import { recipeInput } from "./empty-recipe";
+import { StepMentions } from "./step-mentions";
+import { StepUses } from "./step-uses";
 
 /** What someone does in one step. Only the text matters, the rest is on the side. */
 export const StepFields = withForm({
@@ -68,20 +70,23 @@ export const StepFields = withForm({
 						)}
 					</form.AppField>
 				)}
-				<form.AppField name={`steps[${index}].text`}>
-					{(field) => (
-						<field.LocalizedField label={m.recipe_step_text()}>
-							{(input) => (
-								<field.RichTextField
-									{...input}
-									size="small"
-									autoFocus={autoFocus}
-									onPasteText={onPasteText}
-								/>
-							)}
-						</field.LocalizedField>
-					)}
-				</form.AppField>
+				<StepMentions form={form} index={index}>
+					<form.AppField name={`steps[${index}].text`}>
+						{(field) => (
+							<field.LocalizedField label={m.recipe_step_text()}>
+								{(input) => (
+									<field.RichTextField
+										{...input}
+										size="small"
+										autoFocus={autoFocus}
+										onPasteText={onPasteText}
+									/>
+								)}
+							</field.LocalizedField>
+						)}
+					</form.AppField>
+				</StepMentions>
+				<StepUses form={form} index={index} />
 				<div className="flex flex-wrap items-start gap-3">
 					<div className="w-24">
 						<form.AppField name={`steps[${index}].minutes`}>
