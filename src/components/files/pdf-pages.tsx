@@ -1,5 +1,5 @@
 import { ZoomIn, ZoomOut } from "lucide-react";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
@@ -114,7 +114,10 @@ function PdfPage({
 			style={{ width, minHeight: width / ratio }}
 		>
 			{isIntersecting && (
-				<Page pageNumber={number} width={width} loading={null} />
+				// Of its own, or loading a page would hide all of them and lose the place.
+				<Suspense>
+					<Page pageNumber={number} width={width} loading={null} />
+				</Suspense>
 			)}
 		</section>
 	);
