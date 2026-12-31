@@ -12,6 +12,7 @@ import {
 import { usePickedModel, useSendMessage } from "#/hooks/use-chat";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { chatLink } from "#/lib/links";
+import type { UploadedFile } from "#/lib/schemas/file";
 import { m } from "#/paraglide/messages";
 import { ChatColumn, ChatPage } from "./chat-page";
 import { MessageBox } from "./message-box";
@@ -29,10 +30,14 @@ export function NewChat() {
 	const { send, isSending } = useSendMessage();
 	const [model, pickModel] = usePickedModel();
 
-	async function start(text: string) {
+	async function start(text: string, files?: UploadedFile[]) {
 		if (!model) return;
 		const { providerId, model: name } = model;
-		const sent = await send({ text, model: { providerId, model: name } });
+		const sent = await send({
+			text,
+			files,
+			model: { providerId, model: name },
+		});
 		await navigate(chatLink(workspace, { _id: sent.chatId }));
 	}
 

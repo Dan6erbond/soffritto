@@ -22,6 +22,7 @@ import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { runState } from "#/lib/chats";
 import { chatLink } from "#/lib/links";
+import type { UploadedFile } from "#/lib/schemas/file";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
 import { ChatMessages } from "./chat-messages";
@@ -50,11 +51,12 @@ export function OpenChat({ loaded }: OpenChatProps) {
 
 	const run = chat.lastRun;
 	const isRunning = run !== undefined && runState(run) === "running";
-	const sendText = (text?: string) =>
+	const sendText = (text?: string, files?: UploadedFile[]) =>
 		model &&
 		send({
 			chatId: chat._id,
 			text,
+			files,
 			model: { providerId: model.providerId, model: model.model },
 		});
 
@@ -88,7 +90,10 @@ export function OpenChat({ loaded }: OpenChatProps) {
 							aria-busy={isRunning}
 							className="mx-auto w-full max-w-3xl px-4 pt-4 pb-10 md:px-6"
 						>
-							<ChatMessages entries={entries} onRetry={sendText} />
+							<ChatMessages
+								entries={entries}
+								onRetry={(text) => sendText(text)}
+							/>
 						</MessageScrollerContent>
 					</MessageScrollerViewport>
 					<div className="z-10 -mt-6 pb-3">
@@ -99,7 +104,7 @@ export function OpenChat({ loaded }: OpenChatProps) {
 									<MessageBox
 										model={model}
 										onModelChange={pickModel}
-										onSend={async (text) => sendText(text)}
+										onSend={async (text, files) => sendText(text, files)}
 										isSending={isSending}
 										onStop={
 											isRunning

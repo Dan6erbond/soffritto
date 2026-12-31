@@ -5,6 +5,7 @@ import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { validationKey } from "./common/validation";
 import { entityKindSchema } from "./entity";
+import { fileSchema, MAX_ATTACHMENTS, uploadedFileSchema } from "./file";
 import { publicUserSchema } from "./user";
 
 export const CHAT_TITLE_LENGTH = 80;
@@ -37,6 +38,8 @@ export const chatMessageSchema = auditableSchema.extend({
 	runId: idField("chatRuns").optional(),
 	/** Where its author was, because the AI reads the time of each message. */
 	timeZone: timeZoneSchema.optional(),
+	/** What was attached to it. */
+	fileIds: idField("files").array().optional(),
 	/** A `ModelMessage` as JSON, because it can be nested deeper than Convex allows. */
 	message: z.string(),
 });
@@ -127,6 +130,8 @@ export const sendMessageSchema = z.object({
 	chatId: idField("chats").optional(),
 	/** Missing to have the last question answered again, after that has failed. */
 	text: chatTextSchema.optional(),
+	/** Only together with a text. */
+	files: uploadedFileSchema.array().max(MAX_ATTACHMENTS).optional(),
 	model: modelChoiceSchema,
 	timeZone: timeZoneSchema,
 });
@@ -171,6 +176,15 @@ export const listedMessageSchema = chatMessageSchema
 		/** Missing for what the AI wrote. */
 		author: publicUserSchema.optional(),
 		run: listedRunSchema.optional(),
+		files: fileSchema
+			.pick({ contentType: true })
+			.extend({
+				_id: idField("files"),
+				name: z.string(),
+				url: z.string().optional(),
+			})
+			.array()
+			.optional(),
 	});
 export type ListedMessage = z.infer<typeof listedMessageSchema>;
 

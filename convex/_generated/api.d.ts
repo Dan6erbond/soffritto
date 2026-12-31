@@ -31,6 +31,7 @@ import type * as lib_ai_connections from "../lib/ai/connections.js";
 import type * as lib_ai_context from "../lib/ai/context.js";
 import type * as lib_ai_convex_tool from "../lib/ai/convex_tool.js";
 import type * as lib_ai_failures from "../lib/ai/failures.js";
+import type * as lib_ai_files from "../lib/ai/files.js";
 import type * as lib_ai_models from "../lib/ai/models.js";
 import type * as lib_ai_openrouter from "../lib/ai/openrouter.js";
 import type * as lib_ai_persistence from "../lib/ai/persistence.js";
@@ -106,6 +107,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ai/context": typeof lib_ai_context;
   "lib/ai/convex_tool": typeof lib_ai_convex_tool;
   "lib/ai/failures": typeof lib_ai_failures;
+  "lib/ai/files": typeof lib_ai_files;
   "lib/ai/models": typeof lib_ai_models;
   "lib/ai/openrouter": typeof lib_ai_openrouter;
   "lib/ai/persistence": typeof lib_ai_persistence;

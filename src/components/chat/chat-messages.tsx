@@ -21,8 +21,9 @@ import { type ChatEntry, useRunningAnswer } from "#/hooks/use-chat";
 import { useFormatTime } from "#/hooks/use-format-date";
 import { runState } from "#/lib/chats";
 import { withoutMentionLinks } from "#/lib/mentions";
-import type { ListedRun } from "#/lib/schemas/chat";
+import type { ListedMessage, ListedRun } from "#/lib/schemas/chat";
 import { m } from "#/paraglide/messages";
+import { SentFiles } from "./attachments";
 import { Markdown } from "./markdown";
 import { MentionedText } from "./mentioned-text";
 import { MessageParts } from "./message-parts";
@@ -54,6 +55,7 @@ export function ChatMessages({
 				<Question
 					author={entry.author.username}
 					sentAt={entry.sentAt}
+					files={entry.files}
 					text={textOf([entry.message])}
 				/>
 			) : (
@@ -84,10 +86,12 @@ function SentAt({ moment }: { moment: number }) {
 function Question({
 	author,
 	sentAt,
+	files,
 	text,
 }: {
 	author: string;
 	sentAt: number;
+	files: ListedMessage["files"];
 	text: string;
 }) {
 	return (
@@ -97,6 +101,7 @@ function Question({
 					{author}
 					<SentAt moment={sentAt} />
 				</MessageHeader>
+				{files && files.length > 0 && <SentFiles files={files} />}
 				<Bubble align="end" variant="secondary">
 					<BubbleContent className="whitespace-pre-wrap">
 						<MentionedText text={text} />

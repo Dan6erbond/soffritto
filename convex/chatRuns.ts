@@ -6,6 +6,7 @@ import {
 	chatRunIdSchema,
 	listedPieceSchema,
 } from "#/lib/schemas/chat";
+import { attachmentTypeSchema } from "#/lib/schemas/file";
 import {
 	checkRun,
 	claimRun,
@@ -53,6 +54,7 @@ export const claim = internalWorkspaceMutation({
 			model: modelChoiceSchema,
 			contextWindow: z.number().optional(),
 			canUseTools: z.boolean(),
+			readable: attachmentTypeSchema.array(),
 			needsTitle: z.boolean(),
 			members: z.string().array(),
 		})

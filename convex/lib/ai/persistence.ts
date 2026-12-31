@@ -10,9 +10,10 @@ import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { WorkspaceActionCtx } from "../context";
 import { sentLine } from "./context";
+import type { SentFile } from "./files";
 
 type TranscriptPage = {
-	messages: { message: string; sent?: Sent }[];
+	messages: { message: string; sent?: Sent; files: SentFile[] }[];
 	isDone: boolean;
 };
 
@@ -23,7 +24,16 @@ const toSaved = ({ name: _name, ...message }: ModelMessage) =>
 /** The stores of TanStack AI for one answer, on our tables. */
 export function convexPersistence(
 	ctx: Pick<WorkspaceActionCtx, "runQuery" | "runMutation" | "workspace">,
-	{ chatId, runId }: { chatId: Id<"chats">; runId: Id<"chatRuns"> },
+	{
+		chatId,
+		runId,
+		onFiles,
+	}: {
+		chatId: Id<"chats">;
+		runId: Id<"chatRuns">;
+		/** Gets what was attached to the messages, which isn't part of them. */
+		onFiles?: (files: { id: string; files: SentFile[] }[]) => Promise<void>;
+	},
 ) {
 	const chat = { workspaceId: ctx.workspace._id, chatId };
 	/** What is in the table, because the package always hands over the whole transcript. */
@@ -44,6 +54,7 @@ export function convexPersistence(
 	const messages = defineMessageStore({
 		async loadThread() {
 			const loaded: ModelMessage[] = [];
+			const attached: { id: string; files: SentFile[] }[] = [];
 			saved = [];
 			let isDone = false;
 			while (!isDone) {
@@ -51,8 +62,11 @@ export function convexPersistence(
 					internal.chats.readTranscript,
 					{ ...chat, from: saved.length },
 				);
-				for (const { message, sent } of page.messages) {
+				for (const { message, sent, files } of page.messages) {
 					saved.push(message);
+					if (files.length > 0) {
+						attached.push({ id: JSON.parse(message).id, files });
+					}
 					loaded.push({
 						...JSON.parse(message),
 						...(sent && { name: sentLine(sent) }),
@@ -61,6 +75,7 @@ export function convexPersistence(
 				isDone = page.isDone;
 			}
 			await describeMentions(loaded);
+			if (attached.length > 0) await onFiles?.(attached);
 			return loaded;
 		},
 		async saveThread(_threadId, transcript) {

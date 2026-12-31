@@ -4,6 +4,7 @@ import {
 	uiMessageToModelMessages,
 } from "@tanstack/ai/client";
 import { omit } from "es-toolkit";
+import { readableTypes } from "#/lib/ai/features";
 import { messagesOfChunks, parseChunks } from "#/lib/chats";
 import type { ErrorCode } from "#/lib/errors";
 import type { ModelChoice } from "#/lib/schemas/ai-provider";
@@ -96,6 +97,7 @@ export async function claimRun(
 		model: run.model,
 		contextWindow: model?.contextWindow,
 		canUseTools: !!model?.abilities.includes("tools"),
+		readable: provider && model ? readableTypes(provider.type, model) : [],
 		needsTitle: await isFirstRun(ctx, chat),
 		members: (await listMembers(ctx, workspace)).map(
 			({ username }) => username,
