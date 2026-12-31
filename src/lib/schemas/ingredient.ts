@@ -103,9 +103,18 @@ export const ingredientNameSchema = shownIngredientSchema.pick({
 export const matchedIngredientSchema = previewedIngredientSchema.pick({
 	_id: true,
 	name: true,
+	gramsPerMl: true,
 	measures: true,
 });
 export type MatchedIngredient = z.infer<typeof matchedIngredientSchema>;
+
+/** What a starter food knows about an ingredient that the workspace doesn't have yet. */
+export const matchedFoodSchema = foodFieldsSchema.pick({
+	name: true,
+	category: true,
+	gramsPerMl: true,
+});
+export type MatchedFood = z.infer<typeof matchedFoodSchema>;
 
 export const findIngredientSchema = z.object({
 	names: z.array(z.string().max(100)).max(languageSchema.options.length),

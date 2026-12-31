@@ -5,7 +5,7 @@ import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
 import { foodCategorySchema } from "./food";
-import { publicUserSchema } from "./user";
+import { currentUserSchema, publicUserSchema } from "./user";
 
 export const workspaceSchema = auditableSchema.extend({
 	name: z
@@ -72,3 +72,10 @@ export const memberWorkspaceSchema = workspaceSchema
 		role: workspaceRoleSchema,
 	});
 export type MemberWorkspace = z.infer<typeof memberWorkspaceSchema>;
+
+/** Who calls an action, and for which workspace. */
+export const workspaceAccessSchema = z.object({
+	user: currentUserSchema,
+	workspace: memberWorkspaceSchema,
+});
+export type WorkspaceAccess = z.infer<typeof workspaceAccessSchema>;

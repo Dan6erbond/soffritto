@@ -54,6 +54,8 @@ const typedLineSchema = z
 		note: localizedInput(z.string(), recipeLineSchema.shape.note),
 		isOptional: z.boolean(),
 		scaling: scalingSchema.optional(),
+		/** What a web page said, if it isn't sure that this is the ingredient it meant. */
+		check: z.string().optional(),
 	})
 	.superRefine(({ item, amount, newMeasure }, ctx) => {
 		const check = (schema: z.ZodType, value: unknown, path: string[]) => {

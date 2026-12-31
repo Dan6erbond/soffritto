@@ -32,7 +32,8 @@ function getWorkspaceBySlug(ctx: Reader, slug: string) {
 		.unique();
 }
 
-function asSeenBy(
+/** The workspace as one of its members sees it. */
+export function asSeenBy(
 	member: Doc<"workspaceMembers">,
 	workspace: Doc<"workspaces">,
 ): MemberWorkspace {

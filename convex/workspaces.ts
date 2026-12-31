@@ -6,16 +6,19 @@ import {
 	updateCategoryOrderSchema,
 	updateMeasureRegionSchema,
 	updateWorkspaceSchema,
+	workspaceAccessSchema,
 	workspaceSchema,
 } from "#/lib/schemas/workspace";
 import {
 	authedMutation,
 	authedQuery,
+	internalWorkspaceQuery,
 	workspaceMutation,
 	workspaceQuery,
 } from "./lib/functions";
 import { listOnboardingSteps } from "./lib/onboarding";
 import {
+	asSeenBy,
 	createWorkspace,
 	completeOnboarding as finishOnboarding,
 	getMyWorkspace,
@@ -33,6 +36,16 @@ export const getBySlug = authedQuery({
 	args: workspaceSchema.pick({ slug: true }),
 	returns: memberWorkspaceSchema.nullable(),
 	handler: (ctx, { slug }) => getMyWorkspace(ctx, slug),
+});
+
+/** For `workspaceAction`, which can't read the database itself. */
+export const access = internalWorkspaceQuery({
+	args: {},
+	returns: workspaceAccessSchema,
+	handler: ({ user, workspace, member }) => ({
+		user,
+		workspace: asSeenBy(member, workspace),
+	}),
 });
 
 export const create = authedMutation({
