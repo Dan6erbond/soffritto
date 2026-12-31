@@ -457,6 +457,7 @@
 	"ai_model_add": "Add a model",
 	"ai_model_search": "Search or type a name",
 	"ai_model_use": "Use “{name}”",
+	"ai_model_tokens": "{tokens} tokens",
 	"ai_model_remove": "Remove {model}",
 	"ai_model_abilities": "Can do",
 	"ai_model_abilities_hint": "Filled in as far as we know. Change it if it's wrong.",
