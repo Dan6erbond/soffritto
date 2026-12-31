@@ -500,5 +500,18 @@
 	"ai_feature_several": "Wähle so viele, wie du willst. Das erste antwortet, außer jemand wählt im Chat ein anderes.",
 	"ai_model_kind": "Was es tut",
 	"ai_model_kind_text": "Liest und schreibt Text",
-	"ai_model_kind_transcription": "Macht aus Sprache Text"
+	"ai_model_kind_transcription": "Macht aus Sprache Text",
+	"chat_tool_list_ingredients": "Zutaten durchsehen",
+	"chat_tool_find_ingredients": "Zutaten nachschlagen",
+	"chat_tool_get_ingredient": "Zutat lesen",
+	"chat_tool_create_ingredient": "Zutat hinzufügen",
+	"chat_tool_update_ingredient": "Zutat ändern",
+	"chat_tool_archive_ingredient": "Zutat archivieren",
+	"chat_action_created": "Hinzugefügt",
+	"chat_action_changed": "Geändert",
+	"chat_action_archived": "Archiviert",
+	"chat_action_restored": "Wiederhergestellt",
+	"chat_undo": "Rückgängig",
+	"chat_undone": "Rückgängig gemacht",
+	"chat_gone": "Entfernt"
 }

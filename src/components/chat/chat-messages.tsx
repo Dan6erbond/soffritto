@@ -85,7 +85,7 @@ function Answer({ entry: { run, messages } }: { entry: AnswerEntry }) {
 		<Message>
 			<MessageContent>
 				{messages.map(({ id, parts }) => (
-					<MessageParts key={id} parts={parts} />
+					<MessageParts key={id} runId={run._id} parts={parts} />
 				))}
 				{text && (
 					<div className="-ms-2">
@@ -124,6 +124,7 @@ function RunningAnswer({ run }: { run: ListedRun }) {
 				{messages.map(({ id, parts }, index) => (
 					<MessageParts
 						key={id}
+						runId={run._id}
 						parts={parts}
 						isWriting={isRunning && index === messages.length - 1}
 					/>

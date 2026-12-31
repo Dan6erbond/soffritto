@@ -145,3 +145,26 @@ test("without a model, the chat says how to turn it on", async ({
 	await page.getByRole("link", { name: "Open the AI settings" }).click();
 	await expect(page).toHaveURL(`${workspace.path}/settings/ai`);
 });
+
+test("the AI adds an ingredient, and undo removes it", async ({
+	page,
+	workspace,
+	chat,
+}) => {
+	await page.goto(chat);
+	await askInChat(page, "Add saffron");
+	const badge = page.getByRole("main").getByRole("link", { name: "Saffron" });
+	await expectSoon(badge).toBeVisible();
+	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
+	// The card stays when the answer is saved, and after a reload.
+	await page.reload();
+	await expectSoon(badge).toHaveAttribute(
+		"href",
+		new RegExp(`^${workspace.path}/ingredients/`),
+	);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expectSoon(page.getByText("Undone").first()).toBeVisible();
+	await expect(badge).toBeHidden();
+	await page.goto(`${workspace.path}/ingredients`);
+	await expect(page.getByText("No ingredients yet")).toBeVisible();
+});

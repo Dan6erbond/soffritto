@@ -8,18 +8,37 @@ import {
 	TraceTitle,
 } from "#/components/ui/trace";
 import { m } from "#/paraglide/messages";
+import type { Id } from "#convex/dataModel";
 import { Markdown } from "./markdown";
+import { ToolCall, type ToolResultPart } from "./tool-call";
 
 /** Shows what the AI wrote, from the parts of a message of TanStack AI. */
 export function MessageParts({
+	runId,
 	parts,
 	isWriting = false,
 }: {
+	runId: Id<"chatRuns">;
 	parts: MessagePart[];
 	isWriting?: boolean;
 }) {
 	return parts.map((part, index) => {
 		const isOpen = isWriting && index === parts.length - 1;
+		if (part.type === "tool-call") {
+			const result = parts.find(
+				(other): other is ToolResultPart =>
+					other.type === "tool-result" && other.toolCallId === part.id,
+			);
+			return (
+				<ToolCall
+					key={part.id}
+					runId={runId}
+					call={part}
+					result={result}
+					isRunning={isWriting}
+				/>
+			);
+		}
 		// biome-ignore lint/suspicious/noArrayIndexKey: parts have no ids, and never change places.
 		return <Part key={index} part={part} isWriting={isOpen} />;
 	});

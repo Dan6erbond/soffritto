@@ -53,9 +53,29 @@ async function writeAnswer(messages: string, response: ServerResponse) {
 		response.write(
 			`data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk", model: "basil", ...data })}\n\n`,
 		);
+	const use = (name: string, args: object) =>
+		send({
+			choices: [
+				{
+					index: 0,
+					delta: {
+						role: "assistant",
+						tool_calls: [
+							{
+								index: 0,
+								id: `call_${crypto.randomUUID()}`,
+								type: "function",
+								function: { name, arguments: JSON.stringify(args) },
+							},
+						],
+					},
+				},
+			],
+		});
 	const write = (content: string) =>
 		send({ choices: [{ index: 0, delta: { role: "assistant", content } }] });
 
+	let finish_reason = "stop";
 	if (messages.includes("Write a title")) {
 		write("Counting steps");
 	} else if (asked("Count to 40")) {
@@ -68,9 +88,15 @@ async function writeAnswer(messages: string, response: ServerResponse) {
 			write("on and on ");
 			await sleep(100);
 		}
+	} else if (asked("Add saffron")) {
+		use("create_ingredient", {
+			name: { en: "Saffron" },
+			category: "herbs_and_spices",
+		});
+		finish_reason = "tool_calls";
 	} else {
 		write("Toast it with **butter**.");
 	}
-	send({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+	send({ choices: [{ index: 0, delta: {}, finish_reason }] });
 	response.end("data: [DONE]\n\n");
 }

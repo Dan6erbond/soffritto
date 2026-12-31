@@ -8,6 +8,7 @@ import type {
 import { mapValues } from "es-toolkit";
 import type { z } from "zod";
 import { errorCodeOf } from "#/lib/errors";
+import type { ChatTool } from "#/lib/schemas/chat-tool";
 import type { Id } from "../../_generated/dataModel";
 import type { WorkspaceActionCtx } from "../context";
 
@@ -43,7 +44,7 @@ type ToArgs<
  * if the input isn't what the function takes.
  */
 export function convexTool<
-	Name extends string,
+	Name extends ChatTool,
 	Kind extends ToolKind,
 	Fn extends FunctionReference<FunctionTypes[Kind], "public">,
 	Input extends z.ZodObject,

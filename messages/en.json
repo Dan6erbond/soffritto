@@ -500,5 +500,18 @@
 	"ai_feature_several": "Pick as many as you like. The first one answers, unless someone picks another in the chat.",
 	"ai_model_kind": "What it does",
 	"ai_model_kind_text": "Reads and writes text",
-	"ai_model_kind_transcription": "Turns speech into text"
+	"ai_model_kind_transcription": "Turns speech into text",
+	"chat_tool_list_ingredients": "Look through the ingredients",
+	"chat_tool_find_ingredients": "Look up ingredients",
+	"chat_tool_get_ingredient": "Read an ingredient",
+	"chat_tool_create_ingredient": "Add an ingredient",
+	"chat_tool_update_ingredient": "Change an ingredient",
+	"chat_tool_archive_ingredient": "Archive an ingredient",
+	"chat_action_created": "Added",
+	"chat_action_changed": "Changed",
+	"chat_action_archived": "Archived",
+	"chat_action_restored": "Restored",
+	"chat_undo": "Undo",
+	"chat_undone": "Undone",
+	"chat_gone": "Removed"
 }

@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import { IngredientPreview } from "#/components/ingredients/ingredient-preview";
 import { useFoodTemplates } from "#/hooks/use-food-templates";
 import { useIngredientPreview } from "#/hooks/use-ingredient";
+import { ingredientFieldLabels } from "#/lib/ingredient-labels";
 import { ingredientLink } from "#/lib/links";
 import type { Language } from "#/lib/schemas/common/localized";
 import type { Entity, EntityKind } from "#/lib/schemas/entity";
@@ -33,6 +34,8 @@ interface EntityType {
 		Entity[]
 	>;
 	useTemplates: (typed: string) => EntityTemplates;
+	/** What people call its fields, to say what has changed. */
+	fieldLabels: Partial<Record<string, () => string>>;
 	/** A few facts about the record, without its name. */
 	Preview: ComponentType<{ id: string }>;
 }
@@ -47,6 +50,7 @@ export const entityTypes: Record<EntityKind, EntityType> = {
 		useEntity: useIngredientPreview,
 		search: api.ingredients.search,
 		useTemplates: useFoodTemplates,
+		fieldLabels: ingredientFieldLabels,
 		Preview: IngredientPreview,
 	},
 };
