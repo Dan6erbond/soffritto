@@ -21,7 +21,7 @@
 			"**/vitest.config.ts",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/paraglide",
-			"!**/convex/_generated",
+			"!**/_generated",
 			"!**/src/styles.css"
 		]
 	},
@@ -87,6 +87,7 @@
 										"group": [
 											"**/convex/**",
 											"!convex/**",
+											"#convex/**",
 											"#/components/**",
 											"#/hooks/**",
 											"#/routes/**"
@@ -135,7 +136,13 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["../*", "!../_generated/**", "#/**", "!#/lib/**"],
+										"group": [
+											"../*",
+											"!../_generated/**",
+											"!../betterAuth/schema",
+											"#/**",
+											"!#/lib/**"
+										],
 										"message": "convex/lib may import from src/lib and _generated, not from the functions that wrap it."
 									},
 									{
@@ -160,7 +167,13 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["../*", "!../_generated/**", "#/**", "!#/lib/**"],
+										"group": [
+											"../*",
+											"!../_generated/**",
+											"!../betterAuth/schema",
+											"#/**",
+											"!#/lib/**"
+										],
 										"message": "convex/lib may import from src/lib and _generated, not from the functions that wrap it."
 									}
 								]
@@ -181,6 +194,7 @@
 				"!**/convex/convex.config.ts",
 				"!**/convex/test.setup.ts",
 				"!**/convex/lib/auth*.ts",
+				"!**/convex/betterAuth/**",
 				"!**/src/lib/auth-*.ts",
 				"!**/src/routes/__root.tsx"
 			],

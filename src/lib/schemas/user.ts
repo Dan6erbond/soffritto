@@ -8,6 +8,16 @@ export const publicUserSchema = z.object({
 });
 export type PublicUser = z.infer<typeof publicUserSchema>;
 
+/** The role on the whole instance. Roles in a workspace are separate. */
+export const instanceRoleSchema = z.enum(["admin", "user"]);
+export type InstanceRole = z.infer<typeof instanceRoleSchema>;
+
+/** What someone may see about themselves. */
+export const currentUserSchema = publicUserSchema.extend({
+	role: instanceRoleSchema,
+});
+export type CurrentUser = z.infer<typeof currentUserSchema>;
+
 export const signUpSchema = z.object({
 	username: z
 		.string()

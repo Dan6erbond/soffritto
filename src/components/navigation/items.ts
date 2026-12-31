@@ -1,17 +1,35 @@
-import { House, type LucideIcon } from "lucide-react";
-import { workspaceLink } from "#/lib/links";
+import type { LinkProps } from "@tanstack/react-router";
+import { House, type LucideIcon, ShieldCheck } from "lucide-react";
+import { adminLink, workspaceLink } from "#/lib/links";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
 import { m } from "#/paraglide/messages";
 
-type NavigationItem = {
+export type NavigationItem = {
 	label: () => string;
 	icon: LucideIcon;
-	link: (workspace: MemberWorkspace) => ReturnType<typeof workspaceLink>;
+	link: LinkProps;
 	/** Also in the bottom bar on phones, which has room for four. */
 	inBottomBar: boolean;
 };
 
 /** The places of a workspace. A new feature adds itself here, and only here. */
-export const navigationItems: NavigationItem[] = [
-	{ label: m.nav_start, icon: House, link: workspaceLink, inBottomBar: true },
+export const workspaceItems = (
+	workspace: MemberWorkspace,
+): NavigationItem[] => [
+	{
+		label: m.nav_start,
+		icon: House,
+		link: workspaceLink(workspace),
+		inBottomBar: true,
+	},
+];
+
+/** The pages for admins of the instance. */
+export const adminItems: NavigationItem[] = [
+	{
+		label: m.admin_overview,
+		icon: ShieldCheck,
+		link: adminLink,
+		inBottomBar: true,
+	},
 ];

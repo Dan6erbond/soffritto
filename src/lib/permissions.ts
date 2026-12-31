@@ -1,3 +1,4 @@
+import type { CurrentUser } from "./schemas/user";
 import type { WorkspaceRole } from "./schemas/workspace";
 
 /** What is not open to every member, with the roles that may do it. */
@@ -13,4 +14,12 @@ export type Permission = keyof typeof permissions;
 export function can(role: WorkspaceRole, permission: Permission) {
 	const roles: WorkspaceRole[] = permissions[permission];
 	return roles.includes(role);
+}
+
+/**
+ * Whether someone looks after the instance. It gives no access to workspaces that they
+ * aren't a member of.
+ */
+export function isAdmin({ role }: Pick<CurrentUser, "role">) {
+	return role === "admin";
 }

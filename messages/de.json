@@ -172,5 +172,14 @@
 	"member_leave_title": "{workspace} verlassen?",
 	"member_leave_description": "Dein Zugriff endet sofort. Was du hinzugefügt hast, bleibt. Für die Rückkehr brauchst du eine neue Einladung.",
 	"member_left": "Du hast {workspace} verlassen",
-	"close": "Schließen"
+	"close": "Schließen",
+	"instance_role_admin": "Admin",
+	"instance_role_user": "Benutzer",
+	"error_not_admin": "Das können nur Admins.",
+	"setup_title": "Willkommen bei Soffritto",
+	"setup_text": "Diese App ist neu und hat noch keine Konten. Erstelle das erste. Es wird zum Admin und verwaltet alle weiteren Konten.",
+	"admin_title": "Administration",
+	"admin_text": "Hier verwaltest du, was alle in dieser App gemeinsam nutzen. Bereiche bleiben privat: Du siehst nur die, in denen du Mitglied bist.",
+	"admin_overview": "Übersicht",
+	"admin_leave": "Zurück zum Bereich"
 }

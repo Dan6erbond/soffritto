@@ -1,6 +1,6 @@
-import betterAuth from "@convex-dev/better-auth/convex.config";
 import { defineApp } from "convex/server";
 import { v } from "convex/values";
+import betterAuth from "./betterAuth/convex.config";
 
 // Read these with `env` from ./_generated/server. All are optional because the
 // functions are deployed once before `npm run dev` or `npm run deploy` sets them.
