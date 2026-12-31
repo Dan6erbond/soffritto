@@ -6,7 +6,11 @@ import {
 	SelectValue,
 } from "#/components/ui/select";
 import { useLocalized } from "#/hooks/use-localized";
-import { measureChoice, unitSchema } from "#/lib/schemas/common/amount";
+import {
+	measureChoice,
+	NEW_MEASURE,
+	unitSchema,
+} from "#/lib/schemas/common/amount";
 import type { Localized } from "#/lib/schemas/common/localized";
 import { unitLabels } from "#/lib/unit-labels";
 import { PIECE } from "#/lib/units";
@@ -18,6 +22,8 @@ export interface UnitFieldProps extends FormFieldProps {
 	measures?: { id: string; name?: Localized<string> }[];
 	/** The measure that is being defined, which can't be counted in itself. */
 	except?: string;
+	/** Offers `NEW_MEASURE` under this name. */
+	newMeasure?: string;
 	/** Picks between "cup" and "cups". */
 	count: number;
 }
@@ -26,6 +32,7 @@ export interface UnitFieldProps extends FormFieldProps {
 export function UnitField({
 	measures = [],
 	except,
+	newMeasure,
 	count,
 	...props
 }: UnitFieldProps) {
@@ -53,7 +60,16 @@ export function UnitField({
 					]
 				: [];
 		});
-	const items = [...own, ...units];
+	const created = newMeasure
+		? [
+				{
+					value: measureChoice(NEW_MEASURE),
+					label: newMeasure,
+					lang: undefined,
+				},
+			]
+		: [];
+	const items = [...own, ...units, ...created];
 	// Missing if the measure was removed. The field says so when it's saved.
 	const picked = items.find(({ value }) => value === field.state.value);
 
