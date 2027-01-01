@@ -53,3 +53,6 @@ export async function writeRecipe(
 	await page.getByRole("button", { name: "Save" }).click();
 	return waitForRecipe(page, title);
 }
+
+export const usesOf = (page: Page, step: number) =>
+	page.getByRole("list", { name: "Ingredients of this step" }).nth(step - 1);

@@ -1,7 +1,14 @@
 import type { Page } from "@playwright/test";
 import { api } from "../convex/_generated/api";
 import { convexAs, expect, test } from "./fixtures";
-import { lines, openForm, steps, unsaved, waitForRecipe } from "./recipe-page";
+import {
+	lines,
+	openForm,
+	steps,
+	unsaved,
+	usesOf,
+	waitForRecipe,
+} from "./recipe-page";
 
 const pageAt = (path: string) =>
 	new URL(path, process.env.E2E_RECIPE_PAGES_URL).href;
@@ -45,6 +52,10 @@ test("imports an American recipe into a metric kitchen", async ({
 		page.getByRole("textbox", { name: "Minutes" }).nth(1),
 	).toHaveValue("30");
 	await expect(page.getByRole("img", { name: "Current photo" })).toBeVisible();
+	// Nothing is guessed before someone asks for it.
+	await expect(usesOf(page, 1)).toBeHidden();
+	await page.getByRole("button", { name: "Auto-sort ingredients" }).click();
+	await expect(usesOf(page, 1)).toContainText("Flour");
 
 	// What nobody can be sure of is marked, until someone has looked at it.
 	const check = page.getByRole("button", { name: "Check", exact: true });

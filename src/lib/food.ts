@@ -6,7 +6,7 @@ import { sortNameOf } from "./sort-name";
 export type FoodNames = Pick<FoodFields, "name" | "pluralName" | "aliases">;
 
 /** Every name of a food in every language. */
-function namesOf({ name, pluralName, aliases }: FoodNames) {
+export function namesOf({ name, pluralName, aliases }: FoodNames) {
 	return [name, pluralName ?? {}, aliases ?? {}].flatMap((texts) =>
 		Object.values(texts).flat(),
 	);
