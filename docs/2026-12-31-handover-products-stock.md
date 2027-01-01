@@ -6,7 +6,7 @@
 
 **Next**: Try the first version in the app, then build what is missing, in the order of the tasks. Open a pull request only when the whole issue works, and push rarely, because every push costs a Vercel build.
 
-**Needs you**: Say whether the first issue should be finished next. Two small details are also open, under "Confirm the pack size and the link to an ingredient".
+**Needs you**: Say whether the first issue should be finished next. The recommendation is yes, before any later issue, because all of them build on it. Two small details are also open, under "Confirm the pack size and the link to an ingredient".
 
 Legend: 🔴 needs you and 🟡 open.
 
@@ -27,7 +27,7 @@ Legend: 🔴 needs you and 🟡 open.
 
 ## What works in the code so far
 
-None of this has been tried in the app.
+This is what the code is written to do. Nobody has recorded trying it in the app.
 
 - "Stock" in the navigation lists the packs at home as cards, oldest first, with a search and a filter by place.
 - "Put something away" saves a pack and, if it's new, its product with photo, brand and ways to prepare it. It offers known products while someone types.
@@ -42,9 +42,9 @@ The logic is in `convex/lib/stock.ts`, `convex/lib/products.ts` and `convex/lib/
 
 **Status**: needs decision
 
-**Pack size**: Products have an optional pack size, as in the spec. Storage instructions from the spec aren't in any issue yet.
+**Pack size**: Products have an optional pack size, as in the spec. Storage instructions from the spec aren't in any issue yet. The recommendation is to keep the pack size, and to leave the storage instructions out until someone misses them, because the place and the best before date cover most of it.
 
-**Link to an ingredient**: It comes with [Put products on a grocery list (#128)](https://github.com/Dan6erbond/soffritto/issues/128), because nothing uses it earlier.
+**Link to an ingredient**: It comes with [Put products on a grocery list (#128)](https://github.com/Dan6erbond/soffritto/issues/128), because nothing uses it earlier. The recommendation is to leave it there.
 
 ### 🟡 Run the checks and try the first version in the app
 
@@ -53,8 +53,6 @@ The logic is in `convex/lib/stock.ts`, `convex/lib/products.ts` and `convex/lib/
 **Done so far**: The type checks of the app and of Convex pass, and so does `src/lib/stock.test.ts`.
 
 **Missing**: `npm run check` on the last changes, `npm run duplicates`, all other tests and the end-to-end tests. Nobody has recorded trying the stock pages in the app.
-
-**Watch out for**: `convex/_generated/api.d.ts` was edited by hand for the commits. `npx convex dev` writes it again in another order, so commit its result together with the next work.
 
 ### 🟡 Write the tests
 
