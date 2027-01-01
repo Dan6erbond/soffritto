@@ -79,11 +79,15 @@ function addAnswers(ai: LLMock) {
 	});
 	ai.on(asked("Archive "), ({ messages }) => {
 		const last = messages.at(-1);
-		const id = last && getTextContent(last.content)?.match(/Archive (\w+)/)?.[1];
+		const id =
+			last && getTextContent(last.content)?.match(/Archive (\w+)/)?.[1];
 		if (!id) throw new Error("The archive fixture needs an ingredient ID.");
 		return {
 			toolCalls: [
-				{ name: "archive_ingredients", arguments: { ingredientIds: [id] } },
+				{
+					name: "archive_ingredients",
+					arguments: JSON.stringify({ ingredientIds: [id] }),
+				},
 			],
 		};
 	});
