@@ -62,6 +62,8 @@ Add `-- --ui` to watch the tests, or a file name to run only that file. After a 
 
 In a test, use `test` from `e2e/fixtures.ts`. Its `user` is a new account for that test, already signed in.
 
+CI splits the suite into three shards with one worker and one Convex instance per shard. GitHub Actions merges the reports and produces an `e2e-timings` artifact after a successful run. To refresh the durations used for balancing, replace `e2e/timings.json` with the artifact's `timings.json` and commit it.
+
 ## Deploying
 
 `npm run deploy` works with any Convex: set `CONVEX_DEPLOY_KEY`, or the two `CONVEX_SELF_HOSTED_` values, and `SITE_URL` to the address of the app. It builds the app for that Convex, deploys the functions, sets `SITE_URL` and `BETTER_AUTH_SECRET` in Convex, and runs the migrations in `convex/migrations.ts` that haven't run there yet. An existing secret is kept.
