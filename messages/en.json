@@ -501,5 +501,21 @@
 	"recipe_extra_time_hint": "Only time that belongs to no step. The minutes of the steps are added to it.",
 	"recipe_source": "Source",
 	"recipe_source_url": "Web address",
-	"recipe_source_author": "Author or book"
+	"recipe_source_author": "Author or book",
+	"recipe_line_left": "not used yet",
+	"recipe_line_missing": "more in the steps than in the list",
+	"recipe_line_raise": "Raise to",
+	"recipe_line_remove_title": "Remove {line} from the steps too?",
+	"recipe_line_remove_description": "Some steps use this ingredient. Where a text mentions it, only its name stays.",
+	"recipe_line_remove_confirm": "Remove",
+	"recipe_step_uses": "Ingredients of this step",
+	"recipe_step_uses_add": "Add an ingredient to this step",
+	"recipe_step_uses_example": "1 onion",
+	"recipe_step_uses_create": "Add to the ingredients: {line}",
+	"recipe_step_use_remove": "Remove {line} from this step",
+	"recipe_step_use_hint": "Leave the amount empty to take whatever the other steps leave.",
+	"recipe_ingredients_view": "Show ingredients",
+	"recipe_ingredients_view_list": "As one list",
+	"recipe_ingredients_view_steps": "In the steps",
+	"recipe_ingredients_other": "Other ingredients"
 }

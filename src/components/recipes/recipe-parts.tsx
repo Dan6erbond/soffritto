@@ -1,0 +1,120 @@
+import { keyBy } from "es-toolkit";
+import { Carrot } from "lucide-react";
+import {
+	createContext,
+	type PropsWithChildren,
+	useContext,
+	useMemo,
+} from "react";
+import { EntityBadge, EntityChip } from "#/components/entities/entity-badge";
+import {
+	type LocalMentions,
+	LocalMentionsContext,
+} from "#/components/rich-text/local-mentions";
+import { Badge } from "#/components/ui/badge";
+import { type Balance, shareLines } from "#/lib/recipes/uses";
+import type { FoodFields } from "#/lib/schemas/food";
+import type { RecipeLine, StepUse } from "#/lib/schemas/recipe";
+import { LineText, lineBadge } from "./line-text";
+
+/** The kind of a mention that points to what a step uses. */
+export const USE_MENTION = "use";
+
+/** A line together with its food, as the recipe or the form knows them. */
+export interface RecipePart extends Pick<RecipeLine, "id" | "amount"> {
+	/** Missing for an ingredient that isn't saved yet. */
+	ingredientId?: string;
+	food: Pick<FoodFields, "name" | "pluralName" | "gramsPerMl" | "measures">;
+}
+
+interface RecipeParts {
+	parts: RecipePart[];
+	/** What a step takes, with the amount that it gets. Undefined if it's gone. */
+	partOfUse: (useId: string) => RecipePart | undefined;
+	isUsed: (lineId: string) => boolean;
+	/** Undefined if the amounts can't be compared. */
+	balanceOf: (lineId: string) => Balance | undefined;
+}
+
+const RecipePartsContext = createContext<RecipeParts | undefined>(undefined);
+
+export function useRecipeParts() {
+	const parts = useContext(RecipePartsContext);
+	if (!parts) throw new Error("This needs a RecipePartsProvider.");
+	return parts;
+}
+
+/** Knows what the steps of a recipe take from its lines. Its texts can mention that. */
+export function RecipePartsProvider({
+	parts,
+	steps,
+	children,
+}: PropsWithChildren<{ parts: RecipePart[]; steps: { uses?: StepUse[] }[] }>) {
+	const value = useMemo((): RecipeParts => {
+		const byLine = keyBy(parts, ({ id }) => id);
+		const uses = keyBy(
+			steps.flatMap(({ uses = [] }) => uses),
+			({ id }) => id,
+		);
+		const { amounts, balances, usedLines } = shareLines(
+			parts,
+			steps,
+			(id) => byLine[id]?.food,
+		);
+		return {
+			parts,
+			partOfUse: (id) => {
+				const part = byLine[uses[id]?.lineId];
+				return part && { ...part, amount: amounts.get(id) };
+			},
+			isUsed: (id) => usedLines.has(id),
+			balanceOf: (id) => balances.get(id),
+		};
+	}, [parts, steps]);
+
+	const mentions = useMemo(
+		(): LocalMentions => ({
+			icon: Carrot,
+			show: ({ kind, id }, isEdited) => {
+				const part = kind === USE_MENTION ? value.partOfUse(id) : undefined;
+				return part && <PartText part={part} isEdited={isEdited} />;
+			},
+		}),
+		[value],
+	);
+
+	return (
+		<RecipePartsContext value={value}>
+			<LocalMentionsContext value={mentions}>{children}</LocalMentionsContext>
+		</RecipePartsContext>
+	);
+}
+
+/** An ingredient with its amount in a sentence, such as "1 onion". */
+function PartText({
+	part: { ingredientId, food, amount },
+	isEdited,
+}: {
+	part: RecipePart;
+	isEdited?: boolean;
+}) {
+	const Name = isEdited ? EntityChip : EntityBadge;
+	return (
+		<LineText amount={amount} food={food}>
+			{(name) =>
+				ingredientId ? (
+					<Name
+						kind="ingredient"
+						id={ingredientId}
+						text={name}
+						className={lineBadge}
+					/>
+				) : (
+					<Badge variant="secondary" className={lineBadge} lang={name.language}>
+						{name.value}
+					</Badge>
+				)
+			}
+		</LineText>
+	);
+}

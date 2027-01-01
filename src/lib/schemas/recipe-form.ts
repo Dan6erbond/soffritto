@@ -13,6 +13,7 @@ import {
 	recipeStepSchema,
 	type ShownRecipe,
 	stepKindSchema,
+	stepUseSchema,
 	type WrittenLine,
 	writtenLineSchema,
 } from "./recipe";
@@ -106,6 +107,12 @@ const lineInput = z.codec(typedLineSchema, writtenLineSchema, {
 	}),
 });
 
+const typedUseSchema = stepUseSchema.extend({
+	amount: amountInput,
+	note: localizedInput(z.string(), stepUseSchema.shape.note),
+});
+export type UseInput = z.input<typeof typedUseSchema>;
+
 const typedStepSchema = z
 	.object({
 		id: z.string(),
@@ -113,9 +120,10 @@ const typedStepSchema = z
 		text: localizedInput(richTextCodec, recipeStepSchema.shape.text.optional()),
 		kind: stepKindSchema.optional(),
 		minutes: minutesInput,
+		uses: z.array(typedUseSchema).optional(),
 	})
-	.superRefine(({ title, text, minutes }, ctx) => {
-		if (text || (!title && minutes === undefined)) return;
+	.superRefine(({ title, text, minutes, uses }, ctx) => {
+		if (text || (!title && !minutes && !uses?.length)) return;
 		const message = validationKey("required");
 		ctx.addIssue({ code: "custom", message, path: ["text"] });
 	});
@@ -130,7 +138,12 @@ const stepsInput = z.codec(
 	{
 		decode: (steps) => steps.filter((step) => step.text) as Step[],
 		// Zod takes a missing field for a mistake here, but not an empty one.
-		encode: (steps) => steps.map((step) => ({ minutes: undefined, ...step })),
+		encode: (steps) =>
+			steps.map(({ uses, ...step }) => ({
+				minutes: undefined,
+				...step,
+				uses: uses?.map((use) => ({ amount: undefined, ...use })),
+			})),
 	},
 );
 

@@ -92,3 +92,53 @@ export function isCircular(measure: Measures[number], measures: Measures) {
 	}
 	return false;
 }
+
+/** Follows measures such as 1 bulb = 10 cloves down to another measure. */
+function countIn(
+	amount: Amount,
+	target: string,
+	measures: Measures = [],
+	seen: string[] = [],
+): number | undefined {
+	const measureId = measureIdOf(amount);
+	if (measureId === target) return amount.value;
+	const one = measures.find(({ id }) => id === measureId)?.amount;
+	if (!one || !measureId || seen.includes(measureId)) return undefined;
+	const count = countIn(one, target, measures, [...seen, measureId]);
+	return count && count * amount.value;
+}
+
+export const isSameUnit = (a: Amount, b: Amount) =>
+	"unit" in a && "unit" in b
+		? a.unit === b.unit
+		: measureIdOf(a) === measureIdOf(b);
+
+/**
+ * An amount in what another one is counted in, such as 1 bulb in cloves. Works between
+ * measures that know each other, even if nothing about their weight is known.
+ */
+export function convertLike(
+	amount: Amount,
+	like: Amount,
+	food: Weights = {},
+): Amount | undefined {
+	if (isSameUnit(amount, like)) return amount;
+	const { measures } = food;
+	const from = measureIdOf(amount);
+	const to = measureIdOf(like);
+	const one = { ...like, value: 1 };
+	const inValue = (value: number | undefined) =>
+		value === undefined ? undefined : { ...like, value };
+
+	if (to === undefined && "unit" in like) {
+		return inValue(convertAmount(amount, like.unit, food));
+	}
+	const down = to && countIn(amount, to, measures);
+	if (down) return inValue(down);
+	const up = from && countIn(one, from, measures);
+	if (up) return inValue(amount.value / up);
+	const common = inCommonUnit(one, measures);
+	if (!common) return undefined;
+	const converted = convertAmount(amount, common.unit, food);
+	return inValue(converted && converted / common.value);
+}

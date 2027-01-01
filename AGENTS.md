@@ -53,6 +53,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A field that points to a record is an `EntityField` for its kind, such as `field.IngredientField`. Store only the id: names and previews are read when they're shown.
 - A name that someone types can become a new record when the form around it is saved, in the same mutation, with `findOrCreateByName`. The form shows what will be new, and a discarded one leaves nothing behind.
 - Tags are the same for every kind of record: `tagIds` in its table, `tagNamesSchema` and `field.TagNamesField` in its form, `saveTags` and `getTags` in Convex.
+- The lines of a recipe hold the totals, and `steps.uses` says what each step takes of them. Only `src/lib/recipes/uses.ts` works out the amounts of the steps and what is left. Components read them with `useRecipeParts()`.
 - What a recipe is made of is an `Item`. Convex can't index the inside of a list, so a trigger copies the items of all lines into `recipeUses`. Ask that table who uses what.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`.
 - Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`.
@@ -118,6 +119,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A field for formatted text uses `richTextCodec` in the form's schema and `richTextSchema` in tables and arguments, and is edited with `field.RichTextField`. Fill the form with `z.encode`.
 - Show it with `RichText`, which works on the server. Never import `components/rich-text/editor` directly, so its code loads only where someone edits. `richTextToPlain` gives the text for search and previews.
 - A mention stores the kind and the id of a record. `MentionMenu` offers every kind in `entityKindSchema`.
+- A text can also mention a part of the record around it, such as what a step uses. That record provides a `LocalMentionsContext`. Elsewhere, only the name shows.
 - What the editor can write, `src/lib/schemas/rich-text.ts` has to accept and `RichText` has to show. Change all three together.
 - `lexical` and all `@lexical/*` packages have the same exact version.
 

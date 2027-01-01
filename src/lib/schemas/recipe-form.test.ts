@@ -29,7 +29,14 @@ const recipe = {
 	],
 	steps: [
 		{ id: "s1", text: { en: text }, kind: "cook", minutes: 20 },
-		{ id: "s2", text: { en: text } },
+		{
+			id: "s2",
+			text: { en: text },
+			uses: [
+				{ id: "u1", lineId: "l1", amount: { value: 100, unit: "g" } },
+				{ id: "u2", lineId: "l1", note: { en: "for later" } },
+			],
+		},
 	],
 	extraMinutes: { rest: 30 },
 	source: { url: "https://example.com/" },

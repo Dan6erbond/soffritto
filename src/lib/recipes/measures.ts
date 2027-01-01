@@ -33,7 +33,10 @@ export const countInWord = (word: MeasureWordId, measures?: Measure[]) =>
 
 /** What a line is counted in after it got another ingredient, which has its own measures. */
 export function carryMeasureOver(
-	{ amount, newMeasure }: Pick<LineInput, "amount" | "newMeasure">,
+	{
+		amount,
+		newMeasure,
+	}: Pick<LineInput, "amount"> & Partial<Pick<LineInput, "newMeasure">>,
 	before: Measure[] = [],
 	after: Measure[] = [],
 ): CountedIn {

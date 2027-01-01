@@ -79,6 +79,7 @@ export const previewedIngredientSchema = shownIngredientSchema.pick({
 	pluralName: true,
 	category: true,
 	nutrition: true,
+	gramsPerMl: true,
 	measures: true,
 	archivedAt: true,
 	photoUrl: true,

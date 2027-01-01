@@ -22,6 +22,7 @@ import type { Localized } from "#/lib/schemas/common/localized";
 import { stepKindSchema } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
 import { recipeInput } from "./empty-recipe";
+import { FormParts } from "./form-parts";
 import { IngredientLines } from "./ingredient-lines";
 import { StepList } from "./step-list";
 
@@ -43,38 +44,40 @@ export const RecipeForm = withForm({
 						}
 					>
 						<FormRoot form={form}>
-							<form.AppField name="title">
-								{(field) => (
-									<field.LocalizedField label={m.recipe_title()}>
-										{({ placeholder = m.recipe_title_hint(), ...input }) => (
-											<field.TextField
-												{...input}
-												placeholder={placeholder}
-												autoComplete="off"
-											/>
-										)}
-									</field.LocalizedField>
-								)}
-							</form.AppField>
-							<FieldSet>
-								<FieldLegend>{m.recipe_ingredients()}</FieldLegend>
-								<div className="w-24">
-									<form.AppField name="servings">
-										{(field) => (
-											<field.TextField
-												label={m.recipe_servings()}
-												inputMode="decimal"
-												autoComplete="off"
-											/>
-										)}
-									</form.AppField>
-								</div>
-								<IngredientLines form={form} />
-							</FieldSet>
-							<FieldSet>
-								<FieldLegend>{m.recipe_steps()}</FieldLegend>
-								<StepList form={form} />
-							</FieldSet>
+							<FormParts form={form}>
+								<form.AppField name="title">
+									{(field) => (
+										<field.LocalizedField label={m.recipe_title()}>
+											{({ placeholder = m.recipe_title_hint(), ...input }) => (
+												<field.TextField
+													{...input}
+													placeholder={placeholder}
+													autoComplete="off"
+												/>
+											)}
+										</field.LocalizedField>
+									)}
+								</form.AppField>
+								<FieldSet>
+									<FieldLegend>{m.recipe_ingredients()}</FieldLegend>
+									<div className="w-24">
+										<form.AppField name="servings">
+											{(field) => (
+												<field.TextField
+													label={m.recipe_servings()}
+													inputMode="decimal"
+													autoComplete="off"
+												/>
+											)}
+										</form.AppField>
+									</div>
+									<IngredientLines form={form} />
+								</FieldSet>
+								<FieldSet>
+									<FieldLegend>{m.recipe_steps()}</FieldLegend>
+									<StepList form={form} />
+								</FieldSet>
+							</FormParts>
 							<RecipeDetails form={form} />
 							<form.UnsavedChangesBar draft={draft} />
 						</FormRoot>

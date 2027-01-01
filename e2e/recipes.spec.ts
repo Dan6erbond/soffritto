@@ -1,55 +1,14 @@
-import { devices, type Page } from "@playwright/test";
+import { devices } from "@playwright/test";
 import { clickToOpen, expect, test } from "./fixtures";
-
-const lines = (page: Page) =>
-	page.getByRole("list", { name: "Ingredients" }).getByRole("listitem");
-const steps = (page: Page) => page.getByRole("textbox", { name: "What to do" });
-const unsaved = (page: Page) =>
-	page.getByRole("region", { name: "Unsaved changes" });
-
-async function openForm(page: Page, workspace: { path: string }) {
-	await page.goto(`${workspace.path}/recipes/create`);
-	const title = page.getByRole("textbox", { name: "Title" });
-	await expect(title).toBeEditable();
-	return title;
-}
-
-/** Pastes as the clipboard does, which tests can't share between browsers. */
-async function paste(page: Page, text: string) {
-	await page.evaluate((text) => {
-		const clipboardData = new DataTransfer();
-		clipboardData.setData("text/plain", text);
-		document.activeElement?.dispatchEvent(
-			new ClipboardEvent("paste", {
-				clipboardData,
-				bubbles: true,
-				cancelable: true,
-			}),
-		);
-	}, text);
-}
-
-/** The recipe that is open, once it's saved. */
-async function waitForRecipe(page: Page, title: string) {
-	await expect(page.getByRole("heading", { name: title })).toBeVisible();
-	await expect(page).toHaveURL(/\/recipes\/(?!create)[^/]+$/);
-	return page.url();
-}
-
-/** A recipe with one ingredient and one step. */
-async function writeRecipe(
-	page: Page,
-	workspace: { path: string },
-	{ title, line }: { title: string; line: string },
-) {
-	await (await openForm(page, workspace)).fill(title);
-	await page.getByLabel("Add an ingredient").fill(line);
-	await page.keyboard.press("Enter");
-	await steps(page).click();
-	await page.keyboard.type("Stir it.");
-	await page.getByRole("button", { name: "Save" }).click();
-	return waitForRecipe(page, title);
-}
+import {
+	lines,
+	openForm,
+	paste,
+	steps,
+	unsaved,
+	waitForRecipe,
+	writeRecipe,
+} from "./recipe-page";
 
 test("writes a recipe with only the keyboard, in English and German", async ({
 	page,
@@ -57,7 +16,7 @@ test("writes a recipe with only the keyboard, in English and German", async ({
 }) => {
 	await (await openForm(page, workspace)).focus();
 	await page.keyboard.type("Aglio e olio");
-	await page.getByLabel("Add an ingredient").focus();
+	await page.getByLabel("Add an ingredient", { exact: true }).focus();
 	for (const line of [
 		"2 garlic cloves",
 		"2 Knoblauchzehen, fein gehackt",
@@ -108,7 +67,7 @@ test("creates a line and a step for each one in a pasted recipe", async ({
 	workspace,
 }) => {
 	await (await openForm(page, workspace)).fill("Pancakes");
-	await page.getByLabel("Add an ingredient").focus();
+	await page.getByLabel("Add an ingredient", { exact: true }).focus();
 	await paste(page, "- 200 g flour\n- 3 eggs\n\n- something odd (2)\n");
 	await expect(lines(page)).toHaveCount(3);
 	await expect(lines(page).nth(0)).toContainText("200 g Flour");
@@ -135,7 +94,7 @@ test("leaves nothing behind after a discarded recipe", async ({
 	const title = await openForm(page, workspace);
 	await expect(unsaved(page)).toBeHidden();
 	await title.fill("Mistake");
-	await page.getByLabel("Add an ingredient").fill("1 unicorn");
+	await page.getByLabel("Add an ingredient", { exact: true }).fill("1 unicorn");
 	await page.keyboard.press("Enter");
 	await unsaved(page).getByRole("button", { name: "Discard" }).click();
 	const dialog = page.getByRole("alertdialog");
@@ -192,7 +151,7 @@ test("keeps the changes of two people who edit the same recipe", async ({
 	const title = page.getByRole("textbox", { name: "Title" });
 	await expect(title).toBeEditable();
 	await title.fill("Risotto bianco");
-	await other.getByLabel("Add an ingredient").fill("1 onion");
+	await other.getByLabel("Add an ingredient", { exact: true }).fill("1 onion");
 	await other.keyboard.press("Enter");
 	await page.getByRole("button", { name: "Save" }).click();
 	await waitForRecipe(page, "Risotto bianco");
@@ -258,7 +217,9 @@ test.describe("on a phone", () => {
 	test("keeps the bar for saving within reach", async ({ page, workspace }) => {
 		await (await openForm(page, workspace)).fill("Soup");
 		await expect(unsaved(page)).toBeInViewport({ ratio: 1 });
-		await page.getByLabel("Add an ingredient").fill("2 garlic cloves");
+		await page
+			.getByLabel("Add an ingredient", { exact: true })
+			.fill("2 garlic cloves");
 		await page.keyboard.press("Enter");
 		await page.getByRole("button", { name: "New: Garlic, Clove" }).tap();
 		const sheet = page.getByRole("dialog", { name: "New in your ingredients" });

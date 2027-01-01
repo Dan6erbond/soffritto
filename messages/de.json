@@ -501,5 +501,21 @@
 	"recipe_extra_time_hint": "Nur Zeit, die zu keinem Schritt gehört. Die Minuten der Schritte kommen dazu.",
 	"recipe_source": "Quelle",
 	"recipe_source_url": "Webadresse",
-	"recipe_source_author": "Autor oder Buch"
+	"recipe_source_author": "Autor oder Buch",
+	"recipe_line_left": "noch nicht verwendet",
+	"recipe_line_missing": "mehr in den Schritten als in der Liste",
+	"recipe_line_raise": "Erhöhen auf",
+	"recipe_line_remove_title": "{line} auch aus den Schritten entfernen?",
+	"recipe_line_remove_description": "Einige Schritte verwenden diese Zutat. Wo ein Text sie erwähnt, bleibt nur ihr Name.",
+	"recipe_line_remove_confirm": "Entfernen",
+	"recipe_step_uses": "Zutaten für diesen Schritt",
+	"recipe_step_uses_add": "Zutat zu diesem Schritt hinzufügen",
+	"recipe_step_uses_example": "1 Zwiebel",
+	"recipe_step_uses_create": "Zu den Zutaten hinzufügen: {line}",
+	"recipe_step_use_remove": "{line} aus diesem Schritt entfernen",
+	"recipe_step_use_hint": "Lass die Menge leer, um zu nehmen, was die anderen Schritte übrig lassen.",
+	"recipe_ingredients_view": "Zutaten anzeigen",
+	"recipe_ingredients_view_list": "Als eine Liste",
+	"recipe_ingredients_view_steps": "In den Schritten",
+	"recipe_ingredients_other": "Weitere Zutaten"
 }

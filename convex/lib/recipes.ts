@@ -4,6 +4,7 @@ import type { InferListArgs } from "#/lib/lists/query";
 import { toListQuery } from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
 import { totalMinutes } from "#/lib/recipes/minutes";
+import { withKnownUses } from "#/lib/recipes/uses";
 import type { Language } from "#/lib/schemas/common/localized";
 import type {
 	createRecipeSchema,
@@ -123,26 +124,34 @@ export async function offerRecipes(
 export async function createRecipe(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
-	{ tags, lines, ...values }: z.output<typeof createRecipeSchema>,
+	{ tags, lines, steps, ...values }: z.output<typeof createRecipeSchema>,
 ) {
+	const savedLines = await saveLines(ctx, workspace, lines);
 	return ctx.db.insert("recipes", {
 		workspaceId: workspace._id,
 		...(await savePhoto(ctx, workspace, values)),
 		tagIds: await saveTags(ctx, workspace, tags),
-		lines: await saveLines(ctx, workspace, lines),
+		lines: savedLines,
+		steps: withKnownUses(steps, savedLines),
 	});
 }
 
 export async function updateRecipe(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
-	{ _id, photoId }: Doc<"recipes">,
-	{ tags, lines, ...changes }: z.output<typeof updateRecipeSchema>,
+	recipe: Doc<"recipes">,
+	{ tags, lines, steps, ...changes }: z.output<typeof updateRecipeSchema>,
 ) {
+	const { _id, photoId } = recipe;
+	const savedLines = lines && (await saveLines(ctx, workspace, lines));
 	await ctx.db.patch("recipes", _id, {
 		...(await savePhoto(ctx, workspace, changes, photoId)),
 		...(tags && { tagIds: await saveTags(ctx, workspace, tags) }),
-		...(lines && { lines: await saveLines(ctx, workspace, lines) }),
+		...(savedLines && { lines: savedLines }),
+		// Someone else may have removed a line that these steps use, or the other way round.
+		...((savedLines || steps) && {
+			steps: withKnownUses(steps ?? recipe.steps, savedLines ?? recipe.lines),
+		}),
 	});
 }
 

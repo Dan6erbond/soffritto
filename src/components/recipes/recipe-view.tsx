@@ -1,4 +1,6 @@
 import { keyBy } from "es-toolkit";
+import { useMemo } from "react";
+import { ChoiceToggle } from "#/components/choices/choice-toggle";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
 import { AmountText } from "#/components/foods/amount-text";
@@ -6,137 +8,232 @@ import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
 import { ValueList } from "#/components/value-list";
+import { useCookieState } from "#/hooks/use-cookie-state";
 import { useLocalized } from "#/hooks/use-localized";
 import { formatMinutes } from "#/lib/format-minutes";
 import { formatNumber } from "#/lib/format-number";
 import { minutesByKind } from "#/lib/recipes/minutes";
 import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
-import type { RecipeStep, ShownRecipe } from "#/lib/schemas/recipe";
+import type { RecipeLine, RecipeStep, ShownRecipe } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
-import { LineText } from "./line-text";
+import { LineText, lineBadge } from "./line-text";
 import { RecipeFacts } from "./recipe-facts";
+import {
+	type RecipePart,
+	RecipePartsProvider,
+	useRecipeParts,
+} from "./recipe-parts";
 
 /** Everything about a recipe except its title. Loads nothing itself. */
 export function RecipeView({ recipe }: { recipe: ShownRecipe }) {
 	const description = useLocalized()(recipe.description);
+	const parts = useMemo(() => {
+		const foods = keyBy(recipe.ingredients, ({ _id }) => _id);
+		return recipe.lines.flatMap(({ id, amount, item: { ingredientId } }) => {
+			const food = foods[ingredientId];
+			return food ? [{ id, amount, ingredientId, food }] : [];
+		});
+	}, [recipe]);
 
 	return (
-		<div className="@container flex flex-col gap-6">
-			<Photo
-				url={recipe.photoUrl}
-				className="aspect-video w-full @3xl:max-h-96"
-			/>
-			<RecipeFacts recipe={recipe} />
-			{description && (
-				<RichText text={description.value} lang={description.language} />
-			)}
-			<div className="grid gap-8 @3xl:grid-cols-[2fr_3fr]">
-				<Ingredients recipe={recipe} />
-				<Steps steps={recipe.steps} />
+		<RecipePartsProvider parts={parts} steps={recipe.steps}>
+			<div className="@container flex flex-col gap-6">
+				<Photo
+					url={recipe.photoUrl}
+					className="aspect-video w-full @3xl:max-h-96"
+				/>
+				<RecipeFacts recipe={recipe} />
+				{description && (
+					<RichText text={description.value} lang={description.language} />
+				)}
+				<Parts recipe={recipe} />
+				<Times recipe={recipe} />
+				<Source source={recipe.source} />
 			</div>
-			<Times recipe={recipe} />
-			<Source source={recipe.source} />
-		</div>
+		</RecipePartsProvider>
 	);
 }
 
 const heading = "text-xl font-semibold tracking-tight";
 
-function Ingredients({ recipe }: { recipe: ShownRecipe }) {
-	const foods = keyBy(recipe.ingredients, ({ _id }) => _id);
+const placeLabels = {
+	list: m.recipe_ingredients_view_list,
+	steps: m.recipe_ingredients_view_steps,
+};
+
+/** The ingredients next to the steps, or in the steps that use them. */
+function Parts({ recipe }: { recipe: ShownRecipe }) {
+	const { isUsed } = useRecipeParts();
+	const [preferred, setPlace] = useCookieState("recipeIngredients");
+	const canChoose = recipe.lines.some(({ id }) => isUsed(id));
+	const inSteps = canChoose && preferred === "steps";
+	const listed = inSteps
+		? recipe.lines.filter(({ id }) => !isUsed(id))
+		: recipe.lines;
 
 	return (
-		<section className="flex flex-col gap-3 self-start @3xl:sticky @3xl:top-4">
-			<h2 className={heading}>{m.recipe_ingredients()}</h2>
-			<p className="text-sm text-muted-foreground">
-				{m.recipe_for_servings({
-					count: recipe.servings,
-				})}
-				{recipe.yield && (
-					<>
-						{" · "}
-						{m.recipe_yield()} <AmountText amount={recipe.yield} />
-					</>
+		<>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<p className="text-sm text-muted-foreground">
+					{m.recipe_for_servings({ count: recipe.servings })}
+					{recipe.yield && (
+						<>
+							{" · "}
+							{m.recipe_yield()} <AmountText amount={recipe.yield} />
+						</>
+					)}
+				</p>
+				{canChoose && (
+					<ChoiceToggle
+						label={m.recipe_ingredients_view()}
+						choices={["list", "steps"] as const}
+						value={preferred}
+						onValueChange={setPlace}
+					>
+						{(place) => placeLabels[place]()}
+					</ChoiceToggle>
 				)}
-			</p>
-			{recipe.lines.length === 0 && (
+			</div>
+			<div className="grid gap-8 @3xl:grid-cols-[2fr_3fr]">
+				{(!inSteps || listed.length > 0) && (
+					<Ingredients
+						lines={listed}
+						title={
+							inSteps ? m.recipe_ingredients_other() : m.recipe_ingredients()
+						}
+					/>
+				)}
+				<Steps steps={recipe.steps} showsUses={inSteps} />
+			</div>
+		</>
+	);
+}
+
+function Ingredients({ lines, title }: { lines: RecipeLine[]; title: string }) {
+	const { parts } = useRecipeParts();
+	return (
+		<section className="flex flex-col gap-3 self-start @3xl:sticky @3xl:top-4">
+			<h2 className={heading}>{title}</h2>
+			{lines.length === 0 && (
 				<p className="text-sm text-muted-foreground">
 					{m.recipe_ingredients_none()}
 				</p>
 			)}
 			<ul className="flex flex-col divide-y">
-				{recipe.lines.map(({ id, item, ...line }) => {
-					const food = foods[item.ingredientId];
-					return (
-						food && (
-							<li key={id} className="py-2 wrap-anywhere">
-								<LineText {...line} food={food}>
-									{(name) => (
-										<EntityBadge
-											kind="ingredient"
-											id={item.ingredientId}
-											text={name}
-										/>
-									)}
-								</LineText>
-							</li>
-						)
-					);
-				})}
+				{lines.map(({ id: lineId, note, isOptional }) => (
+					<li key={lineId} className="py-2 wrap-anywhere empty:hidden">
+						<PartLine
+							part={parts.find(({ id }) => id === lineId)}
+							note={note}
+							isOptional={isOptional}
+						/>
+					</li>
+				))}
 			</ul>
 		</section>
 	);
 }
 
-function Steps({ steps }: { steps: RecipeStep[] }) {
-	const localize = useLocalized();
+/** An ingredient with its amount, which links to it. */
+function PartLine({
+	part,
+	...line
+}: { part: RecipePart | undefined } & Partial<
+	Pick<RecipeLine, "note" | "isOptional">
+>) {
+	const id = part?.ingredientId;
+	if (!id) return null;
 	return (
-		<section className="flex flex-col gap-3">
+		<LineText {...line} amount={part.amount} food={part.food}>
+			{(name) => (
+				<EntityBadge
+					kind="ingredient"
+					id={id}
+					text={name}
+					className={lineBadge}
+				/>
+			)}
+		</LineText>
+	);
+}
+
+function Steps({
+	steps,
+	showsUses,
+}: {
+	steps: RecipeStep[];
+	showsUses: boolean;
+}) {
+	return (
+		<section className="flex flex-col gap-3 only:col-span-full">
 			<h2 className={heading}>{m.recipe_steps()}</h2>
 			{steps.length === 0 && (
 				<p className="text-sm text-muted-foreground">{m.recipe_steps_none()}</p>
 			)}
 			<ol className="flex flex-col gap-6">
-				{steps.map(
-					({ id, title: titles, text: texts, kind, minutes }, index) => {
-						const title = localize(titles);
-						const text = localize(texts);
-						return (
-							<li key={id} className="flex gap-3">
-								<span
-									aria-hidden
-									className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground"
-								>
-									{formatNumber(index + 1)}
-								</span>
-								<div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
-									{title && (
-										<h3 className="font-medium" lang={title.language}>
-											{title.value}
-										</h3>
-									)}
-									<RichText
-										text={text?.value}
-										lang={text?.language}
-										className="text-base"
-									/>
-									<div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground empty:hidden">
-										{kind && (
-											<MappedBadge
-												labels={stepKindLabels}
-												icons={stepKindIcons}
-												value={kind}
-											/>
-										)}
-										{minutes !== undefined && formatMinutes(minutes)}
-									</div>
-								</div>
-							</li>
-						);
-					},
-				)}
+				{steps.map((step, index) => (
+					<li key={step.id} className="flex gap-3">
+						<span
+							aria-hidden
+							className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground"
+						>
+							{formatNumber(index + 1)}
+						</span>
+						<Step step={step} showsUses={showsUses} />
+					</li>
+				))}
 			</ol>
 		</section>
+	);
+}
+
+function Step({
+	step: { title: titles, text: texts, kind, minutes, uses = [] },
+	showsUses,
+}: {
+	step: RecipeStep;
+	showsUses: boolean;
+}) {
+	const localize = useLocalized();
+	const { partOfUse } = useRecipeParts();
+	const title = localize(titles);
+	const text = localize(texts);
+
+	return (
+		<div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+			{title && (
+				<h3 className="font-medium" lang={title.language}>
+					{title.value}
+				</h3>
+			)}
+			{showsUses && uses.length > 0 && (
+				<ul
+					aria-label={m.recipe_step_uses()}
+					className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-2"
+				>
+					{uses.map(({ id, note }) => (
+						<li key={id} className="wrap-anywhere empty:hidden">
+							<PartLine part={partOfUse(id)} note={note} />
+						</li>
+					))}
+				</ul>
+			)}
+			<RichText
+				text={text?.value}
+				lang={text?.language}
+				className="text-base"
+			/>
+			<div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground empty:hidden">
+				{kind && (
+					<MappedBadge
+						labels={stepKindLabels}
+						icons={stepKindIcons}
+						value={kind}
+					/>
+				)}
+				{minutes !== undefined && formatMinutes(minutes)}
+			</div>
+		</div>
 	);
 }
 
