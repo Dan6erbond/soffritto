@@ -2,6 +2,12 @@ import { defineSchema, defineTable } from "convex/server";
 import { zodOutputToConvex } from "convex-helpers/server/zod4";
 import { fileSchema } from "#/lib/schemas/file";
 import { foodSchema } from "#/lib/schemas/food-data";
+import {
+	articleSchema,
+	groceryChoiceSchema,
+	groceryItemSchema,
+	groceryListSchema,
+} from "#/lib/schemas/grocery";
 import { ingredientSchema } from "#/lib/schemas/ingredient";
 import { workspaceInviteSchema } from "#/lib/schemas/invite";
 import { jobSchema } from "#/lib/schemas/job";
@@ -104,6 +110,48 @@ export default defineSchema({
 			"item.ingredientId",
 		])
 		.index("by_workspaceId_and_recipe", ["workspaceId", "item.recipeId"]),
+	groceryLists: defineTable(zodOutputToConvex(groceryListSchema)).index(
+		"by_workspaceId_and_archivedAt_and_position",
+		["workspaceId", "archivedAt", "position"],
+	),
+	groceryItems: defineTable(zodOutputToConvex(groceryItemSchema))
+		.index("by_listId_and_addedAt_and_lastUsedAt", [
+			"listId",
+			"addedAt",
+			"lastUsedAt",
+		])
+		.index("by_listId_and_ingredient", ["listId", "item.ingredientId"])
+		.index("by_listId_and_article", ["listId", "item.articleId"])
+		.index("by_workspaceId_and_clientId", ["workspaceId", "clientId"]),
+	articles: defineTable(zodOutputToConvex(articleSchema)).index(
+		"by_workspaceId_and_searchText",
+		["workspaceId", "searchText"],
+	),
+	groceryChoices: defineTable(zodOutputToConvex(groceryChoiceSchema))
+		.index("by_ingredient", ["item.ingredientId"])
+		.index("by_article", ["item.articleId"])
+		.index("by_workspaceId_and_archivedAt_and_isStaple", [
+			"workspaceId",
+			"archivedAt",
+			"isStaple",
+		])
+		// One per language of `languageSchema`.
+		.index("by_workspaceId_and_archivedAt_and_category_and_sortName_en", [
+			"workspaceId",
+			"archivedAt",
+			"category",
+			"sortName.en",
+		])
+		.index("by_workspaceId_and_archivedAt_and_category_and_sortName_de", [
+			"workspaceId",
+			"archivedAt",
+			"category",
+			"sortName.de",
+		])
+		.searchIndex("search_text", {
+			searchField: "searchText",
+			filterFields: ["workspaceId", "archivedAt"],
+		}),
 	tags: defineTable(zodOutputToConvex(tagSchema)).index(
 		"by_workspaceId_and_searchText",
 		["workspaceId", "searchText"],

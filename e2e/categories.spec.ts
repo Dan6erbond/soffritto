@@ -1,16 +1,11 @@
-import { clickToOpen, createInvite, expect, test } from "./fixtures";
+import { clickToOpen, expect, joinWorkspace, test } from "./fixtures";
 
 test("an order made with mouse and keyboard applies to everyone, and can be reset", async ({
 	page,
 	other,
 	workspace,
 }) => {
-	const link = await createInvite(page, workspace);
-	await other.page.goto(link);
-	await clickToOpen(
-		other.page.getByRole("button", { name: "Join" }),
-		other.page.getByRole("heading", { name: /^Hello/ }),
-	);
+	await joinWorkspace(page, other.page, workspace);
 
 	const address = `${workspace.path}/settings/categories`;
 	const [mine, theirs] = [page, other.page].map((each) =>

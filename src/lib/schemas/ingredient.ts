@@ -8,6 +8,7 @@ import { namedSchema } from "./common/named";
 import { numberInput } from "./common/number";
 import { scalingFieldsSchema } from "./common/scaling";
 import { searchableSchema } from "./common/searchable";
+import { shoppingFieldsSchema } from "./common/shopping";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
 import { photoInput, uploadedPhotoSchema } from "./file";
@@ -27,6 +28,7 @@ export const partOfSchema = z.strictObject({
 
 const ingredientFieldsSchema = foodFieldsSchema
 	.extend(scalingFieldsSchema.shape)
+	.extend(shoppingFieldsSchema.shape)
 	.extend({
 		partOf: partOfSchema.optional(),
 		notes: localized(richTextSchema).optional(),

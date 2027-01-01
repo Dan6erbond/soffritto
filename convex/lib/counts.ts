@@ -12,6 +12,19 @@ export const foodCount = new TableAggregate<{
 	TableName: "foods";
 }>(components.aggregate, { name: "foods", sortKey: () => null });
 
+/** Sums up the cards that are on a grocery list, without the bought and removed ones. */
+export const openGroceryCount = new TableAggregate<{
+	Namespace: Id<"groceryLists">;
+	Key: null;
+	DataModel: DataModel;
+	TableName: "groceryItems";
+}>(components.aggregate, {
+	name: "openGroceries",
+	namespace: ({ listId }) => listId,
+	sortKey: () => null,
+	sumValue: ({ addedAt }) => (addedAt === undefined ? 0 : 1),
+});
+
 /** Sums up how many foods the ingredients of a workspace are linked to. */
 export const linkedFoodCount = new TableAggregate<{
 	Namespace: Id<"workspaces">;

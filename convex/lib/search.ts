@@ -101,4 +101,5 @@ export const { tables, triggers, fillTexts, rebuildTable } =
 			sortName: ({ title }) => sortNameOf(title),
 		},
 		tags: { searchText: ({ name }) => name },
+		articles: { searchText: ({ name }) => name },
 	});

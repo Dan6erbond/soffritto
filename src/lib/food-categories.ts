@@ -2,6 +2,7 @@ import { uniq } from "es-toolkit";
 import type { IconName } from "lucide-react/dynamic";
 import { m } from "#/paraglide/messages";
 import { type FoodCategory, foodCategorySchema } from "./schemas/food";
+import type { GroceryCategory } from "./schemas/grocery-category";
 
 export const foodCategoryLabels: Record<FoodCategory, () => string> = {
 	produce: m.category_produce,
@@ -55,10 +56,10 @@ export const foodCategoryIcons: Record<FoodCategory, IconName> = {
 };
 
 /**
- * All categories in the order of a workspace, or in ours if it has none. One that the
- * saved order doesn't know yet comes after the category it follows by default.
+ * A saved order with every category of food. One that it doesn't know yet comes after the
+ * category it follows by default. What isn't food stays where it is.
  */
-export function orderFoodCategories(saved: readonly FoodCategory[] = []) {
+export function placeFoodCategories(saved: readonly GroceryCategory[] = []) {
 	const ordered = uniq(saved);
 	foodCategorySchema.options.forEach((category, index, defaults) => {
 		if (ordered.includes(category)) return;
@@ -67,3 +68,10 @@ export function orderFoodCategories(saved: readonly FoodCategory[] = []) {
 	});
 	return ordered;
 }
+
+const isFood = (category: GroceryCategory): category is FoodCategory =>
+	category in foodCategoryLabels;
+
+/** The categories of food in the order of a workspace, or in ours if it has none. */
+export const orderFoodCategories = (saved?: readonly GroceryCategory[]) =>
+	placeFoodCategories(saved).filter(isFood);

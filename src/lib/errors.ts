@@ -34,6 +34,14 @@ export const errorCodeSchema = z.enum([
 	"file_invalid",
 	"version_not_found",
 	"version_outdated",
+	"grocery_list_not_found",
+	"last_grocery_list",
+	"too_many_grocery_lists",
+	"grocery_not_found",
+	"too_many_groceries",
+	"too_many_needs",
+	"article_not_found",
+	"article_exists",
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
