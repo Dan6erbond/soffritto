@@ -16,7 +16,8 @@ const SAVE_AFTER_MS = 300;
 /**
  * Keeps what someone types on their device until it's saved. Spread `options` into
  * `useAppForm`, and give the draft to the form's `UnsavedChangesBar`, which offers it when
- * the form is opened again.
+ * the form is opened again. Call `markSaved` once the save succeeds and the form
+ * is about to close.
  */
 export function useDraft(
 	/** Tells the forms and records apart, also those of different people. */
@@ -34,13 +35,12 @@ export function useDraft(
 	latest.current = { store, remove, except };
 
 	const { options, markSaved } = useMemo(() => {
-		let submitted: unknown;
-		/** The values that were just saved. A late listener must not store them again. */
-		let saved: unknown;
+		let saved = false;
 
 		function keep(form: AnyFormApi) {
+			// A queued field listener can run during navigation with a new values object.
+			if (saved) return;
 			const { store, remove, except } = latest.current;
-			if (form.state.values === saved) return;
 			const values = editedValues(form, except);
 			setOver(true);
 			if (Object.keys(values).length === 0) remove();
@@ -52,13 +52,10 @@ export function useDraft(
 				listeners: {
 					onChange: ({ formApi }: { formApi: AnyFormApi }) => keep(formApi),
 					onChangeDebounceMs: SAVE_AFTER_MS,
-					onSubmit: ({ formApi }: { formApi: AnyFormApi }) => {
-						submitted = formApi.state.values;
-					},
 				},
 			},
 			markSaved: () => {
-				saved = submitted;
+				saved = true;
 				setOver(true);
 				latest.current.remove();
 			},

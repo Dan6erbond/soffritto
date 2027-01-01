@@ -220,7 +220,7 @@ test("keeps the pages that a recipe is from", async ({ page, workspace }) => {
 		page.getByRole("button", { name: "Remove page.pdf" }),
 	).toBeVisible();
 	await expect(
-		page.getByRole("dialog", { name: "Continue where you left off?" }),
+		page.getByRole("alertdialog", { name: "Continue where you left off?" }),
 	).toBeHidden();
 });
 
@@ -319,6 +319,9 @@ test("finds recipes, shows them at their ingredients and mentions them", async (
 	page,
 	workspace,
 }) => {
+	const restoreDraft = page.getByRole("alertdialog", {
+		name: "Continue where you left off?",
+	});
 	const url = await writeRecipe(page, workspace, {
 		title: "Pesto",
 		line: "1 bunch basil",
@@ -340,7 +343,10 @@ test("finds recipes, shows them at their ingredients and mentions them", async (
 	const drawer = page.getByRole("dialog", { name: "Basil" });
 	await expect(drawer.getByRole("link", { name: "Pesto" })).toBeVisible();
 
-	await openForm(page, workspace);
+	const title = await openForm(page, workspace);
+	await expect(steps(page)).toBeEditable();
+	await expect(restoreDraft).toBeHidden();
+	await expect(title).toHaveValue("");
 	await steps(page).click();
 	await page.keyboard.type("Serve with @Pes");
 	await page.getByRole("menuitem", { name: "Pesto" }).click();
