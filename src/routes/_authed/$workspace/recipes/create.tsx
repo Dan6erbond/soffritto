@@ -20,7 +20,10 @@ export const Route = createFileRoute("/_authed/$workspace/recipes/create")({
 function CreateRecipe() {
 	const workspace = useWorkspace();
 	const navigate = Route.useNavigate();
-	const create = useSave(api.recipes.create, { saved: m.recipe_added });
+	const create = useSave(api.recipes.create, {
+		saving: m.saving,
+		saved: m.recipe_added,
+	});
 	const draft = useRecipeDraft("new");
 	const [defaultValues] = useState(emptyRecipe);
 	const form = useAppForm({
@@ -32,6 +35,7 @@ function CreateRecipe() {
 				workspaceId: workspace._id,
 				...values,
 			});
+			draft.markSaved();
 			await navigate({ ...recipeLink(workspace, { _id }), replace: true });
 		}),
 	});

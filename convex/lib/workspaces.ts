@@ -1,9 +1,11 @@
 import type { z } from "zod";
 import { can, type Permission } from "#/lib/permissions";
+import { importTagsOf } from "#/lib/recipes/import-tags";
 import type {
 	MemberWorkspace,
 	newWorkspaceSchema,
 	updateCategoryOrderSchema,
+	updateImportTagsSchema,
 	updateMeasureRegionSchema,
 	updateWorkspaceSchema,
 } from "#/lib/schemas/workspace";
@@ -45,6 +47,7 @@ export function asSeenBy(
 		categoryOrder,
 		completedOnboardingAt,
 		measureRegion: measureRegionOf(workspace),
+		importTags: importTagsOf(workspace),
 		role: member.role,
 	};
 }
@@ -111,6 +114,7 @@ export async function updateWorkspace(
 	changes:
 		| z.output<typeof updateWorkspaceSchema>
 		| z.output<typeof updateCategoryOrderSchema>
+		| z.output<typeof updateImportTagsSchema>
 		| z.output<typeof updateMeasureRegionSchema>,
 ) {
 	await ctx.db.patch("workspaces", workspace._id, changes);

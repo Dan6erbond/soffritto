@@ -128,3 +128,34 @@ test("says so if a page has no recipe, and stays usable", async ({
 	await importSection(page).getByRole("button", { name: "Import" }).click();
 	await expect(importSection(page)).toContainText("full address");
 });
+
+test("takes over tags that exist, and suggests the others", async ({
+	page,
+	workspace,
+}) => {
+	const convex = await convexAs(page);
+	const [{ _id: workspaceId }] = await convex.query(api.workspaces.list, {});
+	await convex.mutation(api.recipes.create, {
+		workspaceId,
+		title: { en: "Porridge" },
+		servings: 1,
+		lines: [],
+		steps: [],
+		tags: ["Breakfast"],
+	});
+
+	const title = await openForm(page, workspace);
+	await importFrom(page, "/pancakes.html");
+	await expect(title).toHaveValue("Fluffy Test Pancakes", { timeout: 20_000 });
+	await expect(page.getByLabel("Breakfast", { exact: true })).toBeVisible();
+	const suggested = importSection(page).getByRole("button", { name: "sweet" });
+	await suggested.click();
+	await expect(suggested).toBeHidden();
+	await expect(page.getByLabel("sweet", { exact: true })).toBeVisible();
+
+	await page.goto(`${workspace.path}/settings`);
+	await page.getByRole("button", { name: "Also new tags" }).click();
+	await expect(
+		page.getByRole("button", { name: "Also new tags" }),
+	).toHaveAttribute("aria-pressed", "true");
+});

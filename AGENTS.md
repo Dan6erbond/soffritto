@@ -87,12 +87,12 @@ If a library covers about 90% of what you need, use it instead of writing your o
 
 - Load an address that someone typed only with `fetchPublic` in `convex/lib/fetch_page.ts`, which refuses the local network. Keep what it returns as text, and copy files into our storage, never link to them.
 - A Node action, with `"use node"`, only does what needs Node. It hands over its result, and another function stores it, because Node actions reach the storage only through the public address of Convex.
-- A recipe from elsewhere is a `recipeDraftSchema`, whatever it was read from. `recipeFromDraft` turns it into the values of the form, where someone checks it before anything is saved. A line that the app isn't sure about has a `check`, which the form shows and drops when saving.
+- A recipe from elsewhere is a `recipeDraftSchema`, whatever it was read from. `recipeFromDraft` turns it into the values of the form, where someone checks it before anything is saved. A line that the app isn't sure about has a `check`, which the form shows and drops when saving. Which of its `tags` the form takes over is up to the workspace, and `sortImportedTags` decides it. The others are only suggested.
 
 ## Photos
 
 - A record holds a `photoId`, which points to `files`. Its schema for creating takes a `photo` of `uploadedPhotoSchema`, which `savePhoto` in `convex/lib/files.ts` turns into the `photoId`, and queries add `photoUrl` with `withPhotoUrl`. In a list, do that for the finished page, not in `toRow`.
-- Other files of a record, such as the pages a recipe is from, are a list of ids. Its schema for creating takes `attachedFilesSchema`, `saveFiles` turns that into the ids, `showFiles` adds what people see, and `restoreFiles` brings back those of an old version. In a form, that's `filesInput` with `field.FilesField`, filled by `filesInputOf`.
+- Other files of a record, such as the pages a recipe is from, are a list of ids. Its schema for creating takes `attachedFilesSchema`, `saveFiles` turns that into the ids, `showFiles` adds what people see, and `restoreFiles` brings back those of an old version. In a form, that's `filesInput` with `field.FilesField`, filled by `filesInputOf`. Show them with `FileList`. With `opensHere`, a file opens in the app, and the route has `fileId` in its search.
 - In a form, the schema is `photoInput` and the field is `field.PhotoField`. It uploads at once and hands over the upload when the form is saved. Show a photo with `Photo`.
 - Convex storage serves a file to everyone who has its address. Give the address only to people who may see the record, and never return a storage id.
 - Daily jobs in `convex/crons.ts` delete uploads that nobody saved, and files that their record let go of.

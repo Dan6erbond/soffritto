@@ -39,6 +39,7 @@ test("reads a recipe in English, as text and with a copy of its photo", async ()
 		title: "Fluffy Test Pancakes",
 		description: "Soft in the middle & crisp at the edges.",
 		servings: 4,
+		tags: ["breakfast", "sweet"],
 		minutes: { prep: 10, cook: 20, total: 60 },
 		source: { url: `${pages.origin}/pancakes.html`, author: "Sam Sample" },
 	});

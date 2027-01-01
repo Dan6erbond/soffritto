@@ -20,6 +20,10 @@ export const listedTagSchema = tagSchema
 	.extend({ _id: idField("tags") });
 export type ListedTag = z.infer<typeof listedTagSchema>;
 
+/** Which tags of an imported recipe the form takes over: those that exist, or all. */
+export const importTagsSchema = z.enum(["existing", "all"]);
+export type ImportTags = z.infer<typeof importTagsSchema>;
+
 /** The tags of a record as people hand them in: names, also of tags that don't exist yet. */
 export const tagNamesSchema = z
 	.array(tagNameSchema)

@@ -4,7 +4,7 @@ import { AuthorSections } from "#/components/authors";
 import { ChoiceToggle } from "#/components/choices/choice-toggle";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
-import { FileThumbnail } from "#/components/file-thumbnail";
+import { FileList } from "#/components/files/file-list";
 import { AmountText } from "#/components/foods/amount-text";
 import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
@@ -39,11 +39,14 @@ export function RecipeView({
 	recipe: written,
 	servings = written.servings,
 	onServingsChange,
+	opensFiles = false,
 }: {
 	recipe: ShownRecipe;
 	servings?: number;
 	/** Lets the reader pick the number of portions. */
 	onServingsChange?: (servings: number) => void;
+	/** Opens files in a drawer, for the route that has their `fileId` in its search. */
+	opensFiles?: boolean;
 }) {
 	const recipe = useMemo(() => {
 		const foods = keyBy(written.ingredients, ({ _id }) => _id);
@@ -81,7 +84,7 @@ export function RecipeView({
 				/>
 				<RecipeNutrition nutrition={recipe.nutrition} />
 				<Times recipe={recipe} />
-				<Source recipe={recipe} />
+				<Source recipe={recipe} opensFiles={opensFiles} />
 				<AuthorSections record={recipe} />
 			</div>
 		</RecipePartsProvider>
@@ -257,7 +260,7 @@ function Step({
 			{showsUses && uses.length > 0 && (
 				<ul
 					aria-label={m.recipe_step_uses()}
-					className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-2"
+					className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-2 text-sm"
 				>
 					{uses.map(({ id, note }) => (
 						<li key={id} className="wrap-anywhere empty:hidden">
@@ -306,8 +309,10 @@ function Times({ recipe }: { recipe: ShownRecipe }) {
 
 function Source({
 	recipe: { source, sourceFiles },
+	opensFiles,
 }: {
 	recipe: Pick<ShownRecipe, "source" | "sourceFiles">;
+	opensFiles: boolean;
 }) {
 	if (!source && sourceFiles.length === 0) return null;
 	const { url, author } = source ?? {};
@@ -330,21 +335,7 @@ function Source({
 				</p>
 			)}
 			{sourceFiles.length > 0 && (
-				<ul className="flex flex-wrap gap-2">
-					{sourceFiles.map((file) => (
-						<li key={file._id} className="max-w-full">
-							<a
-								href={file.url}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="flex items-center gap-3 rounded-lg border p-2 pr-3 text-sm hover:bg-accent"
-							>
-								<FileThumbnail file={file} />
-								<span className="min-w-0 wrap-anywhere">{file.name}</span>
-							</a>
-						</li>
-					))}
-				</ul>
+				<FileList files={sourceFiles} opensHere={opensFiles} />
 			)}
 		</Section>
 	);

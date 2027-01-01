@@ -4,6 +4,7 @@ import {
 	memberWorkspaceSchema,
 	newWorkspaceSchema,
 	updateCategoryOrderSchema,
+	updateImportTagsSchema,
 	updateMeasureRegionSchema,
 	updateWorkspaceSchema,
 	workspaceAccessSchema,
@@ -75,6 +76,16 @@ export const updateCategoryOrder = workspaceMutation({
 
 export const updateMeasureRegion = workspaceMutation({
 	args: updateMeasureRegionSchema,
+	returns: z.null(),
+	handler: async (ctx, changes) => {
+		await updateWorkspace(ctx, ctx.workspace, changes);
+		return null;
+	},
+});
+
+export const updateImportTags = workspaceMutation({
+	allow: "workspace.importTags",
+	args: updateImportTagsSchema,
 	returns: z.null(),
 	handler: async (ctx, changes) => {
 		await updateWorkspace(ctx, ctx.workspace, changes);

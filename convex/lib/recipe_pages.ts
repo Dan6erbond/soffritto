@@ -1,8 +1,10 @@
 "use node";
 
+import { uniqBy } from "es-toolkit";
 import { type RecipeObject, scrapeRecipe } from "recipe-scrapers";
 import { readYield } from "recipe-scrapers/utils";
 import { z } from "zod";
+import { foldText } from "#/lib/fold-text";
 import { sourceUrl } from "#/lib/recipes/source-url";
 import { languageSchema } from "#/lib/schemas/common/localized";
 import { MAX_PHOTO_BYTES } from "#/lib/schemas/file";
@@ -13,6 +15,7 @@ import {
 	type RecipePage,
 	recipeDraftSchema,
 } from "#/lib/schemas/recipe-draft";
+import { tagNameSchema } from "#/lib/schemas/tag";
 import { guessMeasureRegion } from "#/lib/units";
 import { fail } from "./errors";
 import { fetchPublic } from "./fetch_page";
@@ -24,6 +27,17 @@ const NO_PHOTO = "https://example.com/none.png";
 
 /** The library's own check refuses a whole recipe for one bad address in it. */
 const anyRecipe = z.custom<RecipeObject>();
+
+const MAX_TAGS = 30;
+
+/** Without what is too long for a tag, which is a sentence for search engines. */
+const tagsOf = ({ category, cuisine, keywords }: RecipeObject) =>
+	uniqBy(
+		[...category, ...cuisine, ...keywords].flatMap(
+			(name) => tagNameSchema.safeParse(name).data ?? [],
+		),
+		foldText,
+	).slice(0, MAX_TAGS);
 
 const isEmptyDraft = ({ lines, steps }: RecipeDraft) =>
 	lines.length + steps.length === 0;
@@ -67,6 +81,7 @@ function draftOf(recipe: RecipeObject, url: string) {
 				text: value,
 			})),
 		),
+		tags: tagsOf(recipe),
 		minutes: {
 			prep: minutesOf(recipe.prepTime),
 			cook: minutesOf(recipe.cookTime),
