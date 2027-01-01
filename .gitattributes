@@ -1,2 +1,6 @@
 # Biome expects LF, also on Windows, where Git may check files out with CRLF.
 * text=auto eol=lf
+
+# GitHub folds these away in pull requests.
+convex/_generated/** linguist-generated=true
+convex/betterAuth/_generated/** linguist-generated=true
