@@ -1,4 +1,6 @@
+import { isEqual } from "es-toolkit";
 import { foodSearchText } from "#/lib/food";
+import type { Item } from "#/lib/schemas/common/item";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -12,22 +14,26 @@ triggers.register("ingredients", linkedFoodCount.idempotentTrigger());
 
 type Renamed = {
 	workspaceId: Id<"workspaces">;
-	ingredientId?: Id<"ingredients">;
+	item?: Item;
 };
 
-/** In the background, because an ingredient or a tag can be in hundreds of recipes. */
+/** In the background, because an ingredient, a recipe or a tag can be in hundreds of recipes. */
 const refreshRecipes = ({ scheduler }: MutationCtx, renamed: Renamed) =>
 	scheduler.runAfter(0, internal.recipes.refreshSearch, renamed);
 
-triggers.register("recipes", async (ctx, { newDoc }) => {
-	if (newDoc) await syncRecipeUses(ctx.innerDb, newDoc);
+triggers.register("recipes", async (ctx, { oldDoc, newDoc }) => {
+	if (!newDoc) return;
+	await syncRecipeUses(ctx.innerDb, newDoc);
+	if (!oldDoc || isEqual(oldDoc.title, newDoc.title)) return;
+	const { _id: recipeId, workspaceId } = newDoc;
+	await refreshRecipes(ctx, { workspaceId, item: { recipeId } });
 });
 
 triggers.register("ingredients", async (ctx, { oldDoc, newDoc }) => {
 	if (!oldDoc || !newDoc) return;
 	if (foodSearchText(oldDoc) === foodSearchText(newDoc)) return;
 	const { _id: ingredientId, workspaceId } = newDoc;
-	await refreshRecipes(ctx, { workspaceId, ingredientId });
+	await refreshRecipes(ctx, { workspaceId, item: { ingredientId } });
 });
 
 triggers.register("tags", async (ctx, { oldDoc, newDoc }) => {

@@ -37,13 +37,13 @@ export const StepMentions = withForm({
 							.filter(({ food }) =>
 								foldText(foodSearchText(food)).includes(foldText(text)),
 							)
-							.map(({ id, food, ingredientId }) => ({
+							.map(({ id, food, entity }) => ({
 								value: localize(food.name)?.value ?? "",
 								kind: USE_MENTION,
 								id:
 									usesOfStep().find(({ lineId }) => lineId === id)?.id ??
 									newIdOf(id),
-								record: ingredientId,
+								record: entity?.id,
 							})),
 					onPick: (id) => {
 						const [lineId] =

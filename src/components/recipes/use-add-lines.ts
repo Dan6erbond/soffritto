@@ -1,17 +1,18 @@
 import { useFormLanguage } from "#/components/form/form-language";
-import { useIngredientMatches } from "#/hooks/use-ingredient-matches";
+import { useItemMatches } from "#/hooks/use-item-matches";
 import { generateId } from "#/lib/id";
 import { readLine } from "#/lib/recipes/read-line";
 import { typedLine } from "#/lib/recipes/typed-line";
 import type { LineInput } from "#/lib/schemas/recipe-form";
 import { getLocale } from "#/paraglide/runtime";
+import { useRecipeParts } from "./recipe-parts";
 
 /** Turns typed texts into lines of the form, and returns the ids of those. */
 export function useAddLines(
 	setLines: (change: (lines: LineInput[]) => LineInput[]) => void,
 ) {
 	const language = useFormLanguage()?.language ?? getLocale();
-	const findIngredients = useIngredientMatches();
+	const findItems = useItemMatches(useRecipeParts().recipeId);
 
 	return (texts: string[]) => {
 		const read = texts.map((text) => ({
@@ -21,7 +22,7 @@ export function useAddLines(
 		const added = read.map(({ id, line }) => typedLine(line, { id, language }));
 
 		async function findKnown() {
-			const matches = await findIngredients(
+			const matches = await findItems(
 				read.flatMap(({ line: { name, split } }) =>
 					split ? [name, split.name] : [name],
 				),

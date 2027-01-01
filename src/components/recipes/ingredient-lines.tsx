@@ -21,8 +21,8 @@ export const IngredientLines = withForm({
 					{(field) => (
 						<field.SortedListField
 							label={m.recipe_ingredients()}
-							getLabel={({ ingredient }: LineInput) =>
-								localize(ingredient.name as Entity["name"])?.value ?? ""
+							getLabel={({ item }: LineInput) =>
+								localize(item.name as Entity["name"])?.value ?? ""
 							}
 						>
 							{({ id, index, remove }) => (

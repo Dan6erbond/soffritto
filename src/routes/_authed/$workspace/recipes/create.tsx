@@ -36,5 +36,12 @@ function CreateRecipe() {
 		}),
 	});
 
-	return <RecipeForm form={form} title={m.recipe_add()} draft={draft} />;
+	return (
+		<RecipeForm
+			form={form}
+			recipeId={undefined}
+			title={m.recipe_add()}
+			draft={draft}
+		/>
+	);
 }

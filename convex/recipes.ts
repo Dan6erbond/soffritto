@@ -4,8 +4,10 @@ import { recipeList } from "#/lib/lists/recipes";
 import { idField } from "#/lib/schemas/common/id";
 import { itemSchema } from "#/lib/schemas/common/item";
 import { languageSchema } from "#/lib/schemas/common/localized";
+import { matchedNamesSchema } from "#/lib/schemas/ingredient";
 import {
 	createRecipeSchema,
+	matchedRecipeSchema,
 	previewedRecipeSchema,
 	recipeNameSchema,
 	recipeRowSchema,
@@ -24,6 +26,7 @@ import {
 	archiveRecipe,
 	createRecipe,
 	listRecipes,
+	matchRecipes,
 	offerRecipes,
 	previewRecipe,
 	restoreRecipe,
@@ -60,7 +63,14 @@ export const search = workspaceQuery({
 	handler: (ctx, args) => offerRecipes(ctx, ctx.workspace, args),
 });
 
-/** The recipes that use an ingredient. */
+/** The recipes that typed lines mean, by their title. */
+export const match = workspaceQuery({
+	args: { names: matchedNamesSchema },
+	returns: z.array(matchedRecipeSchema.nullable()),
+	handler: (ctx, { names }) => matchRecipes(ctx, ctx.workspace, names),
+});
+
+/** The recipes that use an ingredient or another recipe. */
 export const listWith = workspaceQuery({
 	args: { item: itemSchema },
 	returns: z.array(recipeNameSchema),
@@ -103,12 +113,12 @@ export const restore = recipeMutation({
 	},
 });
 
-/** Fills `searchText` again after an ingredient or a tag got another name. */
+/** Fills `searchText` again after an ingredient, a recipe or a tag got another name. */
 export const refreshSearch = internalMutation({
 	args: {
 		workspaceId: idField("workspaces"),
-		/** Only the recipes with this ingredient. */
-		ingredientId: idField("ingredients").optional(),
+		/** Only the recipes with this in them. */
+		item: itemSchema.optional(),
 		cursor: z.string().optional(),
 	},
 	returns: z.null(),

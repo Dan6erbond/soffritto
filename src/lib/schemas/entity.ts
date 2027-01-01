@@ -5,6 +5,12 @@ import type { Localized } from "./common/localized";
 export const entityKindSchema = z.enum(["recipe", "ingredient"]);
 export type EntityKind = z.infer<typeof entityKindSchema>;
 
+/** Which record someone means. */
+export interface EntityRef {
+	kind: EntityKind;
+	id: string;
+}
+
 /** What every kind has in common. */
 export type Entity = {
 	_id: string;

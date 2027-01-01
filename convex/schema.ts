@@ -97,7 +97,7 @@ export default defineSchema({
 			filterFields: ["workspaceId", "archivedAt"],
 		}),
 	recipeUses: defineTable(zodOutputToConvex(recipeUseSchema))
-		.index("by_recipeId", ["recipeId"])
+		.index("by_recipeId_and_recipe", ["recipeId", "item.recipeId"])
 		.index("by_workspaceId_and_ingredient", [
 			"workspaceId",
 			"item.ingredientId",

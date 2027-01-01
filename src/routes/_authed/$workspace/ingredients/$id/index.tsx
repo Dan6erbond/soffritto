@@ -21,7 +21,7 @@ function ShowIngredient() {
 	return (
 		<>
 			<IngredientView ingredient={ingredient} />
-			<UsedInRecipes ingredientId={ingredient._id} />
+			<UsedInRecipes item={{ ingredientId: ingredient._id }} />
 			<div className="mt-auto flex flex-wrap gap-2">
 				<Link
 					{...editIngredientLink(workspace, ingredient)}

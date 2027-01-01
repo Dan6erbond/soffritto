@@ -10,17 +10,21 @@ export function recipeSearchText({
 	steps,
 	tags,
 	ingredients,
+	recipes,
 }: {
 	title: Localized<string>;
 	description?: Localized<string>;
 	steps: Pick<RecipeStep, "title" | "text">[];
 	tags: { name: string }[];
 	ingredients: FoodNames[];
+	/** Those that it is made of. */
+	recipes: { title: Localized<string> }[];
 }) {
 	return [
 		...Object.values(title),
 		...tags.map(({ name }) => name),
 		...ingredients.map(foodSearchText),
+		...recipes.flatMap(({ title }) => Object.values(title)),
 		...Object.values(description).map(richTextToPlain),
 		...steps.flatMap(({ title = {}, text }) => [
 			...Object.values(title),

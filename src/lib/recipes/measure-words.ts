@@ -49,6 +49,10 @@ export const measureWords = {
 	},
 	jar: { names: { en: ["Jar", "Jars"], de: ["Glas", "Gläser"] } },
 	tub: { names: { en: ["Tub", "Tubs"], de: ["Becher", "Becher"] } },
+	portion: {
+		names: { en: ["Portion", "Portions"], de: ["Portion", "Portionen"] },
+		alternates: ["serving", "servings"],
+	},
 	bag: { names: { en: ["Bag", "Bags"], de: ["Beutel", "Beutel"] } },
 	bottle: { names: { en: ["Bottle", "Bottles"], de: ["Flasche", "Flaschen"] } },
 	package: {

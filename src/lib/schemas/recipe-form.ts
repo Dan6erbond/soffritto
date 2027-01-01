@@ -4,6 +4,7 @@ import { filledInput } from "./common/filled";
 import { everyLanguage, localized, localizedInput } from "./common/localized";
 import { numberInput } from "./common/number";
 import { validationKey } from "./common/validation";
+import { entityKindSchema } from "./entity";
 import { photoInput } from "./file";
 import { foodCategorySchema, foodText } from "./food";
 import {
@@ -30,8 +31,9 @@ const filled = (name: Record<string, string | undefined> = {}) =>
 const typedLineSchema = z
 	.object({
 		id: z.string(),
-		ingredient: z.object({
-			/** Missing for one that is only created when the recipe is saved. */
+		item: z.object({
+			kind: entityKindSchema,
+			/** Missing for an ingredient that is only created when the recipe is saved. */
 			id: z.string().optional(),
 			/** Of a known one, only to show it at once. */
 			name: everyLanguage(z.string().optional()),
@@ -51,14 +53,14 @@ const typedLineSchema = z
 		note: localizedInput(z.string(), recipeLineSchema.shape.note),
 		isOptional: z.boolean(),
 	})
-	.superRefine(({ ingredient, amount, newMeasure }, ctx) => {
+	.superRefine(({ item, amount, newMeasure }, ctx) => {
 		const check = (schema: z.ZodType, value: unknown, path: string[]) => {
 			for (const { message } of schema.safeParse(value).error?.issues ?? []) {
 				ctx.addIssue({ code: "custom", message, path });
 			}
 		};
-		if (!ingredient.id) {
-			check(nameSchema, filled(ingredient.name), ["ingredient"]);
+		if (!item.id) {
+			check(nameSchema, filled(item.name), ["item"]);
 		}
 		if (amount && "measureId" in amount && amount.measureId === NEW_MEASURE) {
 			check(nameSchema, filled(newMeasure?.name), ["newMeasure", "name"]);
@@ -68,17 +70,19 @@ export type LineInput = z.input<typeof typedLineSchema>;
 
 /** Between a line in the form and the line that is handed in. */
 const lineInput = z.codec(typedLineSchema, writtenLineSchema, {
-	decode: ({ ingredient, amount, newMeasure, ...line }) => {
+	decode: ({ item, amount, newMeasure, ...line }) => {
 		const isCountedNew =
 			amount && "measureId" in amount && amount.measureId === NEW_MEASURE;
 		return {
 			...line,
-			item: ingredient.id
-				? { ingredientId: ingredient.id }
+			item: item.id
+				? item.kind === "recipe"
+					? { recipeId: item.id }
+					: { ingredientId: item.id }
 				: {
 						newIngredient: {
-							name: filled(ingredient.name),
-							category: ingredient.category,
+							name: filled(item.name),
+							category: item.category,
 						},
 					},
 			amount: isCountedNew
@@ -96,8 +100,13 @@ const lineInput = z.codec(typedLineSchema, writtenLineSchema, {
 	},
 	encode: ({ item, amount, ...line }) => ({
 		...line,
-		ingredient: {
-			id: "ingredientId" in item ? item.ingredientId : undefined,
+		item: {
+			...("recipeId" in item
+				? { kind: "recipe" as const, id: item.recipeId }
+				: {
+						kind: "ingredient" as const,
+						id: "ingredientId" in item ? item.ingredientId : undefined,
+					}),
 			name: {},
 			category: "other" as const,
 		},
@@ -180,6 +189,7 @@ export type RecipeInput = z.input<typeof recipeFormSchema>;
 export function recipeInputOf({
 	photoUrl,
 	ingredients,
+	recipes,
 	tags,
 	...recipe
 }: ShownRecipe): RecipeInput {
@@ -191,13 +201,13 @@ export function recipeInputOf({
 		yield: recipe.yield,
 	});
 	const nameOf = (id: string | undefined) =>
-		ingredients.find(({ _id }) => _id === id)?.name ?? {};
+		[...ingredients, ...recipes].find(({ _id }) => _id === id)?.name ?? {};
 	return {
 		...input,
 		photo: photoUrl ? { url: photoUrl } : undefined,
 		lines: input.lines.map((line) => ({
 			...line,
-			ingredient: { ...line.ingredient, name: nameOf(line.ingredient.id) },
+			item: { ...line.item, name: nameOf(line.item.id) },
 		})),
 	};
 }

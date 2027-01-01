@@ -4,6 +4,7 @@ import { ActionButtons } from "#/components/action-buttons";
 import { Page } from "#/components/page";
 import { RecipeView } from "#/components/recipes/recipe-view";
 import { useRecipeActions } from "#/components/recipes/use-recipe-actions";
+import { UsedInRecipes } from "#/components/recipes/used-in-recipes";
 import { buttonVariants } from "#/components/ui/button";
 import { useLocalized } from "#/hooks/use-localized";
 import { useRecipe } from "#/hooks/use-recipe";
@@ -40,6 +41,7 @@ function ShowRecipe() {
 			}
 		>
 			<RecipeView recipe={recipe} />
+			<UsedInRecipes item={{ recipeId: recipe._id }} />
 		</Page>
 	);
 }
