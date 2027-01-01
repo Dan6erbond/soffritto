@@ -104,7 +104,10 @@ test.each(pairs)("a search with %s can be read by %s", async (from, to) => {
 	expect(/web_search_call|web_search_tool_result/.test(sent)).toBe(isOwn);
 });
 
-test("the sources of OpenRouter arrive with the answer", async () => {
+test.each([
+	"citations",
+	"usage",
+] as const)("OpenRouter reports search through %s", async (evidence) => {
 	const annotation = {
 		type: "url_citation",
 		url_citation: { ...page, content: "x".repeat(5000) },
@@ -116,7 +119,21 @@ test("the sources of OpenRouter arrive with the answer", async () => {
 		sent.push(await request.json());
 		const whole = [
 			event({ role: "assistant", content: "In season." }),
-			event({ annotations: [annotation, annotation] }),
+			evidence === "citations"
+				? event({ annotations: [annotation, annotation] })
+				: `data: ${JSON.stringify({
+						id: "1",
+						created: 1,
+						object: "chat.completion.chunk",
+						model: "x/a",
+						choices: [],
+						usage: {
+							prompt_tokens: 10,
+							completion_tokens: 10,
+							total_tokens: 20,
+							server_tool_use_details: { web_search_requests: 1 },
+						},
+					})}\n\n`,
 			event({}, "stop"),
 			"data: [DONE]\n\n",
 		].join("");
@@ -148,9 +165,9 @@ test("the sources of OpenRouter arrive with the answer", async () => {
 	const parts = messagesOfChunks(chunks).flatMap(({ parts }) => parts);
 	const search = parts.find((part) => part.type === "tool-call");
 	expect(search && isRunByProvider(search)).toBe(true);
-	expect(sourcesOf(search?.metadata)).toEqual([
-		{ ...page, excerpt: "x".repeat(4000) },
-	]);
+	expect(sourcesOf(search?.metadata)).toEqual(
+		evidence === "citations" ? [{ ...page, excerpt: "x".repeat(4000) }] : [],
+	);
 	expect(parts).toContainEqual(
 		expect.objectContaining({ type: "text", content: "In season." }),
 	);
