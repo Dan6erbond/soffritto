@@ -1,5 +1,11 @@
 import { ArrowUp, Paperclip, Square } from "lucide-react";
-import { type SyntheticEvent, useCallback, useRef, useState } from "react";
+import {
+	type SyntheticEvent,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { IconTooltip } from "#/components/icon-tooltip";
 import {
 	InputGroup,
@@ -9,6 +15,7 @@ import {
 import { useAttachments } from "#/hooks/use-attachments";
 import type { OfferedModel } from "#/lib/schemas/ai-provider";
 import type { UploadedFile } from "#/lib/schemas/file";
+import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages";
 import { Attachments } from "./attachments";
 import { MessageEditor, type MessageEditorHandle } from "./message-editor";
@@ -36,9 +43,47 @@ export function MessageBox({
 	const editor = useRef<MessageEditorHandle>(null);
 	const [text, setText] = useState("");
 	const picker = useRef<HTMLInputElement>(null);
+	const box = useRef<HTMLDivElement>(null);
+	const [isDragging, setIsDragging] = useState(false);
 	const { attachments, add, remove, clear, isUploading, uploaded } =
 		useAttachments();
 	const canSend = text.trim() !== "" && !isSending && !isUploading && !onStop;
+
+	useEffect(() => {
+		const page = box.current?.closest("main");
+		if (!page) return;
+		const fileDrag = (event: DragEvent) =>
+			event.dataTransfer?.types.includes("Files");
+		const dragOver = (event: DragEvent) => {
+			if (!fileDrag(event)) return;
+			event.preventDefault();
+			setIsDragging(true);
+		};
+		const dragLeave = (event: DragEvent) => {
+			if (
+				!(event.relatedTarget instanceof Node) ||
+				!page.contains(event.relatedTarget)
+			) {
+				setIsDragging(false);
+			}
+		};
+		const drop = (event: DragEvent) => {
+			setIsDragging(false);
+			const files = event.dataTransfer?.files;
+			if (!files?.length) return;
+			event.preventDefault();
+			event.stopPropagation();
+			add(files);
+		};
+		page.addEventListener("dragover", dragOver, true);
+		page.addEventListener("dragleave", dragLeave, true);
+		page.addEventListener("drop", drop, true);
+		return () => {
+			page.removeEventListener("dragover", dragOver, true);
+			page.removeEventListener("dragleave", dragLeave, true);
+			page.removeEventListener("drop", drop, true);
+		};
+	}, [add]);
 
 	/** Takes files that are pasted or dropped, and leaves text to the editor. */
 	function take(event: SyntheticEvent, { files }: DataTransfer) {
@@ -62,10 +107,12 @@ export function MessageBox({
 
 	return (
 		<InputGroup
-			className="bg-background/80 backdrop-blur-sm dark:bg-background/80"
+			ref={box}
+			className={cn(
+				"bg-background/80 backdrop-blur-sm dark:bg-background/80",
+				isDragging && "ring-2 ring-primary",
+			)}
 			onPasteCapture={(event) => take(event, event.clipboardData)}
-			onDragOver={(event) => event.preventDefault()}
-			onDropCapture={(event) => take(event, event.dataTransfer)}
 		>
 			{attachments.length > 0 && (
 				<InputGroupAddon align="block-start">

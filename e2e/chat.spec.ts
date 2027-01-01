@@ -267,11 +267,18 @@ test("the AI sees a photo, and gets only the name of a file it can't read", asyn
 }) => {
 	await page.goto(chat);
 	const files = page.getByRole("list", { name: "Files" });
-	const pdf = { mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") };
+	const dataTransfer = await page.evaluateHandle(() => {
+		const data = new DataTransfer();
+		data.items.add(
+			new File(["%PDF-1.4"], "bill.pdf", { type: "application/pdf" }),
+		);
+		return data;
+	});
+	const heading = page.getByRole("heading", { name: "What are we cooking?" });
 	await expect(async () => {
-		await page
-			.locator("input[type=file]")
-			.setInputFiles({ name: "bill.pdf", ...pdf });
+		await heading.dispatchEvent("dragover", { dataTransfer });
+		await expect(messageBox(page)).toBeVisible();
+		await heading.dispatchEvent("drop", { dataTransfer });
 		await expect(files.getByText("bill.pdf")).toBeVisible({ timeout: 3000 });
 	}).toPass();
 	const warning = page.getByText("This model can't read these files");
