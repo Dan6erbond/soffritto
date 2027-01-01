@@ -1,4 +1,5 @@
 import aggregate from "@convex-dev/aggregate/convex.config.js";
+import migrations from "@convex-dev/migrations/convex.config.js";
 import tableHistory from "@convex-dev/table-history/convex.config";
 import workflow from "@convex-dev/workflow/convex.config.js";
 import { defineApp } from "convex/server";
@@ -28,5 +29,7 @@ app.use(tableHistory, { name: "history" });
 app.use(workflow);
 // Counts records without reading them. See convex/lib/counts.ts.
 app.use(aggregate);
+// Remembers which changes to stored data have run. See convex/migrations.ts.
+app.use(migrations);
 
 export default app;
