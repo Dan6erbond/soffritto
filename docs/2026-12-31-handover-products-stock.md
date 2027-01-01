@@ -4,7 +4,7 @@
 
 **State**: The epic [Products and stock (#123)](https://github.com/Dan6erbond/soffritto/issues/123) and its seven issues are filed. An unfinished first version of [Put products in the freezer and find them again (#124)](https://github.com/Dan6erbond/soffritto/issues/124) is on the branch `claude/products-stock-124`, without a pull request. The session that built it never opened it in the app.
 
-**Next**: Try the first version in the app, then build what is missing, in the order of the tasks. Open a pull request only when the whole issue works, and push rarely, because every push costs a Vercel build.
+**Next**: Try the first version in the app, then build what is missing, in the order of the tasks. The issue is finished when every point of its list "Done when" in [#124](https://github.com/Dan6erbond/soffritto/issues/124) is true. Open a pull request only then, and push rarely, because every push costs a Vercel build.
 
 **Needs you**: Say whether the first issue should be finished next. The recommendation is yes, before any later issue, because all of them build on it. Two small details are also open, under "Confirm the pack size and the link to an ingredient".
 
@@ -57,6 +57,8 @@ The logic is in `convex/lib/stock.ts`, `convex/lib/products.ts` and `convex/lib/
 ### 🟡 Write the tests
 
 **Status**: open
+
+**How to run them**: The end-to-end tests need Docker. On Windows on ARM they start the installed Edge, through two commits that this branch has.
 
 **Access**: No test refuses outsiders yet, which `AGENTS.md` asks for with `seedWorkspace`. It concerns every function in `convex/stock.ts` and `convex/products.ts`.
 
