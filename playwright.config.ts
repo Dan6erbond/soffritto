@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const ci = Boolean(process.env.CI);
+const edgeOnArm =
+	process.platform === "win32" && process.arch === "arm64"
+		? "msedge"
+		: undefined;
 
 export default defineConfig({
 	testDir: "e2e",
@@ -18,6 +22,7 @@ export default defineConfig({
 	use: {
 		// Set by the global setup, which starts the app on a free port.
 		baseURL: process.env.E2E_BASE_URL,
+		channel: process.env.E2E_BROWSER_CHANNEL || edgeOnArm,
 		trace: "retain-on-failure",
 		locale: "en-US",
 	},

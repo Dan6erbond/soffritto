@@ -8,7 +8,7 @@
   },
   "scripts": {
     "predev": "node scripts/setup-convex.mjs",
-    "dev": "concurrently --kill-others --names convex,app \"npm:dev:convex\" \"npm:dev:app\"",
+    "dev": "convex dev --start \"convex run migrations:runAll && npm run dev:app\"",
     "dev:convex": "convex dev --run migrations:runAll",
     "predev:app": "npm run generate",
     "dev:app": "vite dev --port 3000",
@@ -119,7 +119,6 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
-    "concurrently": "^10.1.0",
     "convex-test": "^0.0.76",
     "jscpd": "^5.5.0",
     "testcontainers": "^12.2.4",

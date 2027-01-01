@@ -19,6 +19,8 @@ You need no Convex account: the first run downloads Convex and sets it up on you
 2. starts the app on http://localhost:3000, or the next free port
 3. sets the app's address as `SITE_URL` in Convex, and creates a `BETTER_AUTH_SECRET` there if it has none
 
+For parallel worktrees, run `npm run dev` in each and open the localhost URL Vite prints. Each worktree's local Convex uses its own data and free ports. Sign-in cookies are scoped by the app port, so you can stay signed in to both worktrees in the same browser.
+
 The first person who opens a new instance creates the first account, which becomes its admin. Everyone after that signs up as usual.
 
 To use another Convex, choose it before the first `npm run dev`, or clear the Convex values in `.env.local` first:
@@ -53,6 +55,8 @@ The tests use the built app in a real browser. Each run starts its own Convex in
 npx playwright install chromium
 npm run test:e2e
 ```
+
+On Windows on ARM, the tests use installed Microsoft Edge by default, so you can skip the Chromium install. Set `E2E_BROWSER_CHANNEL` to choose another installed browser channel.
 
 Add `-- --ui` to watch the tests, or a file name to run only that file. After a failure, `npx playwright show-report e2e/.output/report` shows what happened.
 
