@@ -34,10 +34,6 @@ export const start = adminMutation({
 
 export const importWorkflow = jobWorkflow(async (step, { jobId, source }) => {
 	if (!source) throw new Error("An import needs a source.");
-	// The import skips what hasn't changed at the source, but how we search, sort and
-	// count it can have changed since the last one.
-	await step.runAction(internal.search.rebuild, { table: "foods" });
-	await step.runAction(internal.search.rebuild, { table: "ingredients" });
 	await step.runAction(internal.foodImports.run, { jobId, source });
 });
 
