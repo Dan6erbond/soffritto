@@ -22,7 +22,10 @@ function EditRecipe() {
 	const navigate = Route.useNavigate();
 	const recipe = useRecipe(Route.useParams().id);
 	const { _id: recipeId } = recipe;
-	const update = useSave(api.recipes.update, { saved: m.saved });
+	const update = useSave(api.recipes.update, {
+		saving: m.saving,
+		saved: m.saved,
+	});
 	const draft = useRecipeDraft(recipeId);
 	// What it was when the form opened, so that nobody else's change moves the text
 	// someone is writing.
