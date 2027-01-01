@@ -2,11 +2,11 @@
 
 **Goal**: Work in the feedback on the pull requests for the AI providers and the chat, and add mentions and files to the chat ([issue 81](https://github.com/Dan6erbond/soffritto/issues/81)).
 
-**State**: Everything that was asked for is built, except dictation, which was left out for time. It's spread over four pull requests that build on each other. None is merged.
+**State** (1 January 2027): Everything that was asked for is built, except dictation, which was left out for time. It's spread over four pull requests that build on each other: providers, chat, mentions, files. None is merged. The chat has the new mock for AI providers in its tests, the mentions and files don't yet.
 
-**Next**: Move the scripted test answers to aimock, which is the first task below. Then review and merge the pull requests in the order of the tasks. After that, dictation is the last part of issue 81.
+**Next**: Merge the chat branch on into the mentions and then into the files, which is the first task below. Then review and merge the pull requests in the order of the tasks. After that, dictation is the last part of issue 81.
 
-**Needs you**: Merging, three decisions about files in the chat, and a try with a real model. All my checks used a stand-in for the AI provider, so how well real models write mentions and read photos and PDFs is still open.
+**Needs you**: Merging, three decisions about files in the chat (each with my recommendation in its task), and a try with a real model. All my checks used a stand-in for the AI provider, so how well real models write mentions and read photos and PDFs is still open.
 
 Legend: 🔴 needs you, 🟠 blocked by someone else, 🟡 open or in progress, 🔵 issue to file, ⚪ out of scope, ✅ done, ➖ moot
 
@@ -18,45 +18,46 @@ Legend: 🔴 needs you, 🟠 blocked by someone else, 🟡 open or in progress, 
 
 ## Tasks
 
-### 🟡 Move the scripted chat answers to aimock
+### 🟡 Merge aimock on into the mentions and the files
 
 **Status**: open
 
-**Do this first after the reset.** aimock (`@copilotkit/aimock`, a ready-made mock for AI providers) replaces our own stand-in. It's pushed to `claude/project-thread-hn9tk3`, the branch of "Connect AI providers to a workspace" (91), as commit 36b7980. The branches above still use the old stand-in.
+**Background**: aimock (`@copilotkit/aimock`, a ready-made mock for AI providers) replaces our own stand-in in the end-to-end tests. It came with the providers branch and is merged into `claude/ai-chat-79`. The mentions and files branches still use the old stand-in.
 
-**1. Merge it into the chat.** Merge `origin/claude/project-thread-hn9tk3` into `claude/ai-chat-79` and run `npm install`. Two conflicts are expected:
+**1. Mentions.** Merge `origin/claude/ai-chat-79` into `claude/chat-mentions-files-81` and run `npm install`. One conflict is expected, in `AGENTS.md`: keep the line that names aimock, and drop the older one about "the only stand-in". Its tests need no new answer, because "What goes with" gets the answer that fits everything.
 
-- `AGENTS.md`: keep the line that names aimock, and drop the older one about "the only stand-in"
-- `e2e/setup/ai-server.ts`: take the version with aimock
-
-**2. Move the scripted answers into that file.** The first match wins, so they go before the catch-all, which stays last:
+**2. Files.** Merge `claude/chat-mentions-files-81` into `claude/chat-files-81`. The conflict to expect is in `e2e/setup/ai-server.ts`. Take the version with aimock, and add the answer for a photo to `addAnswers` in `e2e/setup/ai-server.ts`, before the last line, which fits everything:
 
 ```ts
-// Or userMessage, depending on where the app puts that text.
-ai.on({ systemMessage: "Write a title" }, { content: "Counting steps" });
-ai.on({ userMessage: "Break off" }, { error: { message: "no" }, status: 500 });
-// The content is the 40 lines, and a chunk is about one line.
-ai.on({ userMessage: "Count to 40" }, { content: lines }, { chunkSize: 12, latency: 200 });
-ai.on({ userMessage: "Never stop" }, { content: "on and on ".repeat(2000) }, { chunkSize: 10, latency: 100 });
-// Without hasToolResult, the same call repeats forever.
 ai.on(
-	{ userMessage: "Add saffron", hasToolResult: false },
-	{ toolCalls: [{ name: "create_ingredient", arguments: { name: { en: "Saffron" }, category: "herbs_and_spices" } }] },
+	{ predicate: ({ messages }) => JSON.stringify(messages.at(-1)).includes("data:image/") },
+	{ content: "I see a pot." },
 );
-ai.on({}, { content: "Toast it with **butter**." });
 ```
 
-The error, the endless answer with a stop, the tool call and the catch-all were tried against aimock directly, but not yet with the chat.
+This answer isn't tested with aimock yet. In `e2e/fixtures.ts`, the test model has to keep its ability to read photos.
 
-**3. Test and push once.** Run `e2e/chat.spec.ts` and `e2e/ai.spec.ts` through the queue for end-to-end tests:
+**3. Test and push each branch once**, because Vercel allows 100 deployments a day. Run the chat tests through the queue, which lets one run through at a time on a machine with several worktrees:
 
 ```bash
 bash "$(git rev-parse --git-common-dir)/e2e-queue.sh" npm run test:e2e -- e2e/chat.spec.ts e2e/ai.spec.ts
 ```
 
-**4. Merge on into the mentions, then into the files.** The branches are `claude/chat-mentions-files-81` and `claude/chat-files-81`. On the files branch, the answer "I see a pot." for a message with a photo needs a `predicate`, because `userMessage` sees only text. On that branch, `e2e/fixtures.ts` also gives the test model the ability to read photos, which has to stay.
+On the files branch, also run `e2e/ingredients.spec.ts`, because it shares the helper that draws a photo.
 
 **If function tests fail**: `src/lib/food-categories.test.ts` and `src/lib/unit-labels.test.ts` fail when they run beside or right after a build in the same folder. Run `npm run i18n` first. It isn't a real failure.
+
+### ✅ ~~Move the scripted chat answers to aimock~~
+
+**Status**: done
+
+**Decision**: A question matches only while it's the last message, with `asked` in `e2e/setup/ai-server.ts`. The `userMessage` of aimock would also match after **Continue** and after a tool has run, so the endless answer and the tool call would start again.
+
+<details><summary>Result of the tests</summary>
+
+On 1 January 2027, all 11 tests of `e2e/chat.spec.ts` and `e2e/ai.spec.ts` and their setup passed in Edge on Windows. Types, code style and the search for duplicates were clean. The function tests weren't run again, because the merge changed only the end-to-end tests, the packages and `AGENTS.md`.
+
+</details>
 
 ### 🔴 Decide about files in the chat
 
@@ -88,7 +89,7 @@ bash "$(git rev-parse --git-common-dir)/e2e-queue.sh" npm run test:e2e -- e2e/ch
 
 **What changed**: The thoughts of the AI are formatted, and the empty space below them is gone. A new chat starts with the model you picked last, which the server remembers per person and workspace. Every message shows when it was sent, with the day if it wasn't today.
 
-**Checks**: All checks on GitHub pass.
+**Checks**: GitHub had started no checks since 31 December, because the branch conflicted with the providers because of aimock. The merge removes the conflict. The pull request shows whether they pass now.
 
 ### 🔴 Merge "Mention records in the chat"
 
@@ -98,7 +99,7 @@ bash "$(git rev-parse --git-common-dir)/e2e-queue.sh" npm run test:e2e -- e2e/ch
 
 **What changed**: `@` in the message box mentions an ingredient, and the AI mentions ingredients in its answers. Both show up as badges with a preview.
 
-**Checks**: All checks on GitHub pass.
+**Checks**: All checks on GitHub passed on 31 December. Since aimock is in the chat branch, this branch conflicts with it in `AGENTS.md`. GitHub starts no new checks until the chat is merged in, which is the first task of this document.
 
 **Different from the product spec**: The spec wants one query for the names of all badges in a message. Each badge asks for its own name, because the shared `EntityBadge` works that way. People don't notice it, but a chat with very many mentions makes more queries than needed.
 
