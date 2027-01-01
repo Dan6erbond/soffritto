@@ -7,8 +7,8 @@ const table = z.enum(tables);
 
 /**
  * Runs the triggers again for a whole table, which fills `searchText`, `sortName` and
- * the counts: after what they hold changed, or after `npx convex import` or an edit in
- * the dashboard, which run no triggers.
+ * the counts: after `npx convex import` or an edit in the dashboard, which run no
+ * triggers. When what they hold changes, that's a migration in migrations.ts.
  */
 export const rebuild = internalAction({
 	args: { table },

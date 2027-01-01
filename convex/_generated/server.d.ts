@@ -31,8 +31,8 @@ type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
   readonly BETTER_AUTH_SECRET: string | undefined;
-  readonly OPEN_TANDOOR_DATA_URL: string | undefined;
   readonly IMPORT_LOCAL_ADDRESSES: string | undefined;
+  readonly OPEN_TANDOOR_DATA_URL: string | undefined;
   readonly SITE_URL: string | undefined;
   readonly TRUSTED_ORIGINS: string | undefined;
 };
