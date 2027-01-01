@@ -24,6 +24,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts and to name their icon buttons, and the table itself has no page buttons, because lists load more while scrolling.
 - A button that shows only an icon goes into an `IconTooltip`, which names it for the eye and for screen readers.
 - In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination. Never read records only to count them: add a `TableAggregate` in `convex/lib/counts.ts` and register it in `convex/lib/triggers.ts`.
+- Never edit the files in `convex/_generated/` and `convex/betterAuth/_generated/`, and commit them, because type checks need them. After a merge conflict, take either side and let `npx convex dev` write them again.
 
 ## Workspaces and entities
 
@@ -105,8 +106,15 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
 - `matchesFilter` in `src/lib/lists/filters.ts` runs TanStack Table's filter functions on each row in Convex. Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
 - To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditableSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. That function can also read other records, such as the ingredients of a recipe. When one of those gets another name, a job has to refresh the text, as in `convex/lib/recipe_search.ts`. The same goes for `sortName` from `namedSchema`, which sorts a localized name: make it with a function such as `foodSortName`, and index it once per language. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
-- After changing what `searchText`, `sortName` or a count holds, run `npx convex run search:rebuild '{"table":"…"}'`.
+- After changing what `searchText`, `sortName` or a count holds, add a migration with `runTriggers` for the table.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
+
+## Changes to stored data
+
+- The app has real data, so a new version has to work with what is stored. Never ask anyone to delete data or to run a command after a deployment.
+- What has to change in stored records, or be added for them, is a migration in `convex/migrations.ts`, at the end of `all`. `npm run deploy` runs each one once per Convex, and `npm run dev` does the same for the local one. The migration goes in the pull request that needs it, with a test.
+- Convex refuses a schema that stored records don't fit. A new field in an existing table is optional. To make it required, or to remove a field, first deploy a migration that fills or clears it while the schema still allows both, and change the schema in the next pull request.
+- A migration may run again after a failure, and the new functions are live before it's done, so both have to cope with records that it has changed and with those it hasn't. Never rename one or change what it does once it's on `main`: add a new one.
 
 ## Foods and long jobs
 
