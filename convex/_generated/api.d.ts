@@ -67,6 +67,7 @@ import type * as lib_invites from "../lib/invites.js";
 import type * as lib_jobs from "../lib/jobs.js";
 import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
+import type * as lib_migrations from "../lib/migrations.js";
 import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_secrets from "../lib/secrets.js";
@@ -75,6 +76,7 @@ import type * as lib_undo from "../lib/undo.js";
 import type * as lib_users from "../lib/users.js";
 import type * as lib_workspaces from "../lib/workspaces.js";
 import type * as members from "../members.js";
+import type * as migrations from "../migrations.js";
 import type * as search from "../search.js";
 import type * as users from "../users.js";
 import type * as workspaces from "../workspaces.js";
@@ -145,6 +147,7 @@ declare const fullApi: ApiFromModules<{
   "lib/jobs": typeof lib_jobs;
   "lib/lists": typeof lib_lists;
   "lib/members": typeof lib_members;
+  "lib/migrations": typeof lib_migrations;
   "lib/onboarding": typeof lib_onboarding;
   "lib/search": typeof lib_search;
   "lib/secrets": typeof lib_secrets;
@@ -153,6 +156,7 @@ declare const fullApi: ApiFromModules<{
   "lib/users": typeof lib_users;
   "lib/workspaces": typeof lib_workspaces;
   members: typeof members;
+  migrations: typeof migrations;
   search: typeof search;
   users: typeof users;
   workspaces: typeof workspaces;
@@ -188,4 +192,5 @@ export declare const components: {
   betterAuth: import("../betterAuth/_generated/component.js").ComponentApi<"betterAuth">;
   workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
   aggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"aggregate">;
+  migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;
 };
