@@ -5,6 +5,7 @@ import { toListQuery } from "#/lib/lists/query";
 import de from "../e2e/open-tandoor-data/de.json";
 import en from "../e2e/open-tandoor-data/en.json";
 import { api, internal } from "./_generated/api";
+import { foodCount, linkedFoodCount } from "./lib/counts";
 import {
 	finishJob,
 	seedWorkspace,
@@ -308,6 +309,20 @@ test("a rebuild counts nothing twice", async () => {
 		await t.action(internal.search.rebuild, { table });
 	}
 	expect(await count()).toBe(FOODS - 1);
+});
+
+test("the migrations count the records from before there were counts", async () => {
+	const { t, count, food, pick, workspaceId } = await setup();
+	await pick((await food("Honey"))._id);
+	await t.run(async (ctx) => {
+		await foodCount.clear(ctx);
+		await linkedFoodCount.clear(ctx, { namespace: workspaceId });
+	});
+	expect(await count()).toBe(0);
+	for (let run = 0; run < 2; run++) {
+		await t.action(internal.migrations.runAll, {});
+		expect(await count()).toBe(FOODS - 1);
+	}
 });
 
 test("offers no foods while they are being imported", async () => {
