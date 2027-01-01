@@ -32,6 +32,7 @@ function CreateRecipe() {
 				workspaceId: workspace._id,
 				...values,
 			});
+			draft.markSaved();
 			await navigate({ ...recipeLink(workspace, { _id }), replace: true });
 		}),
 	});

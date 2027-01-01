@@ -151,9 +151,21 @@ test("keeps the pages that a recipe is from", async ({ page, workspace }) => {
 	]);
 	await expect(page.getByText("page.pdf")).toBeVisible();
 	await expect(page.getByText(/^Uploading/)).toHaveCount(0);
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				Object.keys(localStorage).some((key) => key.endsWith(":recipe:new")),
+			),
+		)
+		.toBe(true);
 	await page.getByRole("button", { name: "Save" }).click();
 
 	await waitForRecipe(page, "Grandma's cake");
+	expect(
+		await page.evaluate(() =>
+			Object.keys(localStorage).some((key) => key.endsWith(":recipe:new")),
+		),
+	).toBe(false);
 	const main = page.getByRole("main");
 	await expect(main.getByRole("link", { name: "card.png" })).toBeVisible();
 	const drawer = page.getByRole("dialog");
@@ -203,6 +215,13 @@ test("keeps the pages that a recipe is from", async ({ page, workspace }) => {
 	await waitForRecipe(page, "Grandma's cake");
 	await expect(main.getByRole("link", { name: "page.pdf" })).toBeVisible();
 	await expect(main.getByRole("link", { name: "card.png" })).toHaveCount(0);
+	await main.getByRole("link", { name: "Edit" }).click();
+	await expect(
+		page.getByRole("button", { name: "Remove page.pdf" }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("dialog", { name: "Continue where you left off?" }),
+	).toBeHidden();
 });
 
 test("leaves nothing behind after a discarded recipe", async ({

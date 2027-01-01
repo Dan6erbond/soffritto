@@ -37,6 +37,7 @@ function EditRecipe() {
 				recipeId,
 				...changes,
 			});
+			draft.markSaved();
 			await navigate({ ...recipeLink(workspace, recipe), replace: true });
 		}),
 	});
