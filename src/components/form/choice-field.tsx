@@ -19,6 +19,8 @@ interface ChoiceFieldProps<Key extends string> extends FormFieldProps {
 	choices: readonly Key[];
 	labels: Record<Key, () => string>;
 	icons: Record<Key, IconName>;
+	/** Says what counts while nothing is picked, and lets people go back to that. */
+	fallback?: Key;
 }
 
 /** Picks one value of a choice list, which people can search by typing. */
@@ -26,29 +28,35 @@ export function ChoiceField<Key extends string>({
 	choices,
 	labels,
 	icons,
+	fallback,
 	...props
 }: ChoiceFieldProps<Key>) {
-	const field = useFieldContext<Key | null>();
+	const field = useFieldContext<Key | null | undefined>();
 	const { value } = field.state;
+	const shown = value ?? fallback;
 
 	return (
 		<FormField {...props}>
 			{(control) => (
 				<Combobox
 					items={choices}
-					value={value}
-					onValueChange={field.handleChange}
+					value={value ?? null}
+					onValueChange={(next) =>
+						field.handleChange(next ?? (fallback ? undefined : null))
+					}
 					itemToStringLabel={(choice) => labels[choice]()}
 					autoHighlight
 				>
 					<ComboboxInput
 						{...control}
 						showTrigger={false}
+						showClear={!!fallback && !!value}
+						placeholder={fallback && labels[fallback]()}
 						onBlur={field.handleBlur}
 					>
-						{value && (
+						{shown && (
 							<InputGroupAddon>
-								<MappedIcon icons={icons} value={value} />
+								<MappedIcon icons={icons} value={shown} />
 							</InputGroupAddon>
 						)}
 						<InputGroupAddon align="inline-end" className="pointer-events-none">

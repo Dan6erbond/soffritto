@@ -1,10 +1,11 @@
-import { keyBy, uniq } from "es-toolkit";
+import { keyBy, uniq, uniqBy } from "es-toolkit";
 import type { z } from "zod";
 import { foldText } from "#/lib/fold-text";
 import type { InferListArgs } from "#/lib/lists/query";
 import { toListQuery } from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
 import { totalMinutes } from "#/lib/recipes/minutes";
+import { addUpNutrition, divideNutrition } from "#/lib/recipes/nutrition";
 import { withKnownUses } from "#/lib/recipes/uses";
 import { type Language, languageSchema } from "#/lib/schemas/common/localized";
 import type {
@@ -16,6 +17,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
 import { fail } from "./errors";
 import { savePhoto, withPhotoUrl } from "./files";
+import { resolveLines } from "./recipe_contents";
 import { saveLines } from "./recipe_lines";
 import { ingredientsOf, pathToRecipe, recipesIn } from "./recipe_uses";
 import { getTags, saveTags } from "./tags";
@@ -60,6 +62,30 @@ async function enrichRecipes<
 	);
 }
 
+/** What one portion has, also from the recipes in it. */
+async function nutritionOf(ctx: Reader, recipe: Doc<"recipes">) {
+	const { lines, unclear } = await resolveLines(ctx, recipe);
+	const { total, gaps } = addUpNutrition(lines);
+	return {
+		perPortion: divideNutrition(total, recipe.servings),
+		gaps: uniqBy(
+			[
+				...gaps.map(({ ingredient, reason }) => ({
+					kind: "ingredient" as const,
+					id: ingredient._id,
+					reason,
+				})),
+				...unclear.map(({ _id }) => ({
+					kind: "recipe" as const,
+					id: _id,
+					reason: "recipe" as const,
+				})),
+			],
+			({ id }) => id,
+		),
+	};
+}
+
 /** A recipe with everything that its page shows. */
 export async function showRecipe(
 	ctx: FileReader,
@@ -68,12 +94,13 @@ export async function showRecipe(
 ) {
 	const recipe = await getRecipe(ctx, workspace, address);
 	if (!recipe) return null;
-	const [[shown], ingredients, recipes] = await Promise.all([
+	const [[shown], ingredients, recipes, nutrition] = await Promise.all([
 		enrichRecipes(ctx, [recipe]),
 		ingredientsOf(ctx, recipe),
 		recipesIn(ctx, recipe),
+		nutritionOf(ctx, recipe),
 	]);
-	return { ...shown, ingredients, recipes: recipes.map(withName) };
+	return { ...shown, ingredients, recipes: recipes.map(withName), nutrition };
 }
 
 export async function previewRecipe(

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
+import { z } from "zod";
 import { ActionButtons } from "#/components/action-buttons";
 import { Page } from "#/components/page";
 import { RecipeView } from "#/components/recipes/recipe-view";
@@ -10,14 +11,21 @@ import { useLocalized } from "#/hooks/use-localized";
 import { useRecipe } from "#/hooks/use-recipe";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { editRecipeLink } from "#/lib/links";
+import { recipeFieldsSchema } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/_authed/$workspace/recipes/$id/")({
+	validateSearch: z.object({
+		/** To cook for more or fewer than the recipe is written for. */
+		servings: recipeFieldsSchema.shape.servings.optional().catch(undefined),
+	}),
 	component: ShowRecipe,
 });
 
 function ShowRecipe() {
 	const workspace = useWorkspace();
+	const navigate = Route.useNavigate();
+	const { servings } = Route.useSearch();
 	const recipe = useRecipe(Route.useParams().id);
 	const title = useLocalized()(recipe.title);
 	const actions = useRecipeActions(recipe);
@@ -40,7 +48,17 @@ function ShowRecipe() {
 				</div>
 			}
 		>
-			<RecipeView recipe={recipe} />
+			<RecipeView
+				recipe={recipe}
+				servings={servings}
+				onServingsChange={(next) =>
+					navigate({
+						search: { servings: next === recipe.servings ? undefined : next },
+						replace: true,
+						resetScroll: false,
+					})
+				}
+			/>
 			<UsedInRecipes item={{ recipeId: recipe._id }} />
 		</Page>
 	);

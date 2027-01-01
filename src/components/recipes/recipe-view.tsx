@@ -14,19 +14,45 @@ import { formatMinutes } from "#/lib/format-minutes";
 import { formatNumber } from "#/lib/format-number";
 import { recipeAsFood } from "#/lib/recipes/as-food";
 import { minutesByKind } from "#/lib/recipes/minutes";
+import { scaleAmount, scaleRecipe } from "#/lib/recipes/scale";
 import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
 import type { RecipeLine, RecipeStep, ShownRecipe } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
 import { LineText, lineBadge } from "./line-text";
 import { RecipeFacts } from "./recipe-facts";
+import { RecipeNutrition } from "./recipe-nutrition";
 import {
 	type RecipePart,
 	RecipePartsProvider,
 	useRecipeParts,
 } from "./recipe-parts";
+import { ServingsStepper } from "./servings-stepper";
 
-/** Everything about a recipe except its title. Loads nothing itself. */
-export function RecipeView({ recipe }: { recipe: ShownRecipe }) {
+/**
+ * Everything about a recipe except its title. Loads nothing itself. With other `servings`
+ * than its own, it shows the amounts for those.
+ */
+export function RecipeView({
+	recipe: written,
+	servings = written.servings,
+	onServingsChange,
+}: {
+	recipe: ShownRecipe;
+	servings?: number;
+	/** Lets the reader pick the number of portions. */
+	onServingsChange?: (servings: number) => void;
+}) {
+	const recipe = useMemo(() => {
+		const foods = keyBy(written.ingredients, ({ _id }) => _id);
+		const factor = servings / written.servings;
+		return {
+			...written,
+			...scaleRecipe(written, factor, ({ item }) =>
+				"ingredientId" in item ? foods[item.ingredientId] : undefined,
+			),
+			yield: written.yield && scaleAmount(written.yield, factor),
+		};
+	}, [written, servings]);
 	const description = useLocalized()(recipe.description);
 	const parts = useMemo(() => {
 		const foods = keyBy(recipe.ingredients, ({ _id }) => _id);
@@ -58,7 +84,12 @@ export function RecipeView({ recipe }: { recipe: ShownRecipe }) {
 				{description && (
 					<RichText text={description.value} lang={description.language} />
 				)}
-				<Parts recipe={recipe} />
+				<Parts
+					recipe={recipe}
+					servings={servings}
+					onServingsChange={onServingsChange}
+				/>
+				<RecipeNutrition nutrition={recipe.nutrition} />
 				<Times recipe={recipe} />
 				<Source source={recipe.source} />
 			</div>
@@ -74,7 +105,16 @@ const placeLabels = {
 };
 
 /** The ingredients next to the steps, or in the steps that use them. */
-function Parts({ recipe }: { recipe: ShownRecipe }) {
+function Parts({
+	recipe,
+	servings,
+	onServingsChange,
+}: {
+	recipe: ShownRecipe;
+	servings: number;
+	onServingsChange: ((servings: number) => void) | undefined;
+}) {
+	const factor = servings / recipe.servings;
 	const { isUsed } = useRecipeParts();
 	const [preferred, setPlace] = useCookieState("recipeIngredients");
 	const canChoose = recipe.lines.some(({ id }) => isUsed(id));
@@ -86,15 +126,22 @@ function Parts({ recipe }: { recipe: ShownRecipe }) {
 	return (
 		<>
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<p className="text-sm text-muted-foreground">
-					{m.recipe_for_servings({ count: recipe.servings })}
-					{recipe.yield && (
-						<>
-							{" · "}
-							{m.recipe_yield()} <AmountText amount={recipe.yield} />
-						</>
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+					{onServingsChange ? (
+						<ServingsStepper
+							servings={servings}
+							own={recipe.servings}
+							onChange={onServingsChange}
+						/>
+					) : (
+						m.recipe_for_servings({ count: servings })
 					)}
-				</p>
+					{recipe.yield && (
+						<span>
+							{m.recipe_yield()} <AmountText amount={recipe.yield} />
+						</span>
+					)}
+				</div>
 				{canChoose && (
 					<ChoiceToggle
 						label={m.recipe_ingredients_view()}
@@ -106,6 +153,11 @@ function Parts({ recipe }: { recipe: ShownRecipe }) {
 					</ChoiceToggle>
 				)}
 			</div>
+			{(factor >= 2 || factor <= 0.5) && (
+				<p className="rounded-lg bg-muted px-3 py-2 text-sm">
+					{m.recipe_scaling_hint()}
+				</p>
+			)}
 			<div className="grid gap-8 @3xl:grid-cols-[2fr_3fr]">
 				{(!inSteps || listed.length > 0) && (
 					<Ingredients
@@ -131,7 +183,7 @@ function Ingredients({ lines, title }: { lines: RecipeLine[]; title: string }) {
 					{m.recipe_ingredients_none()}
 				</p>
 			)}
-			<ul className="flex flex-col divide-y">
+			<ul aria-label={title} className="flex flex-col divide-y">
 				{lines.map(({ id: lineId, note, isOptional }) => (
 					<li key={lineId} className="py-2 wrap-anywhere empty:hidden">
 						<PartLine

@@ -3,6 +3,7 @@ import { amountInput, NEW_MEASURE } from "./common/amount";
 import { filledInput } from "./common/filled";
 import { everyLanguage, localized, localizedInput } from "./common/localized";
 import { numberInput } from "./common/number";
+import { scalingSchema } from "./common/scaling";
 import { validationKey } from "./common/validation";
 import { entityKindSchema } from "./entity";
 import { photoInput } from "./file";
@@ -52,6 +53,7 @@ const typedLineSchema = z
 			.optional(),
 		note: localizedInput(z.string(), recipeLineSchema.shape.note),
 		isOptional: z.boolean(),
+		scaling: scalingSchema.optional(),
 	})
 	.superRefine(({ item, amount, newMeasure }, ctx) => {
 		const check = (schema: z.ZodType, value: unknown, path: string[]) => {

@@ -11,12 +11,13 @@ import { useFormLanguage } from "#/components/form/form-language";
 import { withForm } from "#/components/form/use-app-form";
 import { IconTooltip } from "#/components/icon-tooltip";
 import { Button } from "#/components/ui/button";
-import { Field, FieldLabel } from "#/components/ui/field";
-import { Switch } from "#/components/ui/switch";
 import { useLocalized } from "#/hooks/use-localized";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { carryMeasureOver } from "#/lib/recipes/measures";
+import { scalingOf } from "#/lib/recipes/scale";
+import { scalingIcons, scalingLabels } from "#/lib/scalings";
 import { NEW_MEASURE } from "#/lib/schemas/common/amount";
+import { scalingSchema } from "#/lib/schemas/common/scaling";
 import type { Entity } from "#/lib/schemas/entity";
 import type { LineInput, UseInput } from "#/lib/schemas/recipe-form";
 import { m } from "#/paraglide/messages";
@@ -136,30 +137,29 @@ export const LineFields = withForm({
 					<LineItemField form={form} index={index} />
 				</div>
 				<NewInLineFields form={form} index={index} />
-				<form.AppField name={`lines[${index}].note`}>
-					{(field) => (
-						<field.LocalizedField label={m.recipe_line_note()}>
-							{(input) => <field.TextField {...input} autoComplete="off" />}
-						</field.LocalizedField>
-					)}
-				</form.AppField>
+				<div className="grid gap-3 @md:grid-cols-2">
+					<form.AppField name={`lines[${index}].note`}>
+						{(field) => (
+							<field.LocalizedField label={m.recipe_line_note()}>
+								{(input) => <field.TextField {...input} autoComplete="off" />}
+							</field.LocalizedField>
+						)}
+					</form.AppField>
+					<form.AppField name={`lines[${index}].scaling`}>
+						{(field) => (
+							<field.ChoiceField
+								label={m.scaling_label()}
+								choices={scalingSchema.options}
+								labels={scalingLabels}
+								icons={scalingIcons}
+								fallback={scalingOf(part.food)}
+							/>
+						)}
+					</form.AppField>
+				</div>
 				<div className="flex items-center gap-2">
 					<form.AppField name={`lines[${index}].isOptional`}>
-						{(field) => {
-							const id = `${form.formId}-${field.name}`;
-							return (
-								<Field orientation="horizontal" className="w-auto">
-									<Switch
-										id={id}
-										checked={field.state.value ?? false}
-										onCheckedChange={(next) => field.handleChange(next)}
-									/>
-									<FieldLabel htmlFor={id}>
-										{m.recipe_line_optional()}
-									</FieldLabel>
-								</Field>
-							);
-						}}
+						{(field) => <field.SwitchField label={m.recipe_line_optional()} />}
 					</form.AppField>
 					<Button
 						variant="outline"

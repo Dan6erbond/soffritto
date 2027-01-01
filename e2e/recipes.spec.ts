@@ -157,7 +157,7 @@ test("keeps the changes of two people who edit the same recipe", async ({
 	await waitForRecipe(page, "Risotto bianco");
 	await other.getByRole("button", { name: "Save" }).click();
 	await waitForRecipe(other, "Risotto bianco");
-	await expect(page.getByRole("link", { name: "Onion" })).toBeVisible();
+	await expect(lines(page).getByRole("link", { name: "Onion" })).toBeVisible();
 });
 
 test("translates a recipe with one switch", async ({ page, workspace }) => {
@@ -199,7 +199,7 @@ test("finds recipes, shows them at their ingredients and mentions them", async (
 	await expect(cards).toContainText("Pesto");
 
 	await page.goto(url);
-	await page.getByRole("link", { name: "Basil" }).click();
+	await lines(page).getByRole("link", { name: "Basil" }).click();
 	const drawer = page.getByRole("dialog", { name: "Basil" });
 	await expect(drawer.getByRole("link", { name: "Pesto" })).toBeVisible();
 

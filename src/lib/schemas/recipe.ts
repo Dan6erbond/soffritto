@@ -10,9 +10,11 @@ import { idField } from "./common/id";
 import { itemSchema } from "./common/item";
 import { localized } from "./common/localized";
 import { namedSchema } from "./common/named";
+import { scalingSchema } from "./common/scaling";
 import { searchableSchema } from "./common/searchable";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
+import { entityKindSchema } from "./entity";
 import { uploadedPhotoSchema } from "./file";
 import { foodFieldsSchema, measureSchema } from "./food";
 import { previewedIngredientSchema } from "./ingredient";
@@ -44,6 +46,8 @@ export const recipeLineSchema = z.object({
 	amount: amountSchema.optional(),
 	note: localized(shortText).optional(),
 	isOptional: z.boolean(),
+	/** Only if it differs from what the ingredient says. */
+	scaling: scalingSchema.optional(),
 });
 export type RecipeLine = z.infer<typeof recipeLineSchema>;
 
@@ -205,11 +209,43 @@ export const matchedRecipeSchema = previewedRecipeSchema.pick({
 });
 export type MatchedRecipe = z.infer<typeof matchedRecipeSchema>;
 
+/** Why something in a recipe is missing in its nutrition. */
+const nutritionGapReasonSchema = z.enum([
+	/** The ingredient doesn't say what is in it. */
+	"nutrition",
+	/** Nobody knows what the amount weighs. */
+	"weight",
+	/** As in "salt to taste". */
+	"amount",
+	/** Nobody knows how much of a recipe the amount is. */
+	"recipe",
+]);
+export type NutritionGapReason = z.infer<typeof nutritionGapReasonSchema>;
+
+const recipeNutritionSchema = z.object({
+	/** Only what is known. */
+	perPortion: z.object({
+		kcal: z.number().optional(),
+		protein: z.number().optional(),
+		fat: z.number().optional(),
+		carbs: z.number().optional(),
+	}),
+	/** What is missing in it. */
+	gaps: z.array(
+		z.object({
+			kind: entityKindSchema,
+			id: z.string(),
+			reason: nutritionGapReasonSchema,
+		}),
+	),
+});
+
 /** A recipe on its own page, with the ingredients and recipes that its lines point to. */
 export const shownRecipeSchema = recipeSummarySchema
 	.extend(recipeFieldsSchema.shape)
 	.extend({
 		ingredients: z.array(previewedIngredientSchema),
 		recipes: z.array(matchedRecipeSchema),
+		nutrition: recipeNutritionSchema,
 	});
 export type ShownRecipe = z.infer<typeof shownRecipeSchema>;
