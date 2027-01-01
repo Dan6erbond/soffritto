@@ -78,6 +78,8 @@ const isMeasureWord = (id: string): id is MeasureWordId => id in measureWords;
 
 const bullet = /^\s*[-–—•*▢☐·]+\s+/;
 const thousands = /\b(\d{1,3})\.(\d{3})(?=\s*(?:g|ml)\b)/;
+/** As in "1 and 1/4 cups". */
+const andFraction = /^(\d+)\s+(?:and|und|&)\s+(?=\d+\/\d|\p{No})/iu;
 const halfWord = /^(?:half an? |half |(?:eine?[nrs]? )?halbe[nrs]? )/i;
 const oneWord =
 	/^(?:an? |one |eine?[nmrs]? )(?!few |little |bit |paar |wenig |bisschen )/i;
@@ -88,6 +90,9 @@ const sizeWord =
 	/^((?:extra[- ])?(?:large|medium|small)(?:[- ]sized)?|große?[nrs]?|kleine?[nrs]?|mittelgroße?[nrs]?|mittlere?[nrs]?)\s+/i;
 const lastWords =
 	/[\s,]+(to taste|for serving|to serve|for garnish|nach geschmack|nach belieben|zum servieren|zum garnieren)$/i;
+/** As in "1 cup plus 2 tbsp flour" and "oil plus a little extra for frying". */
+const plusAmount = /^((?:plus|\+)\s+[\d\p{No}/.,\s]+\p{L}+\.?)\s+/iu;
+const plusMore = /,?\s+((?:plus|\+)\s+(?:a |some |extra |more |etwas ).+)$/i;
 const optionalWord = /[\s,]*\(?\b(?:optional|nach wunsch)\b\)?/i;
 const parentheses = /\s*\(([^()]*)\)/g;
 const commaBeforeNote = /,(?!\d)/;
@@ -120,6 +125,7 @@ function withDigits(text: string) {
 		.replace(bullet, "")
 		.trim()
 		.replace(thousands, "$1$2")
+		.replace(andFraction, "$1 ")
 		.replace(halfWord, "0.5 ")
 		.replace(oneWord, "1 ");
 }
@@ -143,8 +149,8 @@ export function readLine(typed: string): ReadLine {
 			"approx.",
 			"circa",
 			"ca.",
-			"ca",
-			// As text it would also match "etwas".
+			// As text they would also match "caster sugar" and "etwas".
+			/ca\s+/iu,
 			/etwa\s+/iu,
 		],
 		rangeSeparators: ["to", "or", "bis", "oder"],
@@ -171,10 +177,12 @@ export function readLine(typed: string): ReadLine {
 		notes.push(found.trim());
 		name = rest;
 	};
+	moveToNote(plusAmount);
 	moveToNote(vagueWord);
 	moveToNote(sizeWord);
 	for (const [, inside] of name.matchAll(parentheses)) notes.push(inside);
 	name = name.replace(parentheses, "");
+	moveToNote(plusMore);
 	moveToNote(lastWords);
 	const [beforeComma, ...afterComma] = name.split(commaBeforeNote);
 	if (beforeComma.trim()) {

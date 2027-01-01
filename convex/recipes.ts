@@ -19,13 +19,16 @@ import {
 	shownRecipeSchema,
 	updateRecipeSchema,
 } from "#/lib/schemas/recipe";
+import { recipeDraftSchema, recipeUrlSchema } from "#/lib/schemas/recipe-draft";
 import {
 	internalMutation,
 	recipeMutation,
 	recipeQuery,
+	workspaceAction,
 	workspaceMutation,
 	workspaceQuery,
 } from "./lib/functions";
+import { readDraft } from "./lib/recipe_drafts";
 import { recipeHistory } from "./lib/recipe_history";
 import { refreshRecipeSearch } from "./lib/recipe_search";
 import { listRecipesWith } from "./lib/recipe_uses";
@@ -33,6 +36,7 @@ import {
 	archiveRecipe,
 	createRecipe,
 	getRecipe,
+	getRecipeFrom,
 	listRecipes,
 	matchRecipes,
 	offerRecipes,
@@ -89,6 +93,23 @@ export const listWith = workspaceQuery({
 		const recipes = await listRecipesWith(ctx, ctx.workspace, item);
 		return recipes.map(withName);
 	},
+});
+
+/** The recipe that the workspace already has from a web page. */
+export const getFrom = workspaceQuery({
+	args: { url: recipeUrlSchema },
+	returns: recipeNameSchema.nullable(),
+	handler: async (ctx, { url }) => {
+		const recipe = await getRecipeFrom(ctx, ctx.workspace, url);
+		return recipe && recipeNameSchema.parse(withName(recipe));
+	},
+});
+
+/** Reads the recipe on a web page. Of what it returns, only a copy of the photo is stored. */
+export const readPage = workspaceAction({
+	args: { url: recipeUrlSchema },
+	returns: recipeDraftSchema,
+	handler: (ctx, { url }) => readDraft(ctx, url),
 });
 
 export const create = workspaceMutation({

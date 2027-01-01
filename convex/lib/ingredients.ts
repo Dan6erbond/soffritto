@@ -15,10 +15,11 @@ import {
 	type SuggestedFood,
 	suggestedFoodSchema,
 } from "#/lib/schemas/food-data";
-import type {
-	EnteredIngredient,
-	findIngredientSchema,
-	updateIngredientSchema,
+import {
+	type EnteredIngredient,
+	type findIngredientSchema,
+	matchedFoodSchema,
+	type updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
@@ -454,6 +455,15 @@ async function findFoodCalled(ctx: Reader, name: FoodFields["name"]) {
 		if (best) return best;
 	}
 }
+
+/** The starter foods that lines of a recipe mean, in the language that it's written in. */
+export const matchFoods = (ctx: Reader, names: string[], language: Language) =>
+	Promise.all(
+		names.map(async (name) => {
+			const food = await findFoodCalled(ctx, { [language]: name });
+			return food ? matchedFoodSchema.parse(food) : null;
+		}),
+	);
 
 /**
  * An ingredient that someone has only named, while writing a recipe. What the starter

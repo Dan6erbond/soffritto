@@ -9,6 +9,7 @@ import {
 	findIngredientSchema,
 	ingredientNameSchema,
 	ingredientRowSchema,
+	matchedFoodSchema,
 	matchedIngredientSchema,
 	matchedNamesSchema,
 	previewedIngredientSchema,
@@ -29,6 +30,7 @@ import {
 	createIngredient,
 	findIngredient,
 	listIngredientsWithPhotos,
+	matchFoods as listMatchedFoods,
 	suggestFoods as listSuggestedFoods,
 	matchIngredients,
 	offerIngredients,
@@ -82,6 +84,13 @@ export const match = workspaceQuery({
 	args: { names: matchedNamesSchema },
 	returns: z.array(matchedIngredientSchema.nullable()),
 	handler: (ctx, { names }) => matchIngredients(ctx, ctx.workspace, names),
+});
+
+/** The starter foods for names that no ingredient has. */
+export const matchFoods = workspaceQuery({
+	args: { names: matchedNamesSchema, language: languageSchema },
+	returns: z.array(matchedFoodSchema.nullable()),
+	handler: (ctx, { names, language }) => listMatchedFoods(ctx, names, language),
 });
 
 /** The ones that are in any recipe, to filter recipes by. */

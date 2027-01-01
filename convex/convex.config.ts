@@ -18,6 +18,8 @@ const app = defineApp({
 		TRUSTED_ORIGINS: v.optional(v.string()),
 		/** The folder with the files of Open Tandoor Data, if not the one on GitHub. */
 		OPEN_TANDOOR_DATA_URL: v.optional(v.string()),
+		/** Addresses in the local network that recipes may be imported from, separated by commas, such as "192.168.1.0/24". */
+		IMPORT_LOCAL_ADDRESSES: v.optional(v.string()),
 	},
 });
 app.use(betterAuth);

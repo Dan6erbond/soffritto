@@ -24,6 +24,7 @@ import { m } from "#/paraglide/messages";
 import { recipeInput } from "./empty-recipe";
 import { FormParts } from "./form-parts";
 import { IngredientLines } from "./ingredient-lines";
+import { RecipeImport } from "./recipe-import";
 import { StepList } from "./step-list";
 
 /** The page for writing a recipe, a new one or one that's there already. */
@@ -47,6 +48,7 @@ export const RecipeForm = withForm({
 							</div>
 						}
 					>
+						{!recipeId && <RecipeImport form={form} />}
 						<FormRoot form={form}>
 							<FormParts form={form} recipeId={recipeId}>
 								<form.AppField name="title">

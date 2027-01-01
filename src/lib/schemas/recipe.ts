@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sourceUrl } from "#/lib/recipes/source-url";
 import {
 	amountSchema,
 	amountValueSchema,
@@ -100,6 +101,9 @@ export const recipeFieldsSchema = z.object({
 					protocol: /^https?$/,
 					message: validationKey("url_invalid"),
 				})
+				// Browsers disagree about spaces in an address, so none are allowed.
+				.regex(/^\S+$/, validationKey("url_invalid"))
+				.overwrite((url) => sourceUrl(url) ?? url)
 				.optional(),
 			author: shortText.optional(),
 		}),

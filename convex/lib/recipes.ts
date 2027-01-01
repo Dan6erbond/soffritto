@@ -40,6 +40,20 @@ export async function getRecipe(
 	return recipe?.workspaceId === workspace._id ? recipe : null;
 }
 
+/** The recipe from a web page, also an archived one. */
+export function getRecipeFrom(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	url: string,
+) {
+	return ctx.db
+		.query("recipes")
+		.withIndex("by_workspaceId_and_source_url", (q) =>
+			q.eq("workspaceId", workspace._id).eq("source.url", url),
+		)
+		.first();
+}
+
 export async function requireRecipe(
 	ctx: Reader,
 	workspace: Doc<"workspaces">,

@@ -22,6 +22,7 @@ import type { Entity } from "#/lib/schemas/entity";
 import type { LineInput, UseInput } from "#/lib/schemas/recipe-form";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
+import { CheckLineBadge } from "./check-line";
 import { recipeInput } from "./empty-recipe";
 import { foodOfItem, itemQuery } from "./item-food";
 import { LineBalance } from "./line-balance";
@@ -84,6 +85,7 @@ export const LineFields = withForm({
 							</span>
 						</Button>
 						<NewInLineBadge form={form} index={index} />
+						<CheckLineBadge form={form} index={index} />
 						<div className="basis-full empty:hidden">
 							<LineBalance
 								part={part}
@@ -205,6 +207,7 @@ const LineItemField = withForm({
 		async function change(item: LineInput["item"]) {
 			const before = form.getFieldValue(`lines[${index}]`);
 			form.setFieldValue(`lines[${index}].item`, item);
+			form.setFieldValue(`lines[${index}].check`, undefined);
 			const measuresOf = async ({ kind, id }: LineInput["item"]) => {
 				if (!id) return [];
 				const found = await queryClient.fetchQuery(

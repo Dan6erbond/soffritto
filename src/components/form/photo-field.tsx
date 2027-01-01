@@ -94,7 +94,7 @@ export function PhotoField(props: FormFieldProps) {
 						tabIndex={-1}
 						className="min-h-32 cursor-pointer overflow-hidden p-2"
 					>
-						{file ? (
+						{file && !photo?.url ? (
 							<FileUploadList className="w-full">
 								<FileUploadItem
 									value={file}

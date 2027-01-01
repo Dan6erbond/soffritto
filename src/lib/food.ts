@@ -29,7 +29,7 @@ export function foodHasName(food: FoodNames, wanted: string) {
 const pluralEndings = ["s", "es", "n", "en", "e", "er"];
 
 /** Whether one is the plural of the other, in the simple cases of English and German. */
-function isPluralOf(several: string, one: string) {
+export function isPluralOf(several: string, one: string) {
 	return (
 		pluralEndings.some((ending) => several === one + ending) ||
 		(one.endsWith("y") && several === `${one.slice(0, -1)}ies`)
