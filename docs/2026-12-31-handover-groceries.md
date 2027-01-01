@@ -71,6 +71,16 @@ The coordinating session passed on these wishes of the user. They reached this s
 
 **Conflicts to expect**: `AGENTS.md`, `convex/convex.config.ts`, `convex/lib/functions.ts` and `convex/_generated/api.d.ts`.
 
+## Open question about amounts
+
+### 🔴 Show weighed and counted amounts side by side
+
+**Status**: needs decision
+
+**What happens now**: 100 g and 1 clove of the same garlic, with the same tags, are on one card. Without a known weight for a clove, it shows "1 clove + 100 g". If a clove weighs 5 g, it shows "21 cloves", which is correct but odd to read in a shop.
+
+**Recommendation**: Show both amounts side by side whenever one is counted and the other is weighed. Only `totalOf` in `src/lib/groceries/total.ts` would change, and nothing that is stored.
+
 ## Unfinished parts of #100
 
 ### 🟡 Show everything by category in the adding sheet
