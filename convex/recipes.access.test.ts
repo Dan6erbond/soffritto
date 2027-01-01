@@ -516,6 +516,7 @@ test("follows recipes down to their ingredients", async () => {
 			const { lines, unclear } = await resolveLines(
 				ctx,
 				recipe ?? { lines: [] },
+				"metric",
 			);
 			return {
 				lines: lines.map(({ ingredient: { name }, amount }) => [

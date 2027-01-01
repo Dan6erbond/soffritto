@@ -5,6 +5,7 @@ import {
 	commonAmountSchema,
 } from "./common/amount";
 import { archivableSchema } from "./common/archivable";
+import { authorsSchema } from "./common/authors";
 import { atLeastOne } from "./common/filled";
 import { idField } from "./common/id";
 import { itemSchema } from "./common/item";
@@ -144,15 +145,18 @@ export const createRecipeSchema = recipeFieldsSchema.extend({
 });
 export const updateRecipeSchema = updateSchemaOf(createRecipeSchema);
 
+/** All that people can change about a recipe, as it's stored. */
+export const recipeContentSchema = recipeFieldsSchema.extend({
+	tagIds: z.array(idField("tags")),
+	photoId: idField("files").optional(),
+});
+export type RecipeContent = z.infer<typeof recipeContentSchema>;
+
 export const recipeSchema = searchableSchema
-	.extend(recipeFieldsSchema.shape)
+	.extend(recipeContentSchema.shape)
 	.extend(namedSchema.shape)
 	.extend(archivableSchema.shape)
-	.extend({
-		workspaceId: idField("workspaces"),
-		tagIds: z.array(idField("tags")),
-		photoId: idField("files").optional(),
-	});
+	.extend({ workspaceId: idField("workspaces") });
 
 /**
  * What a recipe is made of, once per item. A copy of what is in its lines, because
@@ -242,7 +246,8 @@ const recipeNutritionSchema = z.object({
 
 /** A recipe on its own page, with the ingredients and recipes that its lines point to. */
 export const shownRecipeSchema = recipeSummarySchema
-	.extend(recipeFieldsSchema.shape)
+	.extend(recipeContentSchema.shape)
+	.extend(authorsSchema.shape)
 	.extend({
 		ingredients: z.array(previewedIngredientSchema),
 		recipes: z.array(matchedRecipeSchema),

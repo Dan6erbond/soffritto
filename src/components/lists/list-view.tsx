@@ -63,7 +63,8 @@ export function ListFrame<TRow>({
 	);
 }
 
-function LoadMore({
+/** Loads the next page when it comes into view. */
+export function LoadMore({
 	list: { canLoadMore, loadMore },
 }: {
 	list: Pick<List<unknown>, "canLoadMore" | "loadMore">;

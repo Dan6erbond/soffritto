@@ -1,5 +1,6 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { ListedFood } from "./schemas/food-data";
+import type { Version } from "./schemas/history";
 import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
 import type { OnboardingStep } from "./schemas/onboarding";
@@ -111,6 +112,25 @@ export const recipeLink = (
 	linkOptions({
 		to: "/$workspace/recipes/$id",
 		params: { workspace: slug, id: _id },
+	});
+
+export const recipeHistoryLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownRecipe, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/recipes/$id/history",
+		params: { workspace: slug, id: _id },
+	});
+
+export const recipeVersionLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownRecipe, "_id">,
+	{ id }: Pick<Version, "id">,
+) =>
+	linkOptions({
+		to: "/$workspace/recipes/$id/history/$version",
+		params: { workspace: slug, id: _id, version: id },
 	});
 
 export const editRecipeLink = (

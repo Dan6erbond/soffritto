@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AmountText } from "#/components/foods/amount-text";
 import { useLocalized } from "#/hooks/use-localized";
+import { useWorkspace } from "#/hooks/use-workspace";
 import { formatNumber } from "#/lib/format-number";
 import { piecesIn } from "#/lib/recipes/scale";
 import type { Language, Localized } from "#/lib/schemas/common/localized";
@@ -33,8 +34,9 @@ export function LineText({
 	food,
 	children,
 }: LineTextProps) {
+	const { measureRegion } = useWorkspace();
 	const { name, pluralName, measures } = food;
-	const pieces = amount && piecesIn(amount, food);
+	const pieces = amount && piecesIn(amount, food, measureRegion);
 	const localize = useLocalized();
 	const isSeveral =
 		amount && "unit" in amount && amount.unit === "piece" && amount.value > 1;

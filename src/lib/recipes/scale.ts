@@ -1,5 +1,5 @@
 import { groupBy, maxBy, minBy, round, sum } from "es-toolkit";
-import type { Amount } from "#/lib/schemas/common/amount";
+import type { Amount, MeasureRegion } from "#/lib/schemas/common/amount";
 import type { Scaling } from "#/lib/schemas/common/scaling";
 import type { FoodCategory, FoodFields } from "#/lib/schemas/food";
 import type { RecipeLine, RecipeStep, StepUse } from "#/lib/schemas/recipe";
@@ -169,8 +169,12 @@ export const scaleAmount = <Kind extends Amount>(
 		: inPractice({ ...amount, value: amount.value * factor }).amount;
 
 /** How many pieces a weight is, for what people only use whole. */
-export function piecesIn(amount: Amount, food: ScaledFood) {
+export function piecesIn(
+	amount: Amount,
+	food: ScaledFood,
+	region: MeasureRegion,
+) {
 	if (!food.isWholeOnly || isCounted(amount)) return undefined;
-	const pieces = convertLike(amount, { value: 1, unit: "piece" }, food);
+	const pieces = convertLike(amount, { value: 1, unit: "piece" }, food, region);
 	return pieces && Math.max(1, Math.round(pieces.value));
 }

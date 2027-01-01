@@ -5,6 +5,7 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { foodCount, linkedFoodCount } from "./counts";
+import { recipeHistory } from "./recipe_history";
 import { syncRecipeUses } from "./recipe_uses";
 import { triggers } from "./search";
 
@@ -40,6 +41,8 @@ triggers.register("tags", async (ctx, { oldDoc, newDoc }) => {
 	if (!oldDoc || !newDoc || oldDoc.name === newDoc.name) return;
 	await refreshRecipes(ctx, { workspaceId: newDoc.workspaceId });
 });
+
+recipeHistory.register(triggers);
 
 /** Everything that follows from a write. `functions.ts` adds it to each `ctx.db`. */
 export { triggers };

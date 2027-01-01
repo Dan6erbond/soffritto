@@ -1,5 +1,6 @@
 import { keyBy } from "es-toolkit";
 import { timesFor } from "#/lib/recipes/as-food";
+import type { MeasureRegion } from "#/lib/schemas/common/amount";
 import type { RecipeLine } from "#/lib/schemas/recipe";
 import type { Doc } from "../_generated/dataModel";
 import type { Reader } from "./context";
@@ -18,6 +19,7 @@ interface ResolvedLine extends Pick<RecipeLine, "amount" | "isOptional"> {
 export async function resolveLines(
 	ctx: Reader,
 	recipe: Pick<Doc<"recipes">, "lines">,
+	region: MeasureRegion,
 ): Promise<{ lines: ResolvedLine[]; unclear: Doc<"recipes">[] }> {
 	const ingredients = keyBy(await ingredientsOf(ctx, recipe), (i) => i._id);
 	const recipes = keyBy(await recipesIn(ctx, recipe), (r) => r._id);
@@ -32,12 +34,12 @@ export async function resolveLines(
 		}
 		const part = recipes[item.recipeId];
 		if (!part) continue;
-		const times = amount && timesFor(amount, part);
+		const times = amount && timesFor(amount, part, region);
 		if (times === undefined) {
 			unclear.push(part);
 			continue;
 		}
-		const inside = await resolveLines(ctx, part);
+		const inside = await resolveLines(ctx, part, region);
 		unclear.push(...inside.unclear);
 		for (const line of inside.lines) {
 			lines.push({

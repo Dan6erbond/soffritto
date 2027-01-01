@@ -31,6 +31,7 @@ import type * as lib_food_sources_index from "../lib/food_sources/index.js";
 import type * as lib_food_sources_tandoor from "../lib/food_sources/tandoor.js";
 import type * as lib_foods from "../lib/foods.js";
 import type * as lib_functions from "../lib/functions.js";
+import type * as lib_history from "../lib/history.js";
 import type * as lib_ingredients from "../lib/ingredients.js";
 import type * as lib_instance from "../lib/instance.js";
 import type * as lib_invites from "../lib/invites.js";
@@ -41,6 +42,7 @@ import type * as lib_migrations from "../lib/migrations.js";
 import type * as lib_named from "../lib/named.js";
 import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_recipe_contents from "../lib/recipe_contents.js";
+import type * as lib_recipe_history from "../lib/recipe_history.js";
 import type * as lib_recipe_lines from "../lib/recipe_lines.js";
 import type * as lib_recipe_search from "../lib/recipe_search.js";
 import type * as lib_recipe_uses from "../lib/recipe_uses.js";
@@ -89,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   "lib/food_sources/tandoor": typeof lib_food_sources_tandoor;
   "lib/foods": typeof lib_foods;
   "lib/functions": typeof lib_functions;
+  "lib/history": typeof lib_history;
   "lib/ingredients": typeof lib_ingredients;
   "lib/instance": typeof lib_instance;
   "lib/invites": typeof lib_invites;
@@ -99,6 +102,7 @@ declare const fullApi: ApiFromModules<{
   "lib/named": typeof lib_named;
   "lib/onboarding": typeof lib_onboarding;
   "lib/recipe_contents": typeof lib_recipe_contents;
+  "lib/recipe_history": typeof lib_recipe_history;
   "lib/recipe_lines": typeof lib_recipe_lines;
   "lib/recipe_search": typeof lib_recipe_search;
   "lib/recipe_uses": typeof lib_recipe_uses;
@@ -146,6 +150,7 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   betterAuth: import("../betterAuth/_generated/component.js").ComponentApi<"betterAuth">;
+  history: import("@convex-dev/table-history/_generated/component.js").ComponentApi<"history">;
   workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
   aggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"aggregate">;
   migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;

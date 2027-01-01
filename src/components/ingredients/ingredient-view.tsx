@@ -1,3 +1,4 @@
+import { AuthorSections } from "#/components/authors";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
 import { ExternalLink } from "#/components/external-link";
@@ -9,6 +10,7 @@ import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
 import { Badge } from "#/components/ui/badge";
 import { useLocalized } from "#/hooks/use-localized";
+import { useWorkspace } from "#/hooks/use-workspace";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import { foodSources } from "#/lib/food-sources";
 import { formatNumber } from "#/lib/format-number";
@@ -29,6 +31,7 @@ export function IngredientView({
 	ingredient: ShownIngredient;
 }) {
 	const localize = useLocalized();
+	const { measureRegion } = useWorkspace();
 	const { category, partOf, archivedAt, foodIds } = ingredient;
 	const scaling = scalingOf(ingredient);
 	const plural = localize(ingredient.pluralName);
@@ -78,7 +81,7 @@ export function IngredientView({
 					</div>
 				</Section>
 			)}
-			<FoodNutrition food={ingredient} />
+			<FoodNutrition food={ingredient} region={measureRegion} />
 			<FoodWeights food={ingredient} />
 			{foodIds && (
 				<Section title={m.food_source()}>
@@ -97,6 +100,7 @@ export function IngredientView({
 					<RichText text={notes.value} lang={notes.language} />
 				</Section>
 			)}
+			<AuthorSections record={ingredient} />
 		</div>
 	);
 }

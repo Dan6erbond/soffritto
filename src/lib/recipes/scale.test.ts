@@ -28,13 +28,14 @@ function scale(
 		factor,
 		() => food,
 	);
-	const { amounts, balances } = shareLines(lines, steps, () => food);
+	const { amounts, balances } = shareLines(lines, steps, () => food, "metric");
 	return {
 		total: lines[0].amount?.value,
 		taken: asked.map((_, index) => amounts.get(String(index))?.value),
 		balance: balances.get("line"),
 	};
 }
+const pieces = (amount: Amount, food: Food) => piecesIn(amount, food, "metric");
 const total = (...args: Parameters<typeof scale>) => scale(...args).total;
 
 describe("scaleRecipe", () => {
@@ -86,10 +87,10 @@ describe("scaleRecipe", () => {
 		expect(total(1.5, of(3, "piece"), egg)).toBe(5);
 		expect(total(0.25, of(1, "piece"), egg)).toBe(1);
 		expect(total(1.5, of(125, "g"), egg)).toBe(188);
-		expect(piecesIn(of(200, "g"), egg)).toBe(4);
-		expect(piecesIn(of(10, "g"), egg)).toBe(1);
-		expect(piecesIn(of(2, "piece"), egg)).toBeUndefined();
-		expect(piecesIn(of(200, "g"), { ...egg, measures: [] })).toBeUndefined();
+		expect(pieces(of(200, "g"), egg)).toBe(4);
+		expect(pieces(of(10, "g"), egg)).toBe(1);
+		expect(pieces(of(2, "piece"), egg)).toBeUndefined();
+		expect(pieces(of(200, "g"), { ...egg, measures: [] })).toBeUndefined();
 	});
 
 	it.each<

@@ -38,6 +38,10 @@ export const amountSchema = z.union([
 ]);
 export type Amount = z.infer<typeof amountSchema>;
 
+/** Whose spoons and cups are meant, because a cup isn't the same size everywhere. */
+export const measureRegionSchema = z.enum(["metric", "us", "uk", "australia"]);
+export type MeasureRegion = z.infer<typeof measureRegionSchema>;
+
 const measurePrefix = "measure:";
 
 /** The id of a measure of the food that is only created when the form is saved. */

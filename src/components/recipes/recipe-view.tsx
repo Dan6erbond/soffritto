@@ -1,5 +1,6 @@
 import { keyBy } from "es-toolkit";
 import { useMemo } from "react";
+import { AuthorSections } from "#/components/authors";
 import { ChoiceToggle } from "#/components/choices/choice-toggle";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
@@ -12,7 +13,6 @@ import { useCookieState } from "#/hooks/use-cookie-state";
 import { useLocalized } from "#/hooks/use-localized";
 import { formatMinutes } from "#/lib/format-minutes";
 import { formatNumber } from "#/lib/format-number";
-import { recipeAsFood } from "#/lib/recipes/as-food";
 import { minutesByKind } from "#/lib/recipes/minutes";
 import { scaleAmount, scaleRecipe } from "#/lib/recipes/scale";
 import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
@@ -22,6 +22,7 @@ import { LineText, lineBadge } from "./line-text";
 import { RecipeFacts } from "./recipe-facts";
 import { RecipeNutrition } from "./recipe-nutrition";
 import {
+	partsOf,
 	type RecipePart,
 	RecipePartsProvider,
 	useRecipeParts,
@@ -54,20 +55,7 @@ export function RecipeView({
 		};
 	}, [written, servings]);
 	const description = useLocalized()(recipe.description);
-	const parts = useMemo(() => {
-		const foods = keyBy(recipe.ingredients, ({ _id }) => _id);
-		const recipes = keyBy(recipe.recipes, ({ _id }) => _id);
-		return recipe.lines.flatMap(({ id, amount, item }): RecipePart[] => {
-			if ("recipeId" in item) {
-				const found = recipes[item.recipeId];
-				const entity = { kind: "recipe", id: item.recipeId } as const;
-				return found ? [{ id, amount, entity, food: recipeAsFood(found) }] : [];
-			}
-			const food = foods[item.ingredientId];
-			const entity = { kind: "ingredient", id: item.ingredientId } as const;
-			return food ? [{ id, amount, entity, food }] : [];
-		});
-	}, [recipe]);
+	const parts = useMemo(() => partsOf(recipe), [recipe]);
 
 	return (
 		<RecipePartsProvider
@@ -92,6 +80,7 @@ export function RecipeView({
 				<RecipeNutrition nutrition={recipe.nutrition} />
 				<Times recipe={recipe} />
 				<Source source={recipe.source} />
+				<AuthorSections record={recipe} />
 			</div>
 		</RecipePartsProvider>
 	);
