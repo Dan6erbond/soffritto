@@ -6,6 +6,7 @@
 //                               DELETE ALL DATA in that Convex and deploy again.
 //                               Without it, the deployment fails instead.
 //
+// Then it runs the migrations of convex/migrations.ts that haven't run there yet.
 // It also sets what the functions need in Convex: SITE_URL and TRUSTED_ORIGINS, and
 // the secrets of new-secrets.mjs that aren't there yet.
 import { spawn } from "node:child_process";
@@ -128,6 +129,7 @@ try {
 	const variables = addresses();
 	await deploy();
 	await setVariables(variables);
+	await mustRun(["run", "migrations:runAll"]);
 } catch (error) {
 	console.error(error.message);
 	process.exitCode = 1;
