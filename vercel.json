@@ -1,6 +1,6 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"framework": "tanstack-start",
-	"buildCommand": "npm run deploy -- --reset-on-schema-mismatch",
+	"buildCommand": "if [ \"$VERCEL_ENV\" = preview ]; then npm run deploy -- --reset-on-schema-mismatch; else npm run deploy; fi",
 	"regions": ["dub1"]
 }
