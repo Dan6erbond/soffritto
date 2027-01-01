@@ -1,13 +1,16 @@
-import { stream } from "convex-helpers/server/stream";
-import { omitBy } from "es-toolkit";
+import { isEqual, omitBy, orderBy } from "es-toolkit";
 import type { z } from "zod";
 import { foldText } from "#/lib/fold-text";
-import { foodHasName } from "#/lib/food";
+import { foodFits, foodHasName, foodInLanguage, isCalled } from "#/lib/food";
+import { generateId } from "#/lib/id";
 import { ingredientList } from "#/lib/lists/ingredients";
-import { archivedScope } from "#/lib/lists/list-order";
 import { type InferListArgs, toListQuery } from "#/lib/lists/query";
 import { type Language, languageSchema } from "#/lib/schemas/common/localized";
-import { foodFieldsSchema } from "#/lib/schemas/food";
+import {
+	type FoodFields,
+	foodFieldsSchema,
+	type Measure,
+} from "#/lib/schemas/food";
 import {
 	type SuggestedFood,
 	suggestedFoodSchema,
@@ -18,7 +21,6 @@ import type {
 	updateIngredientSchema,
 } from "#/lib/schemas/ingredient";
 import type { Doc, Id } from "../_generated/dataModel";
-import schema from "../schema";
 import type {
 	ArchiveCtx,
 	AuthedMutationCtx,
@@ -32,7 +34,8 @@ import { savePhoto, withPhotoUrl } from "./files";
 import { isImportingFoods } from "./food_imports";
 import { countFoods, readFoods, searchFoods } from "./foods";
 import { advanceJob, startJob } from "./jobs";
-import { paginateList, searchWords } from "./lists";
+import { searchWords } from "./lists";
+import { listOfWorkspace, searchWorkspace } from "./workspace_lists";
 import { getWorkspace } from "./workspaces";
 
 /** How many search results to compare with a name. */
@@ -75,59 +78,14 @@ export async function requireIngredient(
 	);
 }
 
-function searchIngredients(
-	ctx: Reader,
-	{ _id }: Doc<"workspaces">,
-	text: string,
-	{ onlyActive }: { onlyActive: boolean },
-) {
-	return ctx.db.query("ingredients").withSearchIndex("search_text", (q) => {
-		const search = q.search("searchText", text).eq("workspaceId", _id);
-		return onlyActive ? search.eq("archivedAt", undefined) : search;
-	});
-}
-
 export function listIngredients(
 	ctx: Reader,
 	workspace: Doc<"workspaces">,
-	{
-		language,
-		...args
-	}: InferListArgs<typeof ingredientList> & { language: Language },
+	args: InferListArgs<typeof ingredientList> & { language: Language },
 ) {
-	const scope = archivedScope(args);
-	const ingredients = stream(ctx.db, schema).query("ingredients");
-	const readBy =
-		(
-			index:
-				| "by_workspaceId_and_archivedAt"
-				| "by_workspaceId_and_archivedAt_and_updatedAt"
-				| `by_workspaceId_and_archivedAt_and_sortName_${Language}`,
-		) =>
-		(order: "asc" | "desc") =>
-			scope === "archived"
-				? ingredients
-						.withIndex("by_workspaceId_and_archivedAt", (q) =>
-							q.eq("workspaceId", workspace._id).gt("archivedAt", undefined),
-						)
-						.order("desc")
-				: ingredients
-						.withIndex(index, (q) => {
-							const all = q.eq("workspaceId", workspace._id);
-							return scope === "all" ? all : all.eq("archivedAt", undefined);
-						})
-						.order(order);
-
-	return paginateList(ingredientList, args, {
-		sources: {
-			name: readBy(`by_workspaceId_and_archivedAt_and_sortName_${language}`),
-			created: readBy("by_workspaceId_and_archivedAt"),
-			updated: readBy("by_workspaceId_and_archivedAt_and_updatedAt"),
-		},
-		searchSource: (text) =>
-			searchIngredients(ctx, workspace, text, {
-				onlyActive: scope === "active",
-			}),
+	return listOfWorkspace(ctx, workspace, args, {
+		config: ingredientList,
+		table: "ingredients",
 		toRow: (ingredient) => ingredient,
 	});
 }
@@ -156,8 +114,9 @@ export async function findIngredient(
 	for (const name of names.filter((name) => name.trim())) {
 		// Reads one by one, and stops at the first that fits.
 		let read = 0;
-		for await (const ingredient of searchIngredients(
+		for await (const ingredient of searchWorkspace(
 			ctx,
+			"ingredients",
 			workspace,
 			searchWords(name),
 			{ onlyActive: false },
@@ -228,6 +187,75 @@ export async function updateIngredient(
 		"ingredients",
 		_id,
 		await savePhoto(ctx, workspace, changes, photoId),
+	);
+}
+
+/**
+ * Gives an ingredient more measures, and returns the id of each. One that it has already,
+ * in any language, is used instead, and gets its weight if nobody had weighed it.
+ */
+export async function addMeasures(
+	ctx: Writer,
+	{ _id, measures: existing = [] }: Doc<"ingredients">,
+	added: Omit<Measure, "id">[],
+) {
+	const measures = [...existing];
+	const ids = added.map((measure) => {
+		const index = measures.findIndex(({ name }) =>
+			Object.values(measure.name).some((wanted) => isCalled(name, wanted)),
+		);
+		if (index === -1) {
+			const id = generateId();
+			measures.push({ id, ...measure });
+			return id;
+		}
+		const known = measures[index];
+		measures[index] = { ...known, amount: known.amount ?? measure.amount };
+		return known.id;
+	});
+	if (!isEqual(measures, existing)) {
+		await ctx.db.patch("ingredients", _id, { measures });
+	}
+	return ids;
+}
+
+/** Long enough for the endings that a plural adds or takes away. */
+const withoutEnding = (word: string) =>
+	word.slice(0, Math.max(2, word.length - 3));
+
+/**
+ * The ingredient that a line of a recipe means, also in the singular or plural. One that
+ * isn't archived goes first.
+ */
+export async function matchIngredient(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	name: string,
+) {
+	const text = withoutEnding(searchWords(name));
+	if (!text) return null;
+	const similar = await searchWorkspace(ctx, "ingredients", workspace, text, {
+		onlyActive: false,
+	}).take(MAX_SIMILAR);
+	const fitting = similar.filter((ingredient) => foodFits(ingredient, name));
+	const [best = null] = orderBy(
+		fitting,
+		[
+			({ archivedAt }) => archivedAt !== undefined,
+			(ingredient) => foodFits(ingredient, name),
+		],
+		["asc", "desc"],
+	);
+	return best;
+}
+
+export function matchIngredients(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	names: string[],
+) {
+	return Promise.all(
+		names.map((name) => matchIngredient(ctx, workspace, name)),
 	);
 }
 
@@ -398,4 +426,34 @@ export async function addFoodBatch(
 	for (const food of page) await addFood(ctx, workspace, food);
 	await advanceJob(ctx, job, { done: page.length });
 	return isDone ? null : continueCursor;
+}
+
+/** The food that has this name, also in the singular or plural, in the same language. */
+async function findFoodCalled(ctx: Reader, name: FoodFields["name"]) {
+	for (const language of languageSchema.options) {
+		const text = name[language];
+		if (!text) continue;
+		const similar = await searchFoods(ctx, withoutEnding(text)).take(
+			MAX_SIMILAR,
+		);
+		const fits = (food: Doc<"foods">) =>
+			foodFits(foodInLanguage(food, language), text);
+		const [best] = orderBy(similar.filter(fits), [fits], ["desc"]);
+		if (best) return best;
+	}
+}
+
+/**
+ * An ingredient that someone has only named, while writing a recipe. What the starter
+ * foods know about it comes along.
+ */
+export async function createNamedIngredient(
+	ctx: Writer,
+	workspace: Doc<"workspaces">,
+	named: Pick<FoodFields, "name" | "category">,
+) {
+	const food = await findFoodCalled(ctx, named.name);
+	if (!food) return createIngredient(ctx, workspace, named);
+	const category = named.category === "other" ? food.category : named.category;
+	return addFood(ctx, workspace, { ...food, category });
 }

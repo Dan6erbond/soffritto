@@ -15,6 +15,11 @@ export type ValidationKey =
 	| "measure_unknown"
 	| "measure_circular"
 	| "photo_uploading"
-	| "reason_length";
+	| "reason_length"
+	| "tag_length"
+	| "tags_too_many"
+	| "text_too_long"
+	| "minutes_invalid"
+	| "url_invalid";
 
 export const validationKey = (key: ValidationKey) => key;

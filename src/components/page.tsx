@@ -4,11 +4,14 @@ import type { ReactNode } from "react";
 /** The content of a page inside a workspace. */
 export function Page({
 	title,
+	lang,
 	actions,
 	wide = false,
 	children,
 }: {
 	title: string;
+	/** The language of the title, if it's content. */
+	lang?: string;
 	/** The main buttons of the page, next to its title. */
 	actions?: ReactNode;
 	/** For a table. Text is easier to read in short lines. */
@@ -23,7 +26,10 @@ export function Page({
 			)}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">
+				<h1
+					lang={lang}
+					className="text-3xl font-semibold tracking-tight wrap-anywhere"
+				>
 					{title}
 				</h1>
 				{actions}

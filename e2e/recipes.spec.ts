@@ -1,0 +1,274 @@
+import { devices, type Page } from "@playwright/test";
+import { clickToOpen, expect, test } from "./fixtures";
+
+const lines = (page: Page) =>
+	page.getByRole("list", { name: "Ingredients" }).getByRole("listitem");
+const steps = (page: Page) => page.getByRole("textbox", { name: "What to do" });
+const unsaved = (page: Page) =>
+	page.getByRole("region", { name: "Unsaved changes" });
+
+async function openForm(page: Page, workspace: { path: string }) {
+	await page.goto(`${workspace.path}/recipes/create`);
+	const title = page.getByRole("textbox", { name: "Title" });
+	await expect(title).toBeEditable();
+	return title;
+}
+
+/** Pastes as the clipboard does, which tests can't share between browsers. */
+async function paste(page: Page, text: string) {
+	await page.evaluate((text) => {
+		const clipboardData = new DataTransfer();
+		clipboardData.setData("text/plain", text);
+		document.activeElement?.dispatchEvent(
+			new ClipboardEvent("paste", {
+				clipboardData,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+	}, text);
+}
+
+/** The recipe that is open, once it's saved. */
+async function waitForRecipe(page: Page, title: string) {
+	await expect(page.getByRole("heading", { name: title })).toBeVisible();
+	await expect(page).toHaveURL(/\/recipes\/(?!create)[^/]+$/);
+	return page.url();
+}
+
+/** A recipe with one ingredient and one step. */
+async function writeRecipe(
+	page: Page,
+	workspace: { path: string },
+	{ title, line }: { title: string; line: string },
+) {
+	await (await openForm(page, workspace)).fill(title);
+	await page.getByLabel("Add an ingredient").fill(line);
+	await page.keyboard.press("Enter");
+	await steps(page).click();
+	await page.keyboard.type("Stir it.");
+	await page.getByRole("button", { name: "Save" }).click();
+	return waitForRecipe(page, title);
+}
+
+test("writes a recipe with only the keyboard, in English and German", async ({
+	page,
+	workspace,
+}) => {
+	await (await openForm(page, workspace)).focus();
+	await page.keyboard.type("Aglio e olio");
+	await page.getByLabel("Add an ingredient").focus();
+	for (const line of [
+		"2 garlic cloves",
+		"2 Knoblauchzehen, fein gehackt",
+		"2 EL Olivenöl",
+		"1,5 dl Milch",
+		"salt to taste",
+	]) {
+		await page.keyboard.type(line);
+		await page.keyboard.press("Enter");
+	}
+	await expect(lines(page)).toHaveCount(5);
+	await expect(lines(page).nth(0)).toContainText("2 Cloves Garlic");
+	await expect(lines(page).nth(1)).toContainText(
+		"2 Cloves Knoblauch, fein gehackt",
+	);
+	await expect(lines(page).nth(2)).toContainText("2 tbsp Olivenöl");
+	await expect(lines(page).nth(3)).toContainText("1.5 dl Milch");
+	await expect(lines(page).nth(4)).toContainText("Salt, to taste");
+
+	await page.getByRole("button", { name: /^1\.5 dl Milch/ }).press("Enter");
+	const amount = page.getByRole("textbox", { name: "Amount" });
+	await expect(amount).toBeFocused();
+	await amount.fill("2");
+	await page.keyboard.press("Enter");
+	await expect(lines(page).nth(3)).toContainText("2 dl Milch");
+
+	await steps(page).focus();
+	await page.keyboard.type("Fry the garlic.");
+	await page.getByRole("button", { name: "Add step" }).press("Enter");
+	await expect(steps(page).nth(1)).toBeFocused();
+	await page.keyboard.type("Add the rest.");
+	await page.getByRole("textbox", { name: "Minutes" }).nth(1).fill("75");
+	await page.getByRole("combobox", { name: "Tags" }).fill("Quick");
+	await expect(page.getByRole("option", { name: "Quick" })).toBeVisible();
+	await page.keyboard.press("Enter");
+	await page.getByRole("button", { name: "Save" }).press("Enter");
+
+	await waitForRecipe(page, "Aglio e olio");
+	const recipe = page.getByRole("main");
+	await expect(recipe).toContainText("Fry the garlic.");
+	await expect(recipe).toContainText("1 hr 15 min");
+	await expect(recipe).toContainText("Quick");
+	await expect(recipe.getByRole("link", { name: "Olivenöl" })).toBeVisible();
+});
+
+test("creates a line and a step for each one in a pasted recipe", async ({
+	page,
+	workspace,
+}) => {
+	await (await openForm(page, workspace)).fill("Pancakes");
+	await page.getByLabel("Add an ingredient").focus();
+	await paste(page, "- 200 g flour\n- 3 eggs\n\n- something odd (2)\n");
+	await expect(lines(page)).toHaveCount(3);
+	await expect(lines(page).nth(0)).toContainText("200 g Flour");
+
+	await steps(page).click();
+	await paste(page, "1. Mix it.\n\n2. Rest it.\n\n3. Fry it.");
+	await expect(steps(page)).toHaveText(["Mix it.", "Rest it.", "Fry it."]);
+	await page.getByRole("button", { name: "Remove step 2" }).click();
+	await expect(steps(page)).toHaveText(["Mix it.", "Fry it."]);
+
+	await page.getByRole("button", { name: "New: Eggs" }).click();
+	await page.getByRole("combobox", { name: "Category" }).fill("Eggs");
+	await page.getByRole("option", { name: "Eggs" }).click();
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Save" }).click();
+	await waitForRecipe(page, "Pancakes");
+	await expect(page.getByRole("main")).toContainText("Fry it.");
+});
+
+test("leaves nothing behind after a discarded recipe", async ({
+	page,
+	workspace,
+}) => {
+	const title = await openForm(page, workspace);
+	await expect(unsaved(page)).toBeHidden();
+	await title.fill("Mistake");
+	await page.getByLabel("Add an ingredient").fill("1 unicorn");
+	await page.keyboard.press("Enter");
+	await unsaved(page).getByRole("button", { name: "Discard" }).click();
+	const dialog = page.getByRole("alertdialog");
+	await dialog.getByRole("button", { name: "Discard" }).click();
+	await expect(title).toHaveValue("");
+	await expect(unsaved(page)).toBeHidden();
+
+	await page.goto(`${workspace.path}/ingredients`);
+	await expect(page.getByText("No ingredients yet")).toBeVisible();
+	await openForm(page, workspace);
+	await expect(dialog).toBeHidden();
+});
+
+test("offers what someone was writing when they closed the tab", async ({
+	page,
+	workspace,
+	context,
+}) => {
+	await (await openForm(page, workspace)).fill("Half a recipe");
+	await steps(page).click();
+	await page.keyboard.type("Start.");
+	await page.getByRole("link", { name: "Ingredients" }).first().click();
+	await page.getByRole("button", { name: "Stay" }).click();
+	await expect
+		.poll(() => page.evaluate(() => JSON.stringify(localStorage)))
+		.toContain("Start.");
+	await page.close();
+
+	const next = await context.newPage();
+	await next.goto(`${workspace.path}/recipes/create`);
+	await next.getByRole("button", { name: "Continue" }).click();
+	await expect(next.getByRole("textbox", { name: "Title" })).toHaveValue(
+		"Half a recipe",
+	);
+	await expect(steps(next)).toHaveText("Start.");
+	await next.getByRole("button", { name: "Save" }).click();
+	await waitForRecipe(next, "Half a recipe");
+	await openForm(next, workspace);
+	await expect(next.getByRole("alertdialog")).toBeHidden();
+});
+
+test("keeps the changes of two people who edit the same recipe", async ({
+	page,
+	workspace,
+	context,
+}) => {
+	const url = await writeRecipe(page, workspace, {
+		title: "Risotto",
+		line: "200 g rice",
+	});
+	const other = await context.newPage();
+	await Promise.all([page.goto(`${url}/edit`), other.goto(`${url}/edit`)]);
+
+	const title = page.getByRole("textbox", { name: "Title" });
+	await expect(title).toBeEditable();
+	await title.fill("Risotto bianco");
+	await other.getByLabel("Add an ingredient").fill("1 onion");
+	await other.keyboard.press("Enter");
+	await page.getByRole("button", { name: "Save" }).click();
+	await waitForRecipe(page, "Risotto bianco");
+	await other.getByRole("button", { name: "Save" }).click();
+	await waitForRecipe(other, "Risotto bianco");
+	await expect(page.getByRole("link", { name: "Onion" })).toBeVisible();
+});
+
+test("translates a recipe with one switch", async ({ page, workspace }) => {
+	const title = await openForm(page, workspace);
+	await title.fill("Bread");
+	await clickToOpen(
+		page.getByRole("button", { name: "More options" }),
+		page.getByRole("menuitem", { name: /German/ }),
+	);
+	await page.getByRole("menuitem", { name: /German/ }).click();
+	await expect(title).toHaveValue("");
+	await title.fill("Brot");
+	await page.getByRole("button", { name: "English" }).click();
+	await expect(title).toHaveValue("Bread");
+	await page.getByRole("button", { name: "Save" }).click();
+	await waitForRecipe(page, "Bread");
+	await page.goto(`${workspace.path}/recipes?q=brot`);
+	await expect(page.getByRole("link", { name: "Bread" })).toBeVisible();
+});
+
+test("finds recipes, shows them at their ingredients and mentions them", async ({
+	page,
+	workspace,
+}) => {
+	const url = await writeRecipe(page, workspace, {
+		title: "Pesto",
+		line: "1 bunch basil",
+	});
+	await writeRecipe(page, workspace, {
+		title: "Toast",
+		line: "2 Scheiben Brot",
+	});
+
+	await page.goto(`${workspace.path}/recipes`);
+	const cards = page.getByRole("main").getByRole("listitem");
+	await expect(cards).toHaveCount(2);
+	await page.getByRole("searchbox", { name: "Search" }).fill("basil");
+	await expect(cards).toHaveCount(1);
+	await expect(cards).toContainText("Pesto");
+
+	await page.goto(url);
+	await page.getByRole("link", { name: "Basil" }).click();
+	const drawer = page.getByRole("dialog", { name: "Basil" });
+	await expect(drawer.getByRole("link", { name: "Pesto" })).toBeVisible();
+
+	await openForm(page, workspace);
+	await steps(page).click();
+	await page.keyboard.type("Serve with @Pes");
+	await page.getByRole("menuitem", { name: "Pesto" }).click();
+	await expect(steps(page)).toContainText("Pesto");
+});
+
+test.describe("on a phone", () => {
+	const { defaultBrowserType: _, ...phone } = devices["iPhone 13"];
+	test.use(phone);
+
+	test("keeps the bar for saving within reach", async ({ page, workspace }) => {
+		await (await openForm(page, workspace)).fill("Soup");
+		await expect(unsaved(page)).toBeInViewport({ ratio: 1 });
+		await page.getByLabel("Add an ingredient").fill("2 garlic cloves");
+		await page.keyboard.press("Enter");
+		await page.getByRole("button", { name: "New: Garlic, Clove" }).tap();
+		const sheet = page.getByRole("dialog", { name: "New in your ingredients" });
+		await sheet.getByRole("textbox", { name: /Weight of one/ }).fill("5");
+		await page.keyboard.press("Escape");
+		await page.getByRole("button", { name: "Save" }).tap();
+		await waitForRecipe(page, "Soup");
+		const width = await page.evaluate(
+			() => document.documentElement.scrollWidth,
+		);
+		expect(width).toBeLessThanOrEqual(390);
+	});
+});

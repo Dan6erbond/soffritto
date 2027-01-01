@@ -36,7 +36,7 @@ export const foodCategorySchema = z.enum(
 );
 export type FoodCategory = z.infer<typeof foodCategorySchema>;
 
-const foodText = z
+export const foodText = z
 	.string()
 	.trim()
 	.min(1, validationKey("required"))

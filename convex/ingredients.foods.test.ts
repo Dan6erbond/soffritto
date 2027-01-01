@@ -270,6 +270,37 @@ test("without foods, a new workspace has no onboarding, also later", async () =>
 	expect(workspace?.completedOnboardingAt).toBeTypeOf("number");
 });
 
+test("a new ingredient in a recipe gets what the foods know about its name", async () => {
+	const { member, workspaceId } = await setup();
+	const line = (id: string, name: { en: string } | { de: string }) => ({
+		id,
+		item: { newIngredient: { name, category: "other" as const } },
+		isOptional: false,
+	});
+	const recipeId = await member.mutation(api.recipes.create, {
+		workspaceId,
+		title: { en: "Lemonade" },
+		servings: 1,
+		lines: [
+			line("a", { en: "Zitrone" }),
+			line("b", { en: "lemons" }),
+			line("c", { de: "knoblauch" }),
+		],
+		steps: [],
+		tags: [],
+	});
+	const recipe = await member.query(api.recipes.get, {
+		workspaceId,
+		id: recipeId,
+	});
+	expect(recipe?.ingredients).toMatchObject([
+		// The same word can mean something else in another language.
+		{ name: { en: "Zitrone" }, category: "other" },
+		{ name: { en: "Lemon", de: "Zitrone" }, category: "produce" },
+		{ name: { en: "Garlic" }, category: "herbs_and_spices" },
+	]);
+});
+
 test("a rebuild counts nothing twice", async () => {
 	const { t, count, food, pick } = await setup();
 	await pick((await food("Honey"))._id);

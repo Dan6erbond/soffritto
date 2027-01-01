@@ -1,0 +1,184 @@
+import { z } from "zod";
+import {
+	amountSchema,
+	amountValueSchema,
+	commonAmountSchema,
+} from "./common/amount";
+import { archivableSchema } from "./common/archivable";
+import { atLeastOne } from "./common/filled";
+import { idField } from "./common/id";
+import { ingredientItemSchema, itemSchema } from "./common/item";
+import { localized } from "./common/localized";
+import { namedSchema } from "./common/named";
+import { searchableSchema } from "./common/searchable";
+import { updateSchemaOf } from "./common/update";
+import { validationKey } from "./common/validation";
+import { uploadedPhotoSchema } from "./file";
+import { foodFieldsSchema, measureSchema } from "./food";
+import { previewedIngredientSchema } from "./ingredient";
+import { richTextSchema } from "./rich-text";
+import { listedTagSchema, tagNamesSchema } from "./tag";
+
+export const shortText = z
+	.string()
+	.trim()
+	.min(1, validationKey("required"))
+	.max(200, validationKey("text_too_long"));
+
+/** What someone does in a step, or what a recipe's time is spent on. */
+export const stepKindSchema = z.enum(["prep", "cook", "rest"]);
+export type StepKind = z.infer<typeof stepKindSchema>;
+
+export const minutesSchema = z
+	.number(validationKey("minutes_invalid"))
+	.int(validationKey("minutes_invalid"))
+	.positive(validationKey("minutes_invalid"))
+	// A dough can rest for days, but nothing takes longer than two months.
+	.max(60 * 24 * 60, validationKey("minutes_invalid"));
+
+export const recipeLineSchema = z.object({
+	/** Stays when the line is edited or moved, because steps point to it. */
+	id: z.string().min(1),
+	item: ingredientItemSchema,
+	/** Missing for "salt to taste". */
+	amount: amountSchema.optional(),
+	note: localized(shortText).optional(),
+	isOptional: z.boolean(),
+});
+export type RecipeLine = z.infer<typeof recipeLineSchema>;
+
+export const recipeStepSchema = z.object({
+	/** Stays when the step is edited or moved. */
+	id: z.string().min(1),
+	title: localized(shortText).optional(),
+	text: localized(richTextSchema),
+	kind: stepKindSchema.optional(),
+	minutes: minutesSchema.optional(),
+});
+export type RecipeStep = z.infer<typeof recipeStepSchema>;
+
+export const recipeFieldsSchema = z.object({
+	title: localized(shortText),
+	description: localized(richTextSchema).optional(),
+	servings: z
+		.number(validationKey("number_invalid"))
+		.positive(validationKey("number_invalid"))
+		.max(1000, validationKey("number_invalid")),
+	/** How much it makes, such as 300 ml of sauce. */
+	yield: commonAmountSchema.optional(),
+	lines: z.array(recipeLineSchema).max(200),
+	steps: z.array(recipeStepSchema).max(100),
+	/** Time that belongs to no step. */
+	extraMinutes: atLeastOne(
+		z.strictObject({
+			prep: minutesSchema.optional(),
+			cook: minutesSchema.optional(),
+			rest: minutesSchema.optional(),
+		}),
+	).optional(),
+	source: atLeastOne(
+		z.strictObject({
+			url: z
+				.url({
+					protocol: /^https?$/,
+					message: validationKey("url_invalid"),
+				})
+				.optional(),
+			author: shortText.optional(),
+		}),
+	).optional(),
+});
+
+/** An ingredient that is created together with the recipe, unless its name exists by then. */
+const newIngredientSchema = foodFieldsSchema.pick({
+	name: true,
+	category: true,
+});
+
+/** A line as people hand it in. What doesn't exist yet comes along with it. */
+export const writtenLineSchema = recipeLineSchema.extend({
+	item: z.union([
+		ingredientItemSchema,
+		z.strictObject({ newIngredient: newIngredientSchema }),
+	]),
+	amount: z
+		.union([
+			amountSchema,
+			z.strictObject({
+				value: amountValueSchema,
+				/** A measure that the ingredient gets, unless it has one with this name. */
+				newMeasure: measureSchema.omit({ id: true }),
+			}),
+		])
+		.optional(),
+});
+export type WrittenLine = z.infer<typeof writtenLineSchema>;
+
+/** What people enter about a recipe. */
+export const createRecipeSchema = recipeFieldsSchema.extend({
+	lines: z.array(writtenLineSchema).max(200),
+	tags: tagNamesSchema,
+	photo: uploadedPhotoSchema.optional(),
+});
+export const updateRecipeSchema = updateSchemaOf(createRecipeSchema);
+
+export const recipeSchema = searchableSchema
+	.extend(recipeFieldsSchema.shape)
+	.extend(namedSchema.shape)
+	.extend(archivableSchema.shape)
+	.extend({
+		workspaceId: idField("workspaces"),
+		tagIds: z.array(idField("tags")),
+		photoId: idField("files").optional(),
+	});
+
+/**
+ * What a recipe is made of, once per item. A copy of what is in its lines, because
+ * Convex can't index the inside of a list. Only a trigger writes it.
+ */
+export const recipeUseSchema = z.object({
+	workspaceId: idField("workspaces"),
+	recipeId: idField("recipes"),
+	item: itemSchema,
+});
+
+/** What cards, badges and the page of a recipe have in common. */
+const recipeSummarySchema = recipeSchema
+	.pick({
+		title: true,
+		servings: true,
+		archivedAt: true,
+		updatedAt: true,
+	})
+	.extend({
+		_id: idField("recipes"),
+		_creationTime: z.number(),
+		photoUrl: z.string().optional(),
+		tags: z.array(listedTagSchema),
+		/** Everything together. Missing if the recipe says nothing about time. */
+		totalMinutes: z.number().optional(),
+	});
+
+/** A recipe in the list, with what the list shows, filters and sorts by. */
+export const recipeRowSchema = recipeSummarySchema.extend({
+	tagIds: recipeSchema.shape.tagIds,
+	ingredientIds: z.array(idField("ingredients")),
+});
+export type RecipeRow = z.infer<typeof recipeRowSchema>;
+
+/** A recipe on its own page, with the ingredients that its lines point to. */
+export const shownRecipeSchema = recipeSummarySchema
+	.extend(recipeFieldsSchema.shape)
+	.extend({ ingredients: z.array(previewedIngredientSchema) });
+export type ShownRecipe = z.infer<typeof shownRecipeSchema>;
+
+/** For pickers and links. `name` is its title, as with every kind of record. */
+export const recipeNameSchema = z.object({
+	_id: idField("recipes"),
+	name: recipeSchema.shape.title,
+});
+
+/** For the badge of a recipe and its preview. */
+export const previewedRecipeSchema = recipeSummarySchema
+	.omit({ title: true })
+	.extend(recipeNameSchema.shape);

@@ -40,6 +40,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A question for the owner of a new workspace is a step in `onboardingStepSchema`, with a label and icon in `src/lib/onboarding.ts`, a screen in `src/components/onboarding/` that calls `onDone`, and an entry in `convex/lib/onboarding.ts` that says whether the instance offers it.
 - A drawer with its own address is a child route of the page behind it, with a `RouteDrawer`, or a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`. Links between a page and its drawers add `behindDrawer`, so that the page keeps its filters and its place.
 - Pages of a record follow the ingredients: the list, with drawers to create, show and edit. One form serves creating and editing. One view shows a record it's given and loads nothing itself.
+- A record that is long to write, such as a recipe, has pages instead of drawers.
 - A record that others point to is archived, never deleted. Its schema takes in `archivableSchema`, `ctx.archive` and `ctx.restore` write those fields, and its indexes have `archivedAt` after `workspaceId`. A list with an `archived` column reads what `archivedScope` says, so it never reads what it won't show.
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
@@ -50,6 +51,9 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Show the parts of a record with `Section`, and short values with `ValueList`.
 - Name a record with an `EntityBadge`, which links to it and shows a preview. A kind of record is one entry in `src/components/entities/entity-types.ts`, with two queries: `search` for pickers and mentions, and `preview` for the badge. Its drawer for a new record goes into the `CreateEntityContext` of the `$workspace` route.
 - A field that points to a record is an `EntityField` for its kind, such as `field.IngredientField`. Store only the id: names and previews are read when they're shown.
+- A name that someone types can become a new record when the form around it is saved, in the same mutation, with `findOrCreateByName`. The form shows what will be new, and a discarded one leaves nothing behind.
+- Tags are the same for every kind of record: `tagIds` in its table, `tagNamesSchema` and `field.TagNamesField` in its form, `saveTags` and `getTags` in Convex.
+- What a recipe is made of is an `Item`. Convex can't index the inside of a list, so a trigger copies the items of all lines into `recipeUses`. Ask that table who uses what.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`.
 - Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`.
 
@@ -66,6 +70,9 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - An amount is `amountSchema` in tables, `amountInput` in a form's schema, and an `AmountField` in the form, which offers the food's own `measures`. Show it as it was entered, with `AmountText`.
 - Convert amounts with `src/lib/units.ts` when they're shown, and never store the result. It returns undefined for what can't be known, such as the weight of a pinch: then show the amount as it is, without an error.
 - A field group in a list gets its path as `key`, because it never follows a changed path. A list whose entries depend on each other leaves out `mode="array"`, which renders only when the length changes.
+- A list of field groups that people sort is a `field.SortedListField`, in an `AppField` with `mode="array"`.
+- A long form keeps what someone types on their device: spread the `options` of `useDraft` into `useAppForm`, and end the form with `form.UnsavedChangesBar`, which saves, discards and offers the draft.
+- A long form shows one language at a time: put it in a `FormLanguageProvider`, with a `FormLanguageSwitch` at the top and `AddTranslationItems` in its menu. Every `LocalizedField` in it follows.
 - Save through `useSave`. It shows what was saved and what failed. What someone drags or ticks has to stay where they put it, so give it an `optimistic` update.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
 
@@ -84,7 +91,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - The query returns the row type of the list config. Its arguments come from `listArgsOf`, its result from `pageOf` and its page from `paginateList`, whose `toRow` turns a stored document into a row. `toRow` runs for every document that's read, so keep it cheap. Sorting needs an index, so a computed column can only be filtered. A search and the archived records come in a fixed order, which `listOrder` names and the toolbar shows.
 - The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
 - `matchesFilter` in `src/lib/lists/filters.ts` runs TanStack Table's filter functions on each row in Convex. Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
-- To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditableSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. The same goes for `sortName` from `namedSchema`, which sorts a localized name: make it with a function such as `foodSortName`, and index it once per language. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
+- To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditableSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. That function can also read other records, such as the ingredients of a recipe. When one of those gets another name, a job has to refresh the text, as in `convex/lib/recipe_search.ts`. The same goes for `sortName` from `namedSchema`, which sorts a localized name: make it with a function such as `foodSortName`, and index it once per language. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
 - After changing what `searchText`, `sortName` or a count holds, add a migration with `runTriggers` for the table.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
 
@@ -121,6 +128,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Create data by calling our own functions, never by writing to tables. In end-to-end tests, `convexAs` calls them.
 - The first account of an instance is its admin. In the function tests that's the first `signUp`, and in the end-to-end tests the `admin` that `e2e/instance.setup.ts` creates before all others.
 - In end-to-end tests, find elements by their role or label, as a person would. Retry a click that opens something until it's open.
+- To see how something looks, call `screenshot(page, "name")` from `e2e/screenshot.ts` in the end-to-end test and run that file with `E2E_SCREENSHOTS=on`. Without it, the call does nothing, so it stays in the test. `E2E_VIDEO=on` records a video, and `E2E_SLOWMO=100` slows each step down. Open the app by hand only for what doesn't belong in a test.
 
 ## Before you finish
 

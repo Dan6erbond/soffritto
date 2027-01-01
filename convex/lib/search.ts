@@ -1,5 +1,6 @@
 import type {
 	DocumentByName,
+	GenericDatabaseReader,
 	GenericDatabaseWriter,
 	GenericDataModel,
 	GenericMutationCtx,
@@ -9,14 +10,23 @@ import { Triggers } from "convex-helpers/server/triggers";
 import { isEqual, pick } from "es-toolkit";
 import { foldText } from "#/lib/fold-text";
 import { foodSearchText, foodSortName } from "#/lib/food";
+import { recipeSearchText } from "#/lib/recipes/search-text";
+import { sortNameOf } from "#/lib/sort-name";
 import { typedKeys } from "#/lib/typed-keys";
-import type { DataModel } from "../_generated/dataModel";
+import type { DataModel, Doc } from "../_generated/dataModel";
+import type { DatabaseReader } from "../_generated/server";
+import { ingredientsOf } from "./recipe_uses";
+import { getTags } from "./tags";
 
 const ROWS_PER_REBUILD = 100;
 
 type DerivedTexts<Model extends GenericDataModel> = {
 	[Table in TableNamesInDataModel<Model>]?: {
-		searchText: (doc: DocumentByName<Model, Table>) => string;
+		searchText: (
+			doc: DocumentByName<Model, Table>,
+			/** For names of other records. When one changes, refresh this text yourself. */
+			db: GenericDatabaseReader<Model>,
+		) => string | Promise<string>;
 		/** For tables with a `sortName`, which holds one name per language. */
 		sortName?: (doc: DocumentByName<Model, Table>) => Record<string, string>;
 	};
@@ -39,7 +49,7 @@ export function createSearch<Model extends GenericDataModel>(
 	) {
 		const derive = derivedTexts[table];
 		if (!derive) return;
-		const searchText = foldText(derive.searchText(doc));
+		const searchText = foldText(await derive.searchText(doc, db));
 		const sortName = derive.sortName?.(doc);
 		const texts = sortName ? { searchText, sortName } : { searchText };
 		if (isEqual(texts, pick(doc, Object.keys(texts)))) return;
@@ -69,11 +79,25 @@ export function createSearch<Model extends GenericDataModel>(
 		return isDone ? null : continueCursor;
 	}
 
-	return { tables, triggers, rebuildTable };
+	return { tables, triggers, fillTexts, rebuildTable };
+}
+
+async function textOfRecipe(recipe: Doc<"recipes">, db: DatabaseReader) {
+	const [tags, ingredients] = await Promise.all([
+		getTags({ db }, recipe.tagIds),
+		ingredientsOf({ db }, recipe),
+	]);
+	return recipeSearchText({ ...recipe, tags, ingredients });
 }
 
 /** Every table that people can search, with its functions from `src/lib/`. */
-export const { tables, triggers, rebuildTable } = createSearch<DataModel>({
-	foods: { searchText: foodSearchText, sortName: foodSortName },
-	ingredients: { searchText: foodSearchText, sortName: foodSortName },
-});
+export const { tables, triggers, fillTexts, rebuildTable } =
+	createSearch<DataModel>({
+		foods: { searchText: foodSearchText, sortName: foodSortName },
+		ingredients: { searchText: foodSearchText, sortName: foodSortName },
+		recipes: {
+			searchText: textOfRecipe,
+			sortName: ({ title }) => sortNameOf(title),
+		},
+		tags: { searchText: ({ name }) => name },
+	});
