@@ -16,6 +16,10 @@ export const errorCodeSchema = z.enum([
 	"ingredient_part_of_itself",
 	"recipe_not_found",
 	"recipe_in_itself",
+	"page_unreachable",
+	"page_too_slow",
+	"page_not_allowed",
+	"page_without_recipe",
 	"tag_not_found",
 	"tag_exists",
 	"invite_not_found",
@@ -27,6 +31,7 @@ export const errorCodeSchema = z.enum([
 	"food_not_found",
 	"food_already_linked",
 	"photo_invalid",
+	"file_invalid",
 	"version_not_found",
 	"version_outdated",
 ]);

@@ -24,6 +24,7 @@ import { m } from "#/paraglide/messages";
 import { recipeInput } from "./empty-recipe";
 import { FormParts } from "./form-parts";
 import { IngredientLines } from "./ingredient-lines";
+import { RecipeImport } from "./recipe-import";
 import { StepList } from "./step-list";
 
 /** The page for writing a recipe, a new one or one that's there already. */
@@ -47,6 +48,7 @@ export const RecipeForm = withForm({
 							</div>
 						}
 					>
+						{!recipeId && <RecipeImport form={form} />}
 						<FormRoot form={form}>
 							<FormParts form={form} recipeId={recipeId}>
 								<form.AppField name="title">
@@ -132,18 +134,20 @@ const RecipeDetails = withForm({
 				<p className="text-sm text-muted-foreground">
 					{m.recipe_extra_time_hint()}
 				</p>
-				<div className="grid grid-cols-3 gap-2">
-					{stepKindSchema.options.map((kind) => (
-						<form.AppField key={kind} name={`extraMinutes.${kind}`}>
-							{(field) => (
-								<field.TextField
-									label={stepKindLabels[kind]()}
-									inputMode="numeric"
-									autoComplete="off"
-								/>
-							)}
-						</form.AppField>
-					))}
+				<div className="@container">
+					<div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @2xl:grid-cols-5">
+						{stepKindSchema.options.map((kind) => (
+							<form.AppField key={kind} name={`extraMinutes.${kind}`}>
+								{(field) => (
+									<field.TextField
+										label={stepKindLabels[kind]()}
+										inputMode="numeric"
+										autoComplete="off"
+									/>
+								)}
+							</form.AppField>
+						))}
+					</div>
 				</div>
 			</FieldSet>
 			<FieldSet>
@@ -162,6 +166,14 @@ const RecipeDetails = withForm({
 						<field.TextField
 							label={m.recipe_source_author()}
 							autoComplete="off"
+						/>
+					)}
+				</form.AppField>
+				<form.AppField name="sourceFiles">
+					{(field) => (
+						<field.FilesField
+							label={m.recipe_source_files()}
+							description={m.recipe_source_files_hint()}
 						/>
 					)}
 				</form.AppField>

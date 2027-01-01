@@ -21,6 +21,7 @@ export const emptyRecipe = (): RecipeInput => ({
 	tags: [],
 	extraMinutes: undefined,
 	source: undefined,
+	sourceFiles: undefined,
 });
 
 /** Only for the types of the parts of the form. */

@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { foldText } from "#/lib/fold-text";
 import type { InferListArgs, OfferArgs } from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
-import { totalMinutes } from "#/lib/recipes/minutes";
+import { timeOf } from "#/lib/recipes/minutes";
 import { addUpNutrition, divideNutrition } from "#/lib/recipes/nutrition";
 import { withKnownUses } from "#/lib/recipes/uses";
 import { type Language, languageSchema } from "#/lib/schemas/common/localized";
@@ -18,7 +18,14 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
 import { fail } from "./errors";
-import { restorePhoto, savePhoto, withPhotoUrl } from "./files";
+import {
+	restoreFiles,
+	restorePhoto,
+	saveFiles,
+	savePhoto,
+	showFiles,
+	withPhotoUrl,
+} from "./files";
 import { resolveLines } from "./recipe_contents";
 import { saveLines } from "./recipe_lines";
 import { ingredientsOf, pathToRecipe, recipesIn } from "./recipe_uses";
@@ -35,6 +42,20 @@ export async function getRecipe(
 	const id = ctx.db.normalizeId("recipes", address);
 	const recipe = id && (await ctx.db.get(id));
 	return recipe?.workspaceId === workspace._id ? recipe : null;
+}
+
+/** The recipe from a web page, also an archived one. */
+export function getRecipeFrom(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	url: string,
+) {
+	return ctx.db
+		.query("recipes")
+		.withIndex("by_workspaceId_and_source_url", (q) =>
+			q.eq("workspaceId", workspace._id).eq("source.url", url),
+		)
+		.first();
 }
 
 export async function requireRecipe(
@@ -57,7 +78,7 @@ async function enrichRecipes<
 	return Promise.all(
 		recipes.map(async (recipe) => ({
 			...(await withPhotoUrl(ctx, recipe)),
-			totalMinutes: totalMinutes(recipe),
+			...timeOf(recipe),
 			tags: recipe.tagIds.flatMap((id) => tags[id] ?? []),
 		})),
 	);
@@ -98,16 +119,19 @@ export async function showRecipe(
 	workspace: Doc<"workspaces">,
 	recipe: Doc<"recipes">,
 ) {
-	const [[shown], ingredients, recipes, nutrition] = await Promise.all([
-		enrichRecipes(ctx, [recipe]),
-		ingredientsOf(ctx, recipe),
-		recipesIn(ctx, recipe),
-		nutritionOf(ctx, workspace, recipe),
-	]);
+	const [[shown], ingredients, recipes, sourceFiles, nutrition] =
+		await Promise.all([
+			enrichRecipes(ctx, [recipe]),
+			ingredientsOf(ctx, recipe),
+			recipesIn(ctx, recipe),
+			showFiles(ctx, recipe.sourceFileIds),
+			nutritionOf(ctx, workspace, recipe),
+		]);
 	return withAuthors(ctx, {
 		...shown,
 		ingredients,
 		recipes: recipes.map(withName),
+		sourceFiles,
 		nutrition,
 	});
 }
@@ -138,7 +162,7 @@ export async function listRecipes(
 		table: "recipes",
 		toRow: (recipe) => ({
 			...recipe,
-			totalMinutes: totalMinutes(recipe),
+			...timeOf(recipe),
 			ingredientIds: recipe.lines.flatMap(({ item }) =>
 				"ingredientId" in item ? [item.ingredientId] : [],
 			),
@@ -219,13 +243,20 @@ async function checkRecipesIn(
 export async function createRecipe(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
-	{ tags, lines, steps, ...values }: z.output<typeof createRecipeSchema>,
+	{
+		tags,
+		lines,
+		steps,
+		sourceFiles = [],
+		...values
+	}: z.output<typeof createRecipeSchema>,
 ) {
 	const savedLines = await saveLines(ctx, workspace, lines);
 	await checkRecipesIn(ctx, workspace, savedLines);
 	return ctx.db.insert("recipes", {
 		workspaceId: workspace._id,
 		...(await savePhoto(ctx, workspace, values)),
+		sourceFileIds: await saveFiles(ctx, workspace, sourceFiles),
 		tagIds: await saveTags(ctx, workspace, tags),
 		lines: savedLines,
 		steps: withKnownUses(steps, savedLines),
@@ -261,12 +292,23 @@ export async function updateRecipe(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
 	recipe: Doc<"recipes">,
-	{ tags, lines, steps, ...changes }: z.output<typeof updateRecipeSchema>,
+	values: z.output<typeof updateRecipeSchema>,
 ) {
+	const { tags, lines, steps, sourceFiles = [], ...changes } = values;
 	const contents = { tags, lines, steps };
+	const { sourceFileIds } = recipe;
 	await ctx.db.patch("recipes", recipe._id, {
 		...(await saveContents(ctx, workspace, recipe, contents)),
 		...(await savePhoto(ctx, workspace, changes, recipe.photoId)),
+		// Present but undefined means that someone removed them all.
+		...("sourceFiles" in values && {
+			sourceFileIds: await saveFiles(
+				ctx,
+				workspace,
+				sourceFiles,
+				sourceFileIds,
+			),
+		}),
 	});
 }
 
@@ -292,6 +334,11 @@ export async function restoreRecipeVersion(
 			steps,
 		})),
 		photoId: await restorePhoto(ctx, version.photoId, recipe.photoId),
+		sourceFileIds: await restoreFiles(
+			ctx,
+			version.sourceFileIds,
+			recipe.sourceFileIds,
+		),
 	});
 }
 

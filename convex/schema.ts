@@ -92,6 +92,7 @@ export default defineSchema({
 			"archivedAt",
 			"sortName.de",
 		])
+		.index("by_workspaceId_and_source_url", ["workspaceId", "source.url"])
 		.searchIndex("search_text", {
 			searchField: "searchText",
 			filterFields: ["workspaceId", "archivedAt"],

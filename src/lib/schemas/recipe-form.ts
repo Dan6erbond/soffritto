@@ -6,7 +6,7 @@ import { numberInput } from "./common/number";
 import { scalingSchema } from "./common/scaling";
 import { validationKey } from "./common/validation";
 import { entityKindSchema } from "./entity";
-import { photoInput } from "./file";
+import { filesInput, filesInputOf, photoInput } from "./file";
 import { foodCategorySchema, foodText } from "./food";
 import {
 	minutesSchema,
@@ -54,6 +54,8 @@ const typedLineSchema = z
 		note: localizedInput(z.string(), recipeLineSchema.shape.note),
 		isOptional: z.boolean(),
 		scaling: scalingSchema.optional(),
+		/** What a web page said, if it isn't sure that this is the ingredient it meant. */
+		check: z.string().optional(),
 	})
 	.superRefine(({ item, amount, newMeasure }, ctx) => {
 		const check = (schema: z.ZodType, value: unknown, path: string[]) => {
@@ -131,6 +133,7 @@ const typedStepSchema = z
 		text: localizedInput(richTextCodec, recipeStepSchema.shape.text.optional()),
 		kind: stepKindSchema.optional(),
 		minutes: minutesInput,
+		isHandsOff: recipeStepSchema.shape.isHandsOff,
 		uses: z.array(typedUseSchema).optional(),
 	})
 	.superRefine(({ title, text, minutes, uses }, ctx) => {
@@ -176,6 +179,8 @@ export const recipeFormSchema = z.object({
 		z.object({
 			prep: minutesInput.optional(),
 			cook: minutesInput.optional(),
+			bake: minutesInput.optional(),
+			marinate: minutesInput.optional(),
 			rest: minutesInput.optional(),
 		}),
 		recipeFieldsSchema.shape.extraMinutes,
@@ -184,6 +189,7 @@ export const recipeFormSchema = z.object({
 		z.object({ url: optionalText, author: optionalText }),
 		recipeFieldsSchema.shape.source,
 	),
+	sourceFiles: filesInput,
 });
 export type RecipeInput = z.input<typeof recipeFormSchema>;
 
@@ -193,6 +199,7 @@ export function recipeInputOf({
 	ingredients,
 	recipes,
 	tags,
+	sourceFiles,
 	...recipe
 }: ShownRecipe): RecipeInput {
 	const input = z.encode(recipeFormSchema, {
@@ -200,6 +207,7 @@ export function recipeInputOf({
 		lines: recipe.lines as WrittenLine[],
 		tags: tags.map(({ name }) => name),
 		photo: undefined,
+		sourceFiles: undefined,
 		yield: recipe.yield,
 	});
 	const nameOf = (id: string | undefined) =>
@@ -207,6 +215,7 @@ export function recipeInputOf({
 	return {
 		...input,
 		photo: photoUrl ? { url: photoUrl } : undefined,
+		sourceFiles: filesInputOf(sourceFiles),
 		lines: input.lines.map((line) => ({
 			...line,
 			item: { ...line.item, name: nameOf(line.item.id) },

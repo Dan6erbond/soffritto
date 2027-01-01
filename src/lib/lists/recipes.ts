@@ -19,6 +19,7 @@ export const recipeList = createListConfig<
 			enableSorting: false,
 		},
 		totalMinutes: { variant: "number", enableSorting: false },
+		activeMinutes: { variant: "number", enableSorting: false },
 		/** The list leaves archived ones out, unless a filter asks about them. */
 		archived: {
 			accessorFn: (row) => row.archivedAt !== undefined,

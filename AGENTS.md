@@ -24,11 +24,12 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Files in `src/components/ui/` stay as the registry delivers them, so they can be updated. Labels for screen readers are the exception. The same goes for Dice UI's data table in `src/lib/data-table-*.ts` and `src/hooks/use-data-table*.ts`. Its controls in `src/components/data-table/` are changed only to translate their texts, to name their icon buttons and to hand choices that are records to `RecordFilterValue`, and the table itself has no page buttons, because lists load more while scrolling.
 - A button that shows only an icon goes into an `IconTooltip`, which names it for the eye and for screen readers.
 - In Convex functions, let errors through: no `try`/`catch` without a reason. Never `.collect()` without a limit; use an index, `.take()` or pagination. Never read records only to count them: add a `TableAggregate` in `convex/lib/counts.ts` and register it in `convex/lib/triggers.ts`.
+- Never edit the files in `convex/_generated/` and `convex/betterAuth/_generated/`, and commit them, because type checks need them. After a merge conflict, take either side and let `npx convex dev` write them again.
 
 ## Workspaces and entities
 
 - Only the service of an entity, such as `convex/lib/workspaces.ts`, reads or writes its tables. It takes a loaded record rather than an id.
-- A function about a workspace uses `workspaceQuery` or `workspaceMutation`. If not every member may call it, add a permission to `src/lib/permissions.ts` and pass it as `allow`. The interface asks `can` for the same permission.
+- A function about a workspace uses `workspaceQuery`, `workspaceMutation` or `workspaceAction`. If not every member may call it, add a permission to `src/lib/permissions.ts` and pass it as `allow`. The interface asks `can` for the same permission.
 - A function for the admins of the whole instance uses `adminQuery` or `adminMutation`, and its page goes below `/admin`, which refuses everyone else. An admin gets no access to workspaces: those only ask for the role in the workspace.
 - Every function that returns or changes private data has a test that refuses outsiders, with `seedWorkspace`.
 - Pages below `/$workspace` get the workspace from `context.workspace` in loaders and `useWorkspace()` in components. They never load it.
@@ -56,6 +57,8 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A name that someone types can become a new record when the form around it is saved, in the same mutation, with `findOrCreateByName`. The form shows what will be new, and a discarded one leaves nothing behind.
 - Tags are the same for every kind of record: `tagIds` in its table, `tagNamesSchema` and `field.TagNamesField` in its form, `saveTags` and `getTags` in Convex.
 - The lines of a recipe hold the totals, and `steps.uses` says what each step takes of them. Only `src/lib/recipes/uses.ts` works out the amounts of the steps and what is left. Components read them with `useRecipeParts()`.
+- How long a recipe takes comes from `timeOf` in `src/lib/recipes/minutes.ts`, which also says how much of it is active and whether it has to start ahead. A new kind of step says there whether someone is busy meanwhile. A step can also be `isHandsOff`, such as a simmering stew.
+- Which step uses which ingredient can be guessed: `suggestUses` finds the names and amounts in the texts of the steps, and `assignUses` adds what it found, or what anything else suggests in the same form. It only takes lines that no step uses yet, so nothing that someone assigned changes. A guess is only made when someone presses its button, which can also undo it. An import takes over only what its source assigns, in `uses` of the draft.
 - A recipe in a recipe is a food too: `recipeAsFood` gives it a measure for its portions, so amounts, balances and pickers treat it as an ingredient. `resolveLines` in `convex/lib/recipe_contents.ts` follows recipes down to their ingredients.
 - Amounts for another number of portions come only from `scaleRecipe` in `src/lib/recipes/scale.ts`, which rounds to what people can measure and keeps the steps adding up. They're never stored. The nutrition of a recipe comes from `addUpNutrition`, which returns what is missing next to the total, and never guesses.
 - What a recipe is made of is an `Item`. Convex can't index the inside of a list, so a trigger copies the items of all lines into `recipeUses`. Ask that table who uses what.
@@ -81,9 +84,16 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Save through `useSave`. It shows what was saved and what failed. What someone drags or ticks has to stay where they put it, so give it an `optimistic` update.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
 
+## From elsewhere
+
+- Load an address that someone typed only with `fetchPublic` in `convex/lib/fetch_page.ts`, which refuses the local network. Keep what it returns as text, and copy files into our storage, never link to them.
+- A Node action, with `"use node"`, only does what needs Node. It hands over its result, and another function stores it, because Node actions reach the storage only through the public address of Convex.
+- A recipe from elsewhere is a `recipeDraftSchema`, whatever it was read from. `recipeFromDraft` turns it into the values of the form, where someone checks it before anything is saved. A line that the app isn't sure about has a `check`, which the form shows and drops when saving. Which of its `tags` the form takes over is up to the workspace, and `sortImportedTags` decides it. The others are only suggested.
+
 ## Photos
 
 - A record holds a `photoId`, which points to `files`. Its schema for creating takes a `photo` of `uploadedPhotoSchema`, which `savePhoto` in `convex/lib/files.ts` turns into the `photoId`, and queries add `photoUrl` with `withPhotoUrl`. In a list, do that for the finished page, not in `toRow`.
+- Other files of a record, such as the pages a recipe is from, are a list of ids. Its schema for creating takes `attachedFilesSchema`, `saveFiles` turns that into the ids, `showFiles` adds what people see, and `restoreFiles` brings back those of an old version. In a form, that's `filesInput` with `field.FilesField`, filled by `filesInputOf`. Show them with `FileList`. With `opensHere`, a file opens in the app, and the route has `fileId` in its search.
 - In a form, the schema is `photoInput` and the field is `field.PhotoField`. It uploads at once and hands over the upload when the form is saved. Show a photo with `Photo`.
 - Convex storage serves a file to everyone who has its address. Give the address only to people who may see the record, and never return a storage id.
 - Daily jobs in `convex/crons.ts` delete uploads that nobody saved, and files that their record let go of.
@@ -97,8 +107,15 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
 - `matchesFilter` in `src/lib/lists/filters.ts` runs TanStack Table's filter functions on each row in Convex. Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
 - To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditableSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. That function can also read other records, such as the ingredients of a recipe. When one of those gets another name, a job has to refresh the text, as in `convex/lib/recipe_search.ts`. The same goes for `sortName` from `namedSchema`, which sorts a localized name: make it with a function such as `foodSortName`, and index it once per language. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
-- After changing what `searchText`, `sortName` or a count holds, run `npx convex run search:rebuild '{"table":"…"}'`.
+- After changing what `searchText`, `sortName` or a count holds, add a migration with `runTriggers` for the table.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
+
+## Changes to stored data
+
+- The app has real data, so a new version has to work with what is stored. Never ask anyone to delete data or to run a command after a deployment.
+- What has to change in stored records, or be added for them, is a migration in `convex/migrations.ts`, at the end of `all`. `npm run deploy` runs each one once per Convex, and `npm run dev` does the same for the local one. The migration goes in the pull request that needs it, with a test.
+- Convex refuses a schema that stored records don't fit. A new field in an existing table is optional. To make it required, or to remove a field, first deploy a migration that fills or clears it while the schema still allows both, and change the schema in the next pull request.
+- A migration may run again after a failure, and the new functions are live before it's done, so both have to cope with records that it has changed and with those it hasn't. Never rename one or change what it does once it's on `main`: add a new one.
 
 ## Foods and long jobs
 

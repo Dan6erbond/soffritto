@@ -18,6 +18,8 @@ export const Route = createFileRoute("/_authed/$workspace/recipes/$id/_page")({
 	validateSearch: z.object({
 		/** To cook for more or fewer than the recipe is written for. */
 		servings: recipeFieldsSchema.shape.servings.optional().catch(undefined),
+		/** The attached file that is open. */
+		fileId: z.string().optional().catch(undefined),
 	}),
 	component: ShowRecipe,
 });
@@ -59,9 +61,13 @@ function ShowRecipe() {
 			<RecipeView
 				recipe={recipe}
 				servings={servings}
+				opensFiles
 				onServingsChange={(next) =>
 					navigate({
-						search: { servings: next === recipe.servings ? undefined : next },
+						search: (search) => ({
+							...search,
+							servings: next === recipe.servings ? undefined : next,
+						}),
 						replace: true,
 						resetScroll: false,
 					})

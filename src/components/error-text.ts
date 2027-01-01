@@ -23,6 +23,10 @@ export const errorTexts: Record<ErrorCode, (inputs?: ErrorInputs) => string> = {
 		names
 			? m.error_recipe_in_itself_through({ names })
 			: m.error_recipe_in_itself(),
+	page_unreachable: m.error_page_unreachable,
+	page_too_slow: m.error_page_too_slow,
+	page_not_allowed: m.error_page_not_allowed,
+	page_without_recipe: m.error_page_without_recipe,
 	tag_not_found: m.error_tag_not_found,
 	tag_exists: m.error_tag_exists,
 	invite_not_found: m.error_invite_not_found,
@@ -34,6 +38,7 @@ export const errorTexts: Record<ErrorCode, (inputs?: ErrorInputs) => string> = {
 	food_not_found: m.error_food_not_found,
 	food_already_linked: m.error_food_already_linked,
 	photo_invalid: m.error_photo_invalid,
+	file_invalid: m.error_file_invalid,
 	version_not_found: m.error_version_not_found,
 	version_outdated: m.error_version_outdated,
 };

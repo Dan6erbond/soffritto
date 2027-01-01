@@ -6,7 +6,7 @@ import { sortNameOf } from "./sort-name";
 export type FoodNames = Pick<FoodFields, "name" | "pluralName" | "aliases">;
 
 /** Every name of a food in every language. */
-function namesOf({ name, pluralName, aliases }: FoodNames) {
+export function namesOf({ name, pluralName, aliases }: FoodNames) {
 	return [name, pluralName ?? {}, aliases ?? {}].flatMap((texts) =>
 		Object.values(texts).flat(),
 	);
@@ -29,7 +29,7 @@ export function foodHasName(food: FoodNames, wanted: string) {
 const pluralEndings = ["s", "es", "n", "en", "e", "er"];
 
 /** Whether one is the plural of the other, in the simple cases of English and German. */
-function isPluralOf(several: string, one: string) {
+export function isPluralOf(several: string, one: string) {
 	return (
 		pluralEndings.some((ending) => several === one + ending) ||
 		(one.endsWith("y") && several === `${one.slice(0, -1)}ies`)

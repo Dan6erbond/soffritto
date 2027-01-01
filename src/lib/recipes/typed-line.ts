@@ -15,9 +15,10 @@ import type { ReadLine } from "./read-line";
 
 /** An ingredient or a recipe with the name that someone typed. */
 export interface MatchedItem
-	extends Pick<MatchedIngredient, "name" | "measures"> {
+	extends Pick<MatchedIngredient, "name" | "gramsPerMl" | "measures"> {
 	kind: EntityKind;
-	_id: string;
+	/** Missing for a starter food, which becomes an ingredient when the recipe is saved. */
+	_id?: string;
 }
 
 /** The items that a read line can mean: under its name, and under that of its `split`. */
@@ -107,7 +108,7 @@ export function foodOfLine(
 
 /** What "1 onion" means in a step whose recipe already has a line for onions. */
 export function typedUseAmount(
-	{ amount }: ReadLine,
+	{ amount }: Pick<ReadLine, "amount">,
 	line: Pick<LineInput, "amount">,
 	measures: Measure[],
 ): LineInput["amount"] {

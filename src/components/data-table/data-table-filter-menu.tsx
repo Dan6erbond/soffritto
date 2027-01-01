@@ -80,8 +80,8 @@ import {
 const FILTER_SHORTCUT_KEY = "f";
 const REMOVE_FILTER_SHORTCUTS = ["backspace", "delete"];
 const getBooleanOptions = () => [
-	{ label: m.filter_yes(), value: "true" },
-	{ label: m.filter_no(), value: "false" },
+	{ label: m.yes(), value: "true" },
+	{ label: m.no(), value: "false" },
 ];
 
 type FilterUpdate = Partial<Omit<ColumnFilterItem, "filterId">>;
@@ -746,8 +746,8 @@ function BooleanFilterValue<TData extends RowData>({
 			</SelectTrigger>
 			<SelectContent dir={dir} id={listboxId}>
 				<SelectGroup>
-					<SelectItem value="true">{m.filter_yes()}</SelectItem>
-					<SelectItem value="false">{m.filter_no()}</SelectItem>
+					<SelectItem value="true">{m.yes()}</SelectItem>
+					<SelectItem value="false">{m.no()}</SelectItem>
 				</SelectGroup>
 			</SelectContent>
 		</Select>

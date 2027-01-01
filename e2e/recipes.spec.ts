@@ -1,5 +1,6 @@
 import { devices } from "@playwright/test";
 import { clickToOpen, expect, test } from "./fixtures";
+import { drawPhoto } from "./photos";
 import {
 	lines,
 	openForm,
@@ -9,6 +10,29 @@ import {
 	waitForRecipe,
 	writeRecipe,
 } from "./recipe-page";
+
+/** A PDF with empty pages in A4. */
+function makePdf(pages: number) {
+	const kids = Array.from({ length: pages }, (_, index) => `${index + 3} 0 R`);
+	const objects = [
+		"<< /Type /Catalog /Pages 2 0 R >>",
+		`<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pages} >>`,
+		...kids.map(
+			() => "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+		),
+	];
+	let text = "%PDF-1.4\n";
+	const offsets = objects.map((object, index) => {
+		const offset = text.length;
+		text += `${index + 1} 0 obj\n${object}\nendobj\n`;
+		return `${String(offset).padStart(10, "0")} 00000 n \n`;
+	});
+	const size = objects.length + 1;
+	const start = text.length;
+	text += `xref\n0 ${size}\n0000000000 65535 f \n${offsets.join("")}`;
+	text += `trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+	return Buffer.from(text);
+}
 
 test("writes a recipe with only the keyboard, in English and German", async ({
 	page,
@@ -85,6 +109,119 @@ test("creates a line and a step for each one in a pasted recipe", async ({
 	await page.getByRole("button", { name: "Save" }).click();
 	await waitForRecipe(page, "Pancakes");
 	await expect(page.getByRole("main")).toContainText("Fry it.");
+});
+
+test("tells active time from waiting", async ({ page, workspace }) => {
+	await (await openForm(page, workspace)).fill("Satay");
+	await steps(page).click();
+	await paste(page, "Cover the tofu.\n\nFry it.\n\nSimmer the sauce.");
+	await expect(steps(page)).toHaveCount(3);
+	const minutes = page.getByRole("textbox", { name: "Minutes" });
+	await minutes.nth(0).fill("720");
+	await page.getByRole("button", { name: "Marinating" }).nth(0).click();
+	await minutes.nth(1).fill("20");
+	await page.getByRole("button", { name: "Cooking" }).nth(1).click();
+	await minutes.nth(2).fill("60");
+	await page.getByRole("switch", { name: "Hands-off" }).nth(1).click();
+	await page.getByRole("button", { name: "Save" }).click();
+
+	await waitForRecipe(page, "Satay");
+	const recipe = page.getByRole("main");
+	await expect(recipe).toContainText("13 hr 20 min");
+	await expect(recipe).toContainText("20 min active");
+	await expect(recipe).toContainText("Start ahead");
+});
+
+test("keeps the pages that a recipe is from", async ({ page, workspace }) => {
+	await (await openForm(page, workspace)).fill("Grandma's cake");
+	const input = page.locator("input[type=file][multiple]");
+	await input.setInputFiles({
+		name: "notes.txt",
+		mimeType: "text/plain",
+		buffer: Buffer.from("no"),
+	});
+	await expect(page.getByText(/Choose a JPEG, PNG or WebP/)).toBeVisible();
+	await input.setInputFiles([
+		await drawPhoto(page, "card.png"),
+		{
+			name: "page.pdf",
+			mimeType: "application/pdf",
+			buffer: makePdf(3),
+		},
+	]);
+	await expect(page.getByText("page.pdf")).toBeVisible();
+	await expect(page.getByText(/^Uploading/)).toHaveCount(0);
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				Object.keys(localStorage).some((key) => key.endsWith(":recipe:new")),
+			),
+		)
+		.toBe(true);
+	await page.getByRole("button", { name: "Save" }).click();
+
+	await waitForRecipe(page, "Grandma's cake");
+	expect(
+		await page.evaluate(() =>
+			Object.keys(localStorage).some((key) => key.endsWith(":recipe:new")),
+		),
+	).toBe(false);
+	const main = page.getByRole("main");
+	await expect(main.getByRole("link", { name: "card.png" })).toBeVisible();
+	const drawer = page.getByRole("dialog");
+	await main.getByRole("link", { name: "card.png" }).click();
+	await expect(drawer.getByRole("img", { name: "card.png" })).toBeVisible();
+	await expect(page).toHaveURL(/fileId=/);
+	await drawer.getByRole("button", { name: "Close" }).click();
+	await expect(drawer).toBeHidden();
+	await expect(page).not.toHaveURL(/fileId=/);
+
+	await main.getByRole("link", { name: "page.pdf" }).click();
+	const first = drawer.getByRole("region", { name: "Page 1" });
+	await expect(first.locator("canvas")).toBeVisible();
+	await expect(first).toBeInViewport({ ratio: 1 });
+	const zoomIn = drawer.getByRole("button", { name: "Zoom in" });
+	const isUncut = async () => {
+		const [toolbar, area, shown] = await Promise.all([
+			zoomIn.boundingBox(),
+			drawer.boundingBox(),
+			first.boundingBox(),
+		]);
+		if (!toolbar || !area || !shown) return false;
+		return shown.y >= toolbar.y + toolbar.height && shown.x >= area.x;
+	};
+	expect(await isUncut()).toBe(true);
+	for (let step = 0; step < 5; step++) await zoomIn.click();
+	await expect(drawer).toContainText("400%");
+	await expect.poll(isUncut).toBe(true);
+	await drawer.getByRole("region", { name: "Page 3" }).scrollIntoViewIfNeeded();
+	await expect(
+		drawer.getByRole("region", { name: "Page 3" }).locator("canvas"),
+	).toBeVisible();
+
+	await page.reload();
+	await expect(first.locator("canvas")).toBeVisible();
+	const href = await drawer
+		.getByRole("link", { name: "Open in a new tab" })
+		.getAttribute("href");
+	const file = await page.request.get(href ?? "");
+	expect(file.headers()["content-type"]).toBe("application/pdf");
+	await drawer.getByRole("button", { name: "Close" }).click();
+	await expect(drawer).toBeHidden();
+
+	await main.getByRole("link", { name: "Edit" }).click();
+	await page.getByRole("button", { name: "Remove card.png" }).click();
+	await page.getByRole("button", { name: "Save" }).click();
+	await waitForRecipe(page, "Grandma's cake");
+	await expect(main.getByRole("link", { name: "page.pdf" })).toBeVisible();
+	await expect(main.getByRole("link", { name: "card.png" })).toHaveCount(0);
+	await main.getByRole("link", { name: "Edit" }).click();
+	await expect(
+		page.getByRole("button", { name: "Remove page.pdf" }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("alertdialog", { name: "Continue where you left off?" }),
+	).toBeHidden();
 });
 
 test("leaves nothing behind after a discarded recipe", async ({
@@ -182,6 +319,9 @@ test("finds recipes, shows them at their ingredients and mentions them", async (
 	page,
 	workspace,
 }) => {
+	const restoreDraft = page.getByRole("alertdialog", {
+		name: "Continue where you left off?",
+	});
 	const url = await writeRecipe(page, workspace, {
 		title: "Pesto",
 		line: "1 bunch basil",
@@ -203,7 +343,10 @@ test("finds recipes, shows them at their ingredients and mentions them", async (
 	const drawer = page.getByRole("dialog", { name: "Basil" });
 	await expect(drawer.getByRole("link", { name: "Pesto" })).toBeVisible();
 
-	await openForm(page, workspace);
+	const title = await openForm(page, workspace);
+	await expect(steps(page)).toBeEditable();
+	await expect(restoreDraft).toBeHidden();
+	await expect(title).toHaveValue("");
 	await steps(page).click();
 	await page.keyboard.type("Serve with @Pes");
 	await page.getByRole("menuitem", { name: "Pesto" }).click();

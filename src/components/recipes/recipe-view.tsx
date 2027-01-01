@@ -4,16 +4,18 @@ import { AuthorSections } from "#/components/authors";
 import { ChoiceToggle } from "#/components/choices/choice-toggle";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
+import { FileList } from "#/components/files/file-list";
 import { AmountText } from "#/components/foods/amount-text";
 import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
+import { Badge } from "#/components/ui/badge";
 import { ValueList } from "#/components/value-list";
 import { useCookieState } from "#/hooks/use-cookie-state";
 import { useLocalized } from "#/hooks/use-localized";
 import { formatMinutes } from "#/lib/format-minutes";
 import { formatNumber } from "#/lib/format-number";
-import { minutesByKind } from "#/lib/recipes/minutes";
+import { isWaiting, minutesByKind } from "#/lib/recipes/minutes";
 import { scaleAmount, scaleRecipe } from "#/lib/recipes/scale";
 import { stepKindIcons, stepKindLabels } from "#/lib/recipes/step-kinds";
 import type { RecipeLine, RecipeStep, ShownRecipe } from "#/lib/schemas/recipe";
@@ -37,11 +39,14 @@ export function RecipeView({
 	recipe: written,
 	servings = written.servings,
 	onServingsChange,
+	opensFiles = false,
 }: {
 	recipe: ShownRecipe;
 	servings?: number;
 	/** Lets the reader pick the number of portions. */
 	onServingsChange?: (servings: number) => void;
+	/** Opens files in a drawer, for the route that has their `fileId` in its search. */
+	opensFiles?: boolean;
 }) {
 	const recipe = useMemo(() => {
 		const foods = keyBy(written.ingredients, ({ _id }) => _id);
@@ -79,7 +84,7 @@ export function RecipeView({
 				/>
 				<RecipeNutrition nutrition={recipe.nutrition} />
 				<Times recipe={recipe} />
-				<Source source={recipe.source} />
+				<Source recipe={recipe} opensFiles={opensFiles} />
 				<AuthorSections record={recipe} />
 			</div>
 		</RecipePartsProvider>
@@ -234,7 +239,7 @@ function Steps({
 }
 
 function Step({
-	step: { title: titles, text: texts, kind, minutes, uses = [] },
+	step: { title: titles, text: texts, kind, minutes, isHandsOff, uses = [] },
 	showsUses,
 }: {
 	step: RecipeStep;
@@ -255,7 +260,7 @@ function Step({
 			{showsUses && uses.length > 0 && (
 				<ul
 					aria-label={m.recipe_step_uses()}
-					className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-2"
+					className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-2 text-sm"
 				>
 					{uses.map(({ id, note }) => (
 						<li key={id} className="wrap-anywhere empty:hidden">
@@ -278,6 +283,9 @@ function Step({
 					/>
 				)}
 				{minutes !== undefined && formatMinutes(minutes)}
+				{isHandsOff && !isWaiting(kind) && (
+					<Badge variant="outline">{m.recipe_step_hands_off()}</Badge>
+				)}
 			</div>
 		</div>
 	);
@@ -299,25 +307,36 @@ function Times({ recipe }: { recipe: ShownRecipe }) {
 	);
 }
 
-function Source({ source }: Pick<ShownRecipe, "source">) {
-	if (!source) return null;
-	const { url, author } = source;
+function Source({
+	recipe: { source, sourceFiles },
+	opensFiles,
+}: {
+	recipe: Pick<ShownRecipe, "source" | "sourceFiles">;
+	opensFiles: boolean;
+}) {
+	if (!source && sourceFiles.length === 0) return null;
+	const { url, author } = source ?? {};
 	return (
 		<Section title={m.recipe_source()}>
-			<p className="text-sm wrap-anywhere">
-				{url ? (
-					<a
-						href={url}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="font-medium text-primary underline underline-offset-4"
-					>
-						{author ?? new URL(url).hostname}
-					</a>
-				) : (
-					author
-				)}
-			</p>
+			{(url || author) && (
+				<p className="text-sm wrap-anywhere">
+					{url ? (
+						<a
+							href={url}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="font-medium text-primary underline underline-offset-4"
+						>
+							{author ?? new URL(url).hostname}
+						</a>
+					) : (
+						author
+					)}
+				</p>
+			)}
+			{sourceFiles.length > 0 && (
+				<FileList files={sourceFiles} opensHere={opensFiles} />
+			)}
 		</Section>
 	);
 }

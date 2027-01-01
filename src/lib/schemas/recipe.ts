@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sourceUrl } from "#/lib/recipes/source-url";
 import {
 	amountSchema,
 	amountValueSchema,
@@ -16,7 +17,11 @@ import { searchableSchema } from "./common/searchable";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
 import { entityKindSchema } from "./entity";
-import { uploadedPhotoSchema } from "./file";
+import {
+	attachedFilesSchema,
+	shownFileSchema,
+	uploadedPhotoSchema,
+} from "./file";
 import { foodFieldsSchema, measureSchema } from "./food";
 import { previewedIngredientSchema } from "./ingredient";
 import { richTextSchema } from "./rich-text";
@@ -29,7 +34,13 @@ export const shortText = z
 	.max(200, validationKey("text_too_long"));
 
 /** What someone does in a step, or what a recipe's time is spent on. */
-export const stepKindSchema = z.enum(["prep", "cook", "rest"]);
+export const stepKindSchema = z.enum([
+	"prep",
+	"cook",
+	"bake",
+	"marinate",
+	"rest",
+]);
 export type StepKind = z.infer<typeof stepKindSchema>;
 
 export const minutesSchema = z
@@ -70,6 +81,8 @@ export const recipeStepSchema = z.object({
 	text: localized(richTextSchema),
 	kind: stepKindSchema.optional(),
 	minutes: minutesSchema.optional(),
+	/** Nobody has to stay with it, as with a stew that simmers. */
+	isHandsOff: z.boolean().optional(),
 	uses: z.array(stepUseSchema).max(100).optional(),
 });
 export type RecipeStep = z.infer<typeof recipeStepSchema>;
@@ -90,6 +103,8 @@ export const recipeFieldsSchema = z.object({
 		z.strictObject({
 			prep: minutesSchema.optional(),
 			cook: minutesSchema.optional(),
+			bake: minutesSchema.optional(),
+			marinate: minutesSchema.optional(),
 			rest: minutesSchema.optional(),
 		}),
 	).optional(),
@@ -100,6 +115,9 @@ export const recipeFieldsSchema = z.object({
 					protocol: /^https?$/,
 					message: validationKey("url_invalid"),
 				})
+				// Browsers disagree about spaces in an address, so none are allowed.
+				.regex(/^\S+$/, validationKey("url_invalid"))
+				.overwrite((url) => sourceUrl(url) ?? url)
 				.optional(),
 			author: shortText.optional(),
 		}),
@@ -142,6 +160,7 @@ export const createRecipeSchema = recipeFieldsSchema.extend({
 	lines: z.array(writtenLineSchema).max(200),
 	tags: tagNamesSchema,
 	photo: uploadedPhotoSchema.optional(),
+	sourceFiles: attachedFilesSchema.optional(),
 });
 export const updateRecipeSchema = updateSchemaOf(createRecipeSchema);
 
@@ -149,6 +168,8 @@ export const updateRecipeSchema = updateSchemaOf(createRecipeSchema);
 export const recipeContentSchema = recipeFieldsSchema.extend({
 	tagIds: z.array(idField("tags")),
 	photoId: idField("files").optional(),
+	/** Where the recipe is from, such as photos of a page in a cookbook. */
+	sourceFileIds: z.array(idField("files")).optional(),
 });
 export type RecipeContent = z.infer<typeof recipeContentSchema>;
 
@@ -183,6 +204,10 @@ const recipeSummarySchema = recipeSchema
 		tags: z.array(listedTagSchema),
 		/** Everything together. Missing if the recipe says nothing about time. */
 		totalMinutes: z.number().optional(),
+		/** The part of it in which someone has to do something. */
+		activeMinutes: z.number().optional(),
+		/** Whether something has to rest or marinate so long that people plan ahead. */
+		startsAhead: z.boolean(),
 	});
 
 /** A recipe in the list, with what the list shows, filters and sorts by. */
@@ -251,6 +276,7 @@ export const shownRecipeSchema = recipeSummarySchema
 	.extend({
 		ingredients: z.array(previewedIngredientSchema),
 		recipes: z.array(matchedRecipeSchema),
+		sourceFiles: z.array(shownFileSchema),
 		nutrition: recipeNutritionSchema,
 	});
 export type ShownRecipe = z.infer<typeof shownRecipeSchema>;
