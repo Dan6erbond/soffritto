@@ -23,7 +23,6 @@ import { runState } from "#/lib/chats";
 import { withoutMentionLinks } from "#/lib/mentions";
 import type { ListedRun } from "#/lib/schemas/chat";
 import { m } from "#/paraglide/messages";
-import { AnswerSources } from "./answer-sources";
 import { Markdown } from "./markdown";
 import { MentionedText } from "./mentioned-text";
 import { MessageParts } from "./message-parts";
@@ -117,7 +116,6 @@ function Answer({ entry: { run, messages } }: { entry: AnswerEntry }) {
 				{messages.map(({ id, parts }) => (
 					<MessageParts key={id} runId={run._id} parts={parts} />
 				))}
-				<AnswerSources messages={messages} />
 				{text && (
 					<div className="-ms-2 flex items-center gap-1">
 						<CopyButton

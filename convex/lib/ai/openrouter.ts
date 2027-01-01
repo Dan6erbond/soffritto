@@ -19,30 +19,37 @@ export class OpenRouterAdapter extends OpenRouterTextAdapter<KnownModel> {
 		// Without a choice, OpenRouter charges for every page that a model can't read.
 		const engine = readsPdfs ? ("native" as const) : ("cloudflare-ai" as const);
 		const plugins = [{ id: "file-parser" as const, pdf: { engine } }];
-		const sources: SearchSource[] = [];
+		const search = { sources: [] as SearchSource[], requests: 0 };
 		const httpClient = new HTTPClient({
 			fetcher: (request, init) =>
-				fetchWithSources(request, init, (found) => sources.push(...found)),
+				fetchWithSources(request, init, ({ sources, requests }) => {
+					search.sources.push(...sources);
+					search.requests = Math.max(search.requests, requests);
+				}),
 		});
 		super(
 			{ apiKey, httpClient, defaultModelOptions: { plugins } },
 			model as KnownModel,
 		);
-		this.sources = sources;
+		this.search = search;
 	}
 
 	/** What the answer that is being written has found on the web. */
-	private readonly sources: SearchSource[];
+	private readonly search: { sources: SearchSource[]; requests: number };
 
 	override async *chatStream(
 		options: Parameters<OpenRouterTextAdapter<KnownModel>["chatStream"]>[0],
 	) {
-		this.sources.length = 0;
+		this.search.sources.length = 0;
+		this.search.requests = 0;
 		let messageId: string | undefined;
 		for await (const chunk of super.chatStream(options)) {
 			if (chunk.type === "TEXT_MESSAGE_START") messageId = chunk.messageId;
-			if (chunk.type === "RUN_FINISHED" && this.sources.length > 0) {
-				yield* searchChunks([...this.sources], {
+			if (
+				chunk.type === "RUN_FINISHED" &&
+				(this.search.sources.length > 0 || this.search.requests > 0)
+			) {
+				yield* searchChunks([...this.search.sources], {
 					model: this.model,
 					messageId,
 				});
