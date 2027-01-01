@@ -7,6 +7,7 @@ import { LinkCard, StretchedLink } from "#/components/lists/stretched-link";
 import { LeaveWorkspace } from "#/components/members/leave-workspace";
 import { Page } from "#/components/page";
 import { CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { MeasureRegionSetting } from "#/components/workspaces/measure-region-setting";
 import { WorkspaceFields } from "#/components/workspaces/workspace-fields";
 import { membersQuery } from "#/hooks/use-members";
 import { useSave } from "#/hooks/use-save";
@@ -58,6 +59,7 @@ function Settings() {
 					<CardDescription>{m.categories_hint()}</CardDescription>
 				</CardHeader>
 			</LinkCard>
+			<MeasureRegionSetting />
 			<LeaveWorkspace />
 			{can(workspace.role, "workspace.rename") ? (
 				<RenameForm />

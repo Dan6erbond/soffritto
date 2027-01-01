@@ -414,6 +414,14 @@
 	"error_photo_invalid": "This photo can't be used. Upload it again.",
 	"photo_progress_percent": "Uploading: {percent}%",
 	"photo_uploaded": "Uploaded",
+	"measure_region": "Cups and spoons",
+	"measure_region_sizes": "A cup is {cup} ml, a tablespoon {tbsp} ml and a teaspoon {tsp} ml.",
+	"measure_region_metric": "Metric",
+	"measure_region_us": "US",
+	"measure_region_uk": "UK",
+	"measure_region_australia": "Australia",
+	"record_created": "Created",
+	"record_updated": "Last changed",
 	"foods_still_importing": "The starter foods are still being imported. You can add them here as soon as that's done.",
 	"admin_first_workspace_hint": "A place for your own recipes and ingredients, alone or with others."
 }

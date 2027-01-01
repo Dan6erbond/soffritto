@@ -414,6 +414,14 @@
 	"error_photo_invalid": "Dieses Foto kann nicht verwendet werden. Lade es noch einmal hoch.",
 	"photo_progress_percent": "Wird hochgeladen: {percent} %",
 	"photo_uploaded": "Hochgeladen",
+	"measure_region": "Tassen und Löffel",
+	"measure_region_sizes": "Eine Tasse hat {cup} ml, ein Esslöffel {tbsp} ml und ein Teelöffel {tsp} ml.",
+	"measure_region_metric": "Metrisch",
+	"measure_region_us": "USA",
+	"measure_region_uk": "Großbritannien",
+	"measure_region_australia": "Australien",
+	"record_created": "Erstellt",
+	"record_updated": "Zuletzt geändert",
 	"foods_still_importing": "Die fertigen Lebensmittel werden gerade noch importiert. Du kannst sie hier hinzufügen, sobald das fertig ist.",
 	"admin_first_workspace_hint": "Ein Ort für deine eigenen Rezepte und Zutaten, allein oder mit anderen."
 }

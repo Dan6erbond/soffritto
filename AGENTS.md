@@ -44,6 +44,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
 - Names of people come from `getUser` when a record is read. Never copy them into a record.
+- The view of a record ends with `AuthorSections`, which show who created and last changed it. Its schema takes in `authorsSchema`, and the query for its page adds the people with `withAuthors`. Elsewhere, such as in a history, one person with a time is an `AuthorLine`.
 - What people sort by hand is a `SortableList`. It hands over all items in their new order, which is saved as a whole.
 - Food categories always come from `useFoodCategories`, in the order of the workspace, never straight from the schema.
 - What people can do with a record is one list of actions, such as `useIngredientActions`, with label, icon and handler. `ActionButtons` shows them, and asks first if an action has a `confirm`.
@@ -51,7 +52,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Name a record with an `EntityBadge`, which links to it and shows a preview. A kind of record is one entry in `src/components/entities/entity-types.ts`, with two queries: `search` for pickers and mentions, and `preview` for the badge. Its drawer for a new record goes into the `CreateEntityContext` of the `$workspace` route.
 - A field that points to a record is an `EntityField` for its kind, such as `field.IngredientField`. Store only the id: names and previews are read when they're shown.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`.
-- Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`.
+- Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`. How long ago something happened is a `RelativeTime`.
 
 ## Schemas, saving and forms
 
@@ -64,7 +65,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Content that people translate is `localized(schema)`, whatever the schema is. Components read it with `useLocalized` and pass the language on as `lang`, everything else uses `pickLanguage`. It's edited with `field.LocalizedField`, which takes a function for the input of one language.
 - In a form's schema, a localized field is `localizedInput(typed, stored)`, and another group of optional fields is `filledInput(typed, stored)`. Both drop what was left empty. A number is typed into a `TextField` and read by `numberInput`, which also takes "1,5" and "1½". Fill the form with `z.encode`.
 - An amount is `amountSchema` in tables, `amountInput` in a form's schema, and an `AmountField` in the form, which offers the food's own `measures`. Show it as it was entered, with `AmountText`.
-- Convert amounts with `src/lib/units.ts` when they're shown, and never store the result. It returns undefined for what can't be known, such as the weight of a pinch: then show the amount as it is, without an error.
+- Convert amounts with `src/lib/units.ts` when they're shown, and never store the result. Cups and spoons differ by region: pass the `measureRegion` from `useWorkspace()`, or `measureRegionOf(workspace)` in Convex. It returns undefined for what can't be known, such as the weight of a pinch: then show the amount as it is, without an error.
 - A field group in a list gets its path as `key`, because it never follows a changed path. A list whose entries depend on each other leaves out `mode="array"`, which renders only when the length changes.
 - Save through `useSave`. It shows what was saved and what failed. What someone drags or ticks has to stay where they put it, so give it an `optimistic` update.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
@@ -114,6 +115,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Create data by calling our own functions, never by writing to tables. In end-to-end tests, `convexAs` calls them.
 - The first account of an instance is its admin. In the function tests that's the first `signUp`, and in the end-to-end tests the `admin` that `e2e/instance.setup.ts` creates before all others.
 - In end-to-end tests, find elements by their role or label, as a person would. Retry a click that opens something until it's open.
+- To see how something looks, call `screenshot(page, "name")` from `e2e/screenshot.ts` in the end-to-end test and run that file with `E2E_SCREENSHOTS=on`. Without it, the call does nothing, so it stays in the test. `E2E_VIDEO=on` records a video, and `E2E_SLOWMO=100` slows each step down. Open the app by hand only for what doesn't belong in a test.
 
 ## Before you finish
 
