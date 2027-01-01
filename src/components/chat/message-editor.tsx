@@ -23,6 +23,7 @@ import { MentionMenu } from "#/components/rich-text/mention-menu";
 import { mentionLink } from "#/lib/mentions";
 import { entityKindSchema } from "#/lib/schemas/entity";
 import { m } from "#/paraglide/messages";
+import { SuggestionPlugin, useSuggestion } from "./suggestion-plugin";
 
 export type MessageEditorHandle = { clear: () => void };
 
@@ -30,6 +31,8 @@ interface MessageEditorProps {
 	ref: Ref<MessageEditorHandle>;
 	onChange: (text: string) => void;
 	onSend: () => void;
+	/** What could be written next. Shows in the empty box. */
+	suggestion?: string;
 }
 
 const extension = defineExtension({
@@ -64,20 +67,26 @@ const hasKeyboard = () => matchMedia("(pointer: fine)").matches;
 
 /** The text of a message. Grows up to 8 lines, and scrolls from there on. */
 export function MessageEditor(props: MessageEditorProps) {
+	const suggested = useSuggestion(props.suggestion);
+	const { suggestion } = suggested;
+	const placeholder = suggestion ?? m.chat_placeholder();
 	return (
 		<LexicalExtensionComposer extension={extension} contentEditable={null}>
 			<div className="relative w-full">
 				<ContentEditable
 					data-slot="input-group-control"
 					aria-label={m.chat_message()}
-					aria-placeholder={m.chat_placeholder()}
+					aria-placeholder={
+						suggestion ? m.chat_suggestion({ text: suggestion }) : placeholder
+					}
 					placeholder={
 						<div className="pointer-events-none absolute inset-x-3 top-3 truncate text-base text-muted-foreground md:text-sm">
-							{m.chat_placeholder()}
+							{placeholder}
 						</div>
 					}
 					className="max-h-[calc(8lh+--spacing(4))] min-h-[calc(1lh+--spacing(4))] w-full overflow-y-auto px-3 pt-3 pb-1 text-base wrap-anywhere whitespace-pre-wrap outline-none md:text-sm"
 				/>
+				<SuggestionPlugin {...suggested} />
 			</div>
 			<MentionMenu />
 			<Controls {...props} />

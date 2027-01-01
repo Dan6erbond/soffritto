@@ -30,9 +30,16 @@ export const authComponent = createClient<DataModel, typeof authSchema>(
 
 /** Apart from `createAuth`, because the component can't read our environment variables. */
 export function createAuthOptions(ctx: GenericCtx<DataModel>) {
+	const siteUrl = env.SITE_URL ? new URL(env.SITE_URL) : undefined;
+	// Browsers share localhost cookies across ports, even between worktrees.
+	const cookiePrefix =
+		siteUrl?.hostname === "localhost" && siteUrl.port
+			? `better-auth-${siteUrl.port}`
+			: undefined;
 	return {
 		baseURL: env.SITE_URL,
 		secret: env.BETTER_AUTH_SECRET,
+		advanced: { cookiePrefix },
 		// SITE_URL is always trusted.
 		trustedOrigins: env.TRUSTED_ORIGINS?.split(",") ?? [],
 		database: authComponent.adapter(ctx),

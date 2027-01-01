@@ -1,9 +1,9 @@
 import { convertSchemaToJsonSchema } from "@tanstack/ai";
 import { afterEach, expect, test, vi } from "vitest";
-import { shownMessages } from "#/lib/chats";
-import { api } from "./_generated/api";
+import { shownMessages, suggestionOf } from "#/lib/chats";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { chatTools } from "./lib/ai/tools";
+import { chatTools, talkingTools } from "./lib/ai/tools";
 import { seedAi, serveAi, setupConvex } from "./test.setup";
 
 const { create, get, update } = api.ingredients;
@@ -48,7 +48,7 @@ async function seedTools() {
 			part.type === "tool-call" ? part.id : [],
 		);
 		const toolCall = { workspaceId, runId, toolCallId: toolCallIds[0] };
-		return { calls, parts, results, toolCall };
+		return { calls, parts, results, toolCall, chatId };
 	}
 	const show = (id: Id<"ingredients"> = ingredientId) =>
 		member.query(get, { workspaceId, id });
@@ -208,6 +208,219 @@ test("a model that can't use tools gets none, and says so", async () => {
 	expect(JSON.stringify(calls[0].messages)).toContain("can't use tools");
 });
 
+const lastRunOf = async (
+	{ member, workspaceId }: Awaited<ReturnType<typeof seedTools>>,
+	chatId: Id<"chats">,
+) =>
+	(await member.query(api.chats.get, { workspaceId, chatId }))?.lastRun ??
+	expect.fail("There is no answer.");
+
+test("archiving asks first, and a yes of anyone counts once", async () => {
+	const seed = await seedTools();
+	const { use, show, undo, owner, outsider, ingredientId } = seed;
+	const { calls, toolCall } = await use([
+		{ tool: "archive_ingredients", args: { ingredientIds: [ingredientId] } },
+	]);
+	expect(await show()).not.toHaveProperty("archivedAt");
+	const state = (who = owner) => who.query(api.chatRuns.callState, toolCall);
+	expect(await state()).toBe("open");
+	await expect(state(outsider)).rejects.toThrow("workspace_not_found");
+
+	const reply = (approved: boolean, who = owner) =>
+		who.mutation(api.chatRuns.reply, { ...toolCall, reply: { approved } });
+	await expect(reply(true, outsider)).rejects.toThrow("workspace_not_found");
+	const runId = (await reply(true)) ?? expect.fail("Nothing goes on.");
+	await expect(reply(false)).rejects.toThrow("chat_already_answered");
+
+	const next = serveAi(["Archived."]);
+	const { workspaceId } = seed;
+	await owner.action(api.chatAnswers.write, { workspaceId, runId });
+	expect(await show()).toHaveProperty("archivedAt");
+	expect(next[0].messages.at(-1)).toMatchObject({ role: "tool" });
+	expect(next[0].messages.at(-1)?.content).toContain("Archived");
+	expect(calls.length).toBeGreaterThan(0);
+	expect(await state()).toBeNull();
+	// The call belongs to the first answer, and its change to the second one.
+	expect(await owner.query(api.chatActions.list, toolCall)).toMatchObject([
+		{ type: "archived", recordId: ingredientId },
+	]);
+	await undo(toolCall);
+	expect(await show()).not.toHaveProperty("archivedAt");
+});
+
+test("a no changes nothing, and costs no answer", async () => {
+	const seed = await seedTools();
+	const { use, show, member, ingredientId } = seed;
+	const { toolCall } = await use([
+		{ tool: "archive_ingredients", args: { ingredientIds: [ingredientId] } },
+	]);
+	expect(
+		await member.mutation(api.chatRuns.reply, {
+			...toolCall,
+			reply: { approved: false },
+		}),
+	).toBeNull();
+	expect(await member.query(api.chatRuns.callState, toolCall)).toBeNull();
+	expect(await show()).not.toHaveProperty("archivedAt");
+});
+
+test("writing something else takes the question away", async () => {
+	const seed = await seedTools();
+	const { use, show, member, workspaceId, model, ingredientId } = seed;
+	const { toolCall, chatId } = await use([
+		{ tool: "archive_ingredients", args: { ingredientIds: [ingredientId] } },
+	]);
+	const calls = serveAi(["Fine."]);
+	const { runId } = await member.mutation(api.chats.send, {
+		workspaceId,
+		chatId,
+		text: "Forget it",
+		model,
+		timeZone,
+	});
+	await expect(
+		member.mutation(api.chatRuns.reply, {
+			...toolCall,
+			reply: { approved: true },
+		}),
+	).rejects.toThrow("chat_already_answered");
+	await member.action(api.chatAnswers.write, { workspaceId, runId });
+	const [tool, question] = calls[0].messages.slice(-2);
+	expect(tool.content).toContain("instead of answering");
+	expect(question.content).toContain("Forget it");
+	expect(await show()).not.toHaveProperty("archivedAt");
+});
+
+test("an approved change that broke off can be tried again", async () => {
+	const seed = await seedTools();
+	const { use, show, member, workspaceId, model, ingredientId } = seed;
+	const { toolCall, chatId } = await use([
+		{ tool: "archive_ingredients", args: { ingredientIds: [ingredientId] } },
+	]);
+	await member.mutation(api.chatRuns.reply, {
+		...toolCall,
+		reply: { approved: true },
+	});
+	// The action never began, so the check ends the answer.
+	const { _id } = await lastRunOf(seed, chatId);
+	await member.mutation(internal.chatRuns.settle, {
+		workspaceId,
+		runId: _id,
+		error: "ai_answer_interrupted",
+	});
+	const { runId } = await member.mutation(api.chats.send, {
+		workspaceId,
+		chatId,
+		model,
+		timeZone,
+	});
+	serveAi(["Archived."]);
+	await member.action(api.chatAnswers.write, { workspaceId, runId });
+	expect(await show()).toHaveProperty("archivedAt");
+});
+
+test("changing more than five things needs a yes, and is undone as a whole", async () => {
+	const seed = await seedTools();
+	const { use, show, undo, member, workspaceId, ingredientId } = seed;
+	const change = { ingredientId, category: "other" };
+	const { results } = await use(
+		Array.from({ length: 6 }, () => ({
+			tool: "update_ingredient",
+			args: change,
+		})),
+	);
+	expect(results.slice(0, 5).join()).not.toContain("need a yes");
+	expect(results[5]).toContain("need a yes");
+
+	const otherId = await member.mutation(create, {
+		workspaceId,
+		name: { en: "Nuts" },
+		category: "produce",
+		nutrition: { kcal: 600 },
+	});
+	const changes = [ingredientId, otherId].map((id) => ({
+		ingredientId: id,
+		category: "baking",
+		nutrition: null,
+	}));
+	const { toolCall } = await use([
+		{ tool: "update_ingredients", args: { changes } },
+	]);
+	const runId = await member.mutation(api.chatRuns.reply, {
+		...toolCall,
+		reply: { approved: true },
+	});
+	serveAi(["Done."]);
+	await member.action(api.chatAnswers.write, {
+		workspaceId,
+		runId: runId ?? expect.fail("Nothing goes on."),
+	});
+	const nuts = await show(otherId);
+	expect(nuts).toMatchObject({ category: "baking" });
+	expect(nuts).not.toHaveProperty("nutrition");
+	await undo(toolCall);
+	expect(await show(otherId)).toMatchObject({ nutrition: { kcal: 600 } });
+});
+
+const question = {
+	question: "Which leek?",
+	options: [{ label: "The green one" }, { label: "The white one" }],
+};
+
+test("a question waits for a tap, and the answer goes on with it", async () => {
+	const { use, owner, workspaceId } = await seedTools();
+	const { toolCall, calls } = await use([{ tool: "ask_user", args: question }]);
+	// Nothing was written after the question, except the title.
+	expect(calls).toHaveLength(2);
+	const reply = (reply: { answer: string } | { approved: boolean }) =>
+		owner.mutation(api.chatRuns.reply, { ...toolCall, reply });
+	await expect(reply({ approved: true })).rejects.toThrow("chat_not_found");
+	const runId = await reply({ answer: "The green one" });
+	await expect(reply({ answer: "The white one" })).rejects.toThrow(
+		"chat_already_answered",
+	);
+	const next = serveAi(["Good choice."]);
+	await owner.action(api.chatAnswers.write, {
+		workspaceId,
+		runId: runId ?? expect.fail("Nothing goes on."),
+	});
+	expect(next).toHaveLength(1);
+	expect(next[0].messages.at(-1)).toMatchObject({
+		role: "tool",
+		content: JSON.stringify({ answer: "The green one" }),
+	});
+});
+
+test("a typed answer works, too", async () => {
+	const { use, member, workspaceId, model } = await seedTools();
+	const { chatId } = await use([{ tool: "ask_user", args: question }]);
+	const calls = serveAi(["Fine."]);
+	const { runId } = await member.mutation(api.chats.send, {
+		workspaceId,
+		chatId,
+		text: "Both",
+		model,
+		timeZone,
+	});
+	await member.action(api.chatAnswers.write, { workspaceId, runId });
+	const [tool, typed] = calls[0].messages.slice(-2);
+	expect(tool.content).toContain("may be the answer");
+	expect(typed.content).toContain("Both");
+});
+
+test("a suggestion ends the answer without another turn, unless nothing was said", async () => {
+	const { use } = await seedTools();
+	const suggest = { tool: "suggest_reply", args: { text: "And for 8?" } };
+	const { calls, parts } = await use(["Here you go.", suggest]);
+	// The answer and the title.
+	expect(calls).toHaveLength(2);
+	expect(suggestionOf([{ id: "1", role: "assistant", parts }])).toBe(
+		"And for 8?",
+	);
+	const silent = await use([suggest]);
+	expect(silent.calls).toHaveLength(3);
+});
+
 type JsonSchema = {
 	description?: string;
 	properties?: Record<string, JsonSchema>;
@@ -233,29 +446,29 @@ function undescribed(schema: JsonSchema, path: string): string[] {
 	];
 }
 
-const schemaOf = ({ definition }: (typeof chatTools)[number]) =>
-	convertSchemaToJsonSchema(definition.inputSchema) as JsonSchema;
+const definitions = [
+	...talkingTools,
+	...chatTools.map(({ definition }) => definition),
+];
+const schemaOf = ({ inputSchema }: (typeof definitions)[number]) =>
+	convertSchemaToJsonSchema(inputSchema) as JsonSchema;
 /** Names of languages explain themselves. */
 const isLanguage = (path: string) => /\.(en|de)$/.test(path);
 
 test("every argument of a tool has a description", () => {
-	const missing = chatTools.flatMap((tool) =>
-		undescribed(schemaOf(tool), tool.definition.name),
+	const missing = definitions.flatMap((tool) =>
+		undescribed(schemaOf(tool), tool.name),
 	);
 	expect(missing.filter((path) => !isLanguage(path))).toEqual([]);
 });
 
 test("the tools stay small, and their first sentences too", () => {
-	for (const { definition } of chatTools) {
-		const [first] = definition.description.split(". ");
-		expect(first.length, definition.name).toBeLessThan(120);
+	for (const { name, description } of definitions) {
+		const [first] = description.split(". ");
+		expect(first.length, name).toBeLessThan(120);
 	}
 	const sent = JSON.stringify(
-		chatTools.map((tool) => [
-			tool.definition.name,
-			tool.definition.description,
-			schemaOf(tool),
-		]),
+		definitions.map((tool) => [tool.name, tool.description, schemaOf(tool)]),
 	);
 	// About four characters are a token.
 	expect(sent.length / 4).toBeLessThan(5000);

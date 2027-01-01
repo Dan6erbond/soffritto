@@ -7,10 +7,12 @@ import {
 	TraceLine,
 	TraceTitle,
 } from "#/components/ui/trace";
+import { isRunByProvider } from "#/lib/chats";
 import { m } from "#/paraglide/messages";
 import type { Id } from "#convex/dataModel";
 import { Markdown } from "./markdown";
 import { ToolCall, type ToolResultPart } from "./tool-call";
+import { ToolSearch } from "./tool-search";
 
 /** Shows what the AI wrote, from the parts of a message of TanStack AI. */
 export function MessageParts({
@@ -24,6 +26,11 @@ export function MessageParts({
 }) {
 	return parts.map((part, index) => {
 		const isOpen = isWriting && index === parts.length - 1;
+		// The message box shows it.
+		if (part.type === "tool-call" && part.name === "suggest_reply") return null;
+		if (part.type === "tool-call" && isRunByProvider(part)) {
+			return <ToolSearch key={part.id} call={part} />;
+		}
 		if (part.type === "tool-call") {
 			const result = parts.find(
 				(other): other is ToolResultPart =>

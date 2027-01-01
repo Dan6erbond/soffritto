@@ -6,9 +6,11 @@ import { idField } from "#/lib/schemas/common/id";
 import { languageSchema } from "#/lib/schemas/common/localized";
 import { foodCategorySchema } from "#/lib/schemas/food";
 import {
+	archiveIngredientsSchema,
 	createIngredientSchema,
 	findIngredientsSchema,
 	updateIngredientSchema,
+	updateIngredientsSchema,
 } from "#/lib/schemas/ingredient";
 import { richTextToPlain } from "#/lib/schemas/rich-text";
 import { api } from "../../../_generated/api";
@@ -81,7 +83,7 @@ export const ingredientTools: ConvexTool[] = [
 		name: "create_ingredient",
 		description:
 			"Add a new ingredient to the workspace. Look for an existing one first, also under other names.",
-		kind: "write",
+		kind: "create",
 		fn: api.ingredients.create,
 		input: createIngredientSchema.omit({ ...notForAi, foodId: true }),
 		toResult: (_id) => ({ _id }),
@@ -96,12 +98,30 @@ export const ingredientTools: ConvexTool[] = [
 		toResult: () => "Changed",
 	}),
 	convexTool({
-		name: "archive_ingredient",
+		name: "update_ingredients",
 		description:
-			"Archive one ingredient, so that it's no longer offered. Recipes that use it keep it, and people can restore it.",
+			"Change several ingredients together. Use it for more than 5. The app asks people for a yes first.",
+		kind: "bulkWrite",
+		fn: api.ingredients.updateMany,
+		input: updateIngredientsSchema.extend({
+			changes: updateIngredientsSchema.shape.changes.element
+				.omit({ notes: true })
+				.array()
+				.min(1)
+				.max(50)
+				.describe(
+					"One entry for each ingredient, with only the fields that change",
+				),
+		}),
+		toResult: () => "Changed",
+	}),
+	convexTool({
+		name: "archive_ingredients",
+		description:
+			"Archive ingredients, so that they're no longer offered. The app asks people for a yes first. Recipes keep them, and people can restore them.",
 		kind: "destroy",
-		fn: api.ingredients.archive,
-		input: z.object({ ingredientId }),
+		fn: api.ingredients.archiveMany,
+		input: archiveIngredientsSchema,
 		toResult: () => "Archived",
 	}),
 ];

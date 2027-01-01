@@ -19,7 +19,7 @@ export const aiModelKindSchema = z.enum(["text", "transcription"]);
 export type AiModelKind = z.infer<typeof aiModelKindSchema>;
 
 /** What a model can do next to reading and writing text. */
-export const aiAbilitySchema = z.enum(["photos", "pdfs", "tools"]);
+export const aiAbilitySchema = z.enum(["photos", "pdfs", "tools", "search"]);
 export type AiAbility = z.infer<typeof aiAbilitySchema>;
 
 const modelFieldsSchema = z.object({

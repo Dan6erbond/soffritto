@@ -20,7 +20,7 @@ import {
 } from "#/hooks/use-chat";
 import { useSave } from "#/hooks/use-save";
 import { useWorkspace } from "#/hooks/use-workspace";
-import { runState } from "#/lib/chats";
+import { runState, suggestionOf } from "#/lib/chats";
 import { chatLink } from "#/lib/links";
 import type { UploadedFile } from "#/lib/schemas/file";
 import { m } from "#/paraglide/messages";
@@ -51,6 +51,11 @@ export function OpenChat({ loaded }: OpenChatProps) {
 
 	const run = chat.lastRun;
 	const isRunning = run !== undefined && runState(run) === "running";
+	const last = entries.at(-1);
+	const suggestion =
+		last?.type === "answer" && !isRunning
+			? suggestionOf(last.messages)
+			: undefined;
 	const sendText = (text?: string, files?: UploadedFile[]) =>
 		model &&
 		send({
@@ -106,6 +111,7 @@ export function OpenChat({ loaded }: OpenChatProps) {
 										onModelChange={pickModel}
 										onSend={async (text, files) => sendText(text, files)}
 										isSending={isSending}
+										suggestion={suggestion}
 										onStop={
 											isRunning
 												? () => stop.mutate({ workspaceId, runId: run._id })
