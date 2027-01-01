@@ -4,9 +4,9 @@
 
 **State**: Approvals, questions with choices, suggested messages and web search are built, in the draft pull request [Let the chat ask first, ask questions, suggest replies and search the web](https://github.com/Dan6erbond/soffritto/pull/106). It builds on [pull request 97](https://github.com/Dan6erbond/soffritto/pull/97), the chat itself. All checks pass on GitHub, including the end-to-end tests. They cover approval after a reload, a tapped choice, and taking a suggestion with Tab. No real AI provider has been tried yet, and no browser test shows a web search.
 
-**Next**: Merge the newest `claude/ai-chat-79` into this branch once it has aimock, the new mock for AI providers, and move the scripted answers to it. Then fix what a try with a real model shows.
+**Next**: Merge the newest `claude/ai-chat-79`, which has aimock, the new mock for AI providers, into this branch, and move the scripted answers to it. Then fix what a try with a real model shows.
 
-**Needs you**: Try the steps in the pull request with your own key, and say whether the list of sources should start folded. Pull request 97 has to be merged before this one.
+**Needs you**: Try the steps in the pull request with your own key. Pull request 97 has to be merged before this one.
 
 Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
 
@@ -20,23 +20,15 @@ Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
 
 **How**: Follow "Try it" in the pull request. `AI_KEY=… AI_MODEL=anthropic/claude-sonnet-5.6 npm run test:model` also asks a real model six questions through OpenRouter, including one with an instruction hidden in an ingredient. It costs a little and has never run.
 
-### 🔴 Should the list of sources start folded?
-
-**Status**: needs decision
-
-**Why**: The list below an answer shows only "Sources (3)" until someone opens it. That's how the component of AI Elements comes. Open from the start, it would be easier to notice, but a search often finds ten pages.
-
-**Recommendation**: Leave it folded, because answers stay short.
-
 ### 🟡 Move the scripted answers to aimock
 
 **Status**: open
 
-**Why**: The user decided that aimock (`@copilotkit/aimock`), a ready-made mock for AI providers, replaces `e2e/setup/ai-server.ts`. It's in commit 36b7980 of [Connect AI providers to a workspace](https://github.com/Dan6erbond/soffritto/pull/91), the lowest branch. It isn't merged here, because there was no time left to test it.
+**Why**: The user decided that aimock (`@copilotkit/aimock`), a ready-made mock for AI providers, replaces `e2e/setup/ai-server.ts`. It's in commit 36b7980 of [Connect AI providers to a workspace](https://github.com/Dan6erbond/soffritto/pull/91), the lowest branch. Since 1 January 2027 it's also in `claude/ai-chat-79`, in commit cdadf8e, with the shared answers. It isn't merged here yet.
 
 **How**:
 
-1. Wait until the chat feedback session has merged it into `claude/ai-chat-79` and moved the shared answers. Then merge that branch into this one and run `npm install`.
+1. Merge `claude/ai-chat-79` into this branch and run `npm install`.
 2. Move this branch's answers, and put them before the catch-all, because the first match wins:
    - `Which leek`: `ai.on({ userMessage: "Which leek", hasToolResult: false }, { toolCalls: [{ name: "ask_user", arguments: { … } }] })`. Without `hasToolResult: false`, the same call repeats forever.
    - `Suggest something`: a response with `content` and `toolCalls` together.
@@ -127,6 +119,7 @@ Decided by the user:
 
 - **A suggestion is faded text in the message box**, and only when there's an obvious next step. It takes no space, can be edited before sending, and isn't generic.
 - **An owner ticks web search for each model**, without a switch in the chat. Searches cost extra, and some models or keys refuse them, which would break every answer.
+- **The list of sources starts folded**, as "Sources (3)", so that answers stay short. It's built that way already.
 - **Sources are listed below the answer**, with the component of AI Elements and only a small mapper of our own, so that nothing is built twice.
 
 Decided while building, and open to change:
