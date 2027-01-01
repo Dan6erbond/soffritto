@@ -260,7 +260,7 @@ function Step({
 			{showsUses && uses.length > 0 && (
 				<ul
 					aria-label={m.recipe_step_uses()}
-					className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-2"
+					className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-2 text-sm"
 				>
 					{uses.map(({ id, note }) => (
 						<li key={id} className="wrap-anywhere empty:hidden">
