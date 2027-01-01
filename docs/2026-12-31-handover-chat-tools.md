@@ -2,11 +2,11 @@
 
 **Goal**: The AI in the chat can work with the workspace, but asks before big changes, and everything it changed can be undone. This is the issue [Let the chat use tools, with approval and undo](https://github.com/Dan6erbond/soffritto/issues/80), plus the search part of [issue 82](https://github.com/Dan6erbond/soffritto/issues/82).
 
-**State**: Approvals, questions with choices, suggested messages and web search are built, in the draft pull request [Let the chat ask first, ask questions, suggest replies and search the web](https://github.com/Dan6erbond/soffritto/pull/106). It builds on [pull request 97](https://github.com/Dan6erbond/soffritto/pull/97), the chat itself. Lint, types, the check for duplicates and the function tests pass. No real AI provider has been tried yet.
+**State**: Approvals, questions with choices, suggested messages and web search are built, in the draft pull request [Let the chat ask first, ask questions, suggest replies and search the web](https://github.com/Dan6erbond/soffritto/pull/106). It builds on [pull request 97](https://github.com/Dan6erbond/soffritto/pull/97), the chat itself. All checks pass on GitHub, including the end-to-end tests. They cover approval after a reload, a tapped choice, and taking a suggestion with Tab. No real AI provider has been tried yet, and no browser test shows a web search.
 
-**Next**: Try it with a real model, then fix what that shows.
+**Next**: Merge the newest `claude/ai-chat-79` into this branch once it has aimock, the new mock for AI providers, and move the scripted answers to it. Then fix what a try with a real model shows.
 
-**Needs you**: Try the steps in the pull request with your own key, and merge pull request 97 first.
+**Needs you**: Try the steps in the pull request with your own key, and say whether the list of sources should start folded. Pull request 97 has to be merged before this one.
 
 Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
 
@@ -19,6 +19,14 @@ Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
 **Why**: All tests use scripted answers. They can't show whether a model picks the right tool, suggests messages worth sending, or whether each provider accepts its search tool.
 
 **How**: Follow "Try it" in the pull request. `AI_KEY=… AI_MODEL=anthropic/claude-sonnet-5.6 npm run test:model` also asks a real model six questions through OpenRouter, including one with an instruction hidden in an ingredient. It costs a little and has never run.
+
+### 🔴 Should the list of sources start folded?
+
+**Status**: needs decision
+
+**Why**: The list below an answer shows only "Sources (3)" until someone opens it. That's how the component of AI Elements comes. Open from the start, it would be easier to notice, but a search often finds ten pages.
+
+**Recommendation**: Leave it folded, because answers stay short.
 
 ### 🟡 Move the scripted answers to aimock
 
@@ -33,7 +41,7 @@ Badges: 🔴 needs you, 🟡 open, ⚪ out of scope, ✅ done.
    - `Which leek`: `ai.on({ userMessage: "Which leek", hasToolResult: false }, { toolCalls: [{ name: "ask_user", arguments: { … } }] })`. Without `hasToolResult: false`, the same call repeats forever.
    - `Suggest something`: a response with `content` and `toolCalls` together.
    - `Archive <id>`: the id comes from the question, so the response is a function, `(request) => ({ toolCalls: [ … ] })`. Nobody has tried a function as a response yet.
-3. Run the chat's tests through the shared queue, then push once: `bash "$(git rev-parse --git-common-dir)/e2e-queue.sh" npm run test:e2e -- e2e/chat.spec.ts`
+3. Run the chat's tests, then push once. On the computer where several sessions work at once, use the queue in its Git folder, which isn't part of the repository: `bash "$(git rev-parse --git-common-dir)/e2e-queue.sh" npm run test:e2e -- e2e/chat.spec.ts`
 
 ### 🟡 Test the list of sources in the browser
 
@@ -113,18 +121,28 @@ The tool is `suggest_reply`, and the answer ends with it, so it needs no further
 
 </details>
 
-## Decided by the user
+## Decisions
 
-- **Suggestions** are faded text in the message box, and only when there's an obvious next step.
-- **Web search** is ticked by an owner for each model. There's no switch in the chat.
-- **Sources** are listed below the answer, with the component of AI Elements and only a small mapper of our own.
+Decided by the user:
+
+- **A suggestion is faded text in the message box**, and only when there's an obvious next step. It takes no space, can be edited before sending, and isn't generic.
+- **An owner ticks web search for each model**, without a switch in the chat. Searches cost extra, and some models or keys refuse them, which would break every answer.
+- **Sources are listed below the answer**, with the component of AI Elements and only a small mapper of our own, so that nothing is built twice.
+
+Decided while building, and open to change:
+
+- **An approved change runs with the rights of whoever says yes**, not of whoever asked.
+- **After a no, the AI doesn't answer**, because there's nothing to do and it would cost another call.
+- **The sixth single change in one answer is refused**, so that changing things one by one doesn't get around the question. Adding ingredients doesn't count.
+- **The answer ends with a suggestion**, because a normal tool call would have the model read the whole chat again only to say nothing.
+- **Approvals don't use the interrupt stores of TanStack AI.** The open tool call is already saved with the messages, so only the reply has to be added.
+- **`@openrouter/sdk` is a direct dependency.** Its adapter drops the sources of a search, so they're read from the raw answer.
 
 ## Files shared with the chat feedback work
 
-Pull request 97 is still changing, and this branch touches three files it owns, so conflicts are most likely there:
+Pull request 97 is still changing, and this branch touches four files that work also changes, so conflicts are most likely there:
 
 - [`message-editor.tsx`](../src/components/chat/message-editor.tsx) mounts the suggestion and uses it as the placeholder
 - [`message-box.tsx`](../src/components/chat/message-box.tsx) passes the suggestion on
+- [`chat-messages.tsx`](../src/components/chat/chat-messages.tsx) shows the sources below an answer
 - [`models-form.tsx`](../src/components/ai/models-form.tsx) offers the ability to search only for providers that have it
-
-The reasons for the decisions are in the pull request, under "Decisions".
