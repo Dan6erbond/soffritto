@@ -116,6 +116,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.5",
+    "@copilotkit/aimock": "1.62.0",
     "@edge-runtime/vm": "^5.0.0",
     "@inlang/paraglide-js": "^3.2.2",
     "@playwright/test": "^1.66.1",
