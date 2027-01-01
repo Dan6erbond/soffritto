@@ -6,7 +6,7 @@
 
 **Next**: Build the unfinished parts below, in the order in which they stand there.
 
-**Needs you**: Review and merge the pull request. After that, run `npx convex run groceries:prepare` once in each Convex that has data. It gives existing workspaces their first list, and existing ingredients their row for the search. Until then, "Groceries" shows "not found" in those workspaces.
+**Needs you**: Merge the migrations of #134 first, then review and merge this pull request. Until its preparation is a migration too, existing workspaces have no grocery list, and "Groceries" shows "not found" there. `npx convex run groceries:prepare` fixes that by hand.
 
 ## Decided
 
@@ -58,6 +58,18 @@ The coordinating session passed on these wishes of the user. They reached this s
 **Status**: open
 
 **Notes**: That is issue #103, which waits for the unmerged chat.
+
+## Before this reaches `main`
+
+### 🟠 Replace `groceries:prepare` with migrations
+
+**Status**: blocked
+
+**Waits for**: [Change stored data with migrations, and keep it on the live site (#134)](https://github.com/Dan6erbond/soffritto/pull/134). Once it's merged and has reached this branch, the migrations run by themselves after each deployment, and nobody has to run a command.
+
+**What to do**: Add two migrations at the end of `all` in `convex/migrations.ts`. One gives each workspace without a grocery list its first one, as `addMissingGroceryLists` does now. The other is `runTriggers("ingredients")` under a new name, which fills `groceryChoices`. It can't share `countLinkedFoods`, because a Convex that has run that one doesn't run it again. Then remove `prepare`, `addMissingGroceryLists` and `fillChoices`, move their test to the migrations, and take the command out of `AGENTS.md`, this document and the description of #107.
+
+**Conflicts to expect**: `AGENTS.md`, `convex/convex.config.ts`, `convex/lib/functions.ts` and `convex/_generated/api.d.ts`.
 
 ## Unfinished parts of #100
 
