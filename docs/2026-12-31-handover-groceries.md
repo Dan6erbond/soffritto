@@ -16,6 +16,7 @@
 - **TanStack DB comes with the offline work in #101**. The list page uses TanStack Query.
 - ~~**No aggregates**: open cards are counted by reading them, at most 500 in a workspace.~~ The user wants aggregates from the start, which `openGroceryCount` does.
 - **Tags separate cards, amounts don't**: milk "jug" and milk "UHT" are two cards, and 1 l and 2 l of the same milk are one card with 3 l. A tag that reads as an amount is saved as the amount.
+- **Weighed and counted amounts stand side by side**, such as "1 clove + 100 g", also when the weight of a clove is known. This isn't built yet.
 - **Tags to tap are those used before for this thing**, on any list of the workspace, and then a few common ones. They're read from earlier cards, so there is no table for them.
 - **Every pull request ships something that works in the app**. The tables and functions therefore share one pull request with the page.
 
@@ -71,15 +72,15 @@ The coordinating session passed on these wishes of the user. They reached this s
 
 **Conflicts to expect**: `AGENTS.md`, `convex/convex.config.ts`, `convex/lib/functions.ts` and `convex/_generated/api.d.ts`.
 
-## Open question about amounts
+## Amounts on a card
 
-### 🔴 Show weighed and counted amounts side by side
+### 🟡 Show weighed and counted amounts side by side
 
-**Status**: needs decision
+**Status**: open
 
 **What happens now**: 100 g and 1 clove of the same garlic, with the same tags, are on one card. Without a known weight for a clove, it shows "1 clove + 100 g". If a clove weighs 5 g, it shows "21 cloves", which is correct but odd to read in a shop.
 
-**Recommendation**: Show both amounts side by side whenever one is counted and the other is weighed. Only `totalOf` in `src/lib/groceries/total.ts` would change, and nothing that is stored.
+**What to do**: The user agreed on 1 January 2027 to show both amounts side by side whenever one is counted and the other is weighed. Only `totalOf` in `src/lib/groceries/total.ts` would change, and nothing that is stored.
 
 ## Unfinished parts of #100
 
