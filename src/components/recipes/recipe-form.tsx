@@ -134,18 +134,20 @@ const RecipeDetails = withForm({
 				<p className="text-sm text-muted-foreground">
 					{m.recipe_extra_time_hint()}
 				</p>
-				<div className="grid grid-cols-3 gap-2">
-					{stepKindSchema.options.map((kind) => (
-						<form.AppField key={kind} name={`extraMinutes.${kind}`}>
-							{(field) => (
-								<field.TextField
-									label={stepKindLabels[kind]()}
-									inputMode="numeric"
-									autoComplete="off"
-								/>
-							)}
-						</form.AppField>
-					))}
+				<div className="@container">
+					<div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @2xl:grid-cols-5">
+						{stepKindSchema.options.map((kind) => (
+							<form.AppField key={kind} name={`extraMinutes.${kind}`}>
+								{(field) => (
+									<field.TextField
+										label={stepKindLabels[kind]()}
+										inputMode="numeric"
+										autoComplete="off"
+									/>
+								)}
+							</form.AppField>
+						))}
+					</div>
 				</div>
 			</FieldSet>
 			<FieldSet>

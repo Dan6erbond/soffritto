@@ -3,7 +3,7 @@ import { stepTime } from "./step-time";
 
 it.each([
 	["Fry the onions for 5 minutes.", 5, "cook"],
-	["Bake for 30 to 40 minutes, until golden.", 40, "cook"],
+	["Bake for 30 to 40 minutes, until golden.", 40, "bake"],
 	["Simmer for 1 hour 30 minutes.", 90, "cook"],
 	["Cook for 1 1/2 hours.", 90, "cook"],
 	["Let the dough rise for an hour. Knead it for 5 minutes.", 65, "rest"],
@@ -12,7 +12,10 @@ it.each([
 	["25-minute boil", 25, "cook"],
 	["Zwiebeln 5 Minuten anschwitzen.", 5, "cook"],
 	["Den Teig 1,5 Std. ruhen lassen.", 90, "rest"],
-	["Ca. 30–35 Min. bei 180 °C backen", 35, "cook"],
+	["Ca. 30–35 Min. bei 180 °C backen", 35, "bake"],
+	["Marinate the meat for 12 hours in the fridge.", 720, "marinate"],
+	["Über Nacht, mindestens 8 Stunden, marinieren.", 480, "marinate"],
+	["Put it back and cook for 5 minutes.", 5, "cook"],
 	["Eine halbe Stunde ziehen lassen.", 30, "rest"],
 	["10 Min. köcheln, dann 1 Stunde kalt stellen", 70, "rest"],
 	["Knead for 10 minutes.", 10, undefined],

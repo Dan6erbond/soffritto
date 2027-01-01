@@ -118,6 +118,11 @@ const stepChanges: Changes<RecipeStep, ShownRecipe> = {
 		format: (kind) => stepKindLabels[kind](),
 	},
 	minutes: { label: m.recipe_time, as: "value", format: formatMinutes },
+	isHandsOff: {
+		label: m.recipe_step_hands_off,
+		as: "value",
+		format: (isHandsOff) => (isHandsOff ? m.yes() : m.no()),
+	},
 	uses: { label: m.recipe_step_uses, as: "list", item: UseEntry },
 };
 

@@ -4,7 +4,7 @@ import { foldText } from "#/lib/fold-text";
 import type { InferListArgs } from "#/lib/lists/query";
 import { toListQuery } from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
-import { totalMinutes } from "#/lib/recipes/minutes";
+import { timeOf } from "#/lib/recipes/minutes";
 import { addUpNutrition, divideNutrition } from "#/lib/recipes/nutrition";
 import { withKnownUses } from "#/lib/recipes/uses";
 import { type Language, languageSchema } from "#/lib/schemas/common/localized";
@@ -81,7 +81,7 @@ async function enrichRecipes<
 	return Promise.all(
 		recipes.map(async (recipe) => ({
 			...(await withPhotoUrl(ctx, recipe)),
-			totalMinutes: totalMinutes(recipe),
+			...timeOf(recipe),
 			tags: recipe.tagIds.flatMap((id) => tags[id] ?? []),
 		})),
 	);
@@ -165,7 +165,7 @@ export async function listRecipes(
 		table: "recipes",
 		toRow: (recipe) => ({
 			...recipe,
-			totalMinutes: totalMinutes(recipe),
+			...timeOf(recipe),
 			ingredientIds: recipe.lines.flatMap(({ item }) =>
 				"ingredientId" in item ? [item.ingredientId] : [],
 			),

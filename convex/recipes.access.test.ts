@@ -317,6 +317,7 @@ test("sorts, filters and finds", async () => {
 		"Leek soup",
 	]);
 	expect(await titles("?totalMinutes=eq.35")).toEqual(["Leek soup"]);
+	expect(await titles("?activeMinutes=eq.30")).toEqual(["Leek soup"]);
 	expect(await titles("?search=simmer")).toEqual(["Leek soup"]);
 	expect(await titles("?search=sweet")).toEqual(["Apple pie"]);
 

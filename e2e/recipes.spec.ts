@@ -88,6 +88,27 @@ test("creates a line and a step for each one in a pasted recipe", async ({
 	await expect(page.getByRole("main")).toContainText("Fry it.");
 });
 
+test("tells active time from waiting", async ({ page, workspace }) => {
+	await (await openForm(page, workspace)).fill("Satay");
+	await steps(page).click();
+	await paste(page, "Cover the tofu.\n\nFry it.\n\nSimmer the sauce.");
+	await expect(steps(page)).toHaveCount(3);
+	const minutes = page.getByRole("textbox", { name: "Minutes" });
+	await minutes.nth(0).fill("720");
+	await page.getByRole("button", { name: "Marinating" }).nth(0).click();
+	await minutes.nth(1).fill("20");
+	await page.getByRole("button", { name: "Cooking" }).nth(1).click();
+	await minutes.nth(2).fill("60");
+	await page.getByRole("switch", { name: "Hands-off" }).nth(1).click();
+	await page.getByRole("button", { name: "Save" }).click();
+
+	await waitForRecipe(page, "Satay");
+	const recipe = page.getByRole("main");
+	await expect(recipe).toContainText("13 hr 20 min");
+	await expect(recipe).toContainText("20 min active");
+	await expect(recipe).toContainText("Start ahead");
+});
+
 test("keeps the pages that a recipe is from", async ({ page, workspace }) => {
 	await (await openForm(page, workspace)).fill("Grandma's cake");
 	const input = page.locator("input[type=file][multiple]");

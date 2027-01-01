@@ -34,7 +34,13 @@ export const shortText = z
 	.max(200, validationKey("text_too_long"));
 
 /** What someone does in a step, or what a recipe's time is spent on. */
-export const stepKindSchema = z.enum(["prep", "cook", "rest"]);
+export const stepKindSchema = z.enum([
+	"prep",
+	"cook",
+	"bake",
+	"marinate",
+	"rest",
+]);
 export type StepKind = z.infer<typeof stepKindSchema>;
 
 export const minutesSchema = z
@@ -75,6 +81,8 @@ export const recipeStepSchema = z.object({
 	text: localized(richTextSchema),
 	kind: stepKindSchema.optional(),
 	minutes: minutesSchema.optional(),
+	/** Nobody has to stay with it, as with a stew that simmers. */
+	isHandsOff: z.boolean().optional(),
 	uses: z.array(stepUseSchema).max(100).optional(),
 });
 export type RecipeStep = z.infer<typeof recipeStepSchema>;
@@ -95,6 +103,8 @@ export const recipeFieldsSchema = z.object({
 		z.strictObject({
 			prep: minutesSchema.optional(),
 			cook: minutesSchema.optional(),
+			bake: minutesSchema.optional(),
+			marinate: minutesSchema.optional(),
 			rest: minutesSchema.optional(),
 		}),
 	).optional(),
@@ -194,6 +204,10 @@ const recipeSummarySchema = recipeSchema
 		tags: z.array(listedTagSchema),
 		/** Everything together. Missing if the recipe says nothing about time. */
 		totalMinutes: z.number().optional(),
+		/** The part of it in which someone has to do something. */
+		activeMinutes: z.number().optional(),
+		/** Whether something has to rest or marinate so long that people plan ahead. */
+		startsAhead: z.boolean(),
 	});
 
 /** A recipe in the list, with what the list shows, filters and sorts by. */
