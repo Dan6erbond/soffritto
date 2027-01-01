@@ -19,6 +19,7 @@ interface MessageBoxProps {
 	isSending: boolean;
 	/** Only while an answer is being written. */
 	onStop?: () => void;
+	suggestion?: string;
 }
 
 export function MessageBox({
@@ -27,6 +28,7 @@ export function MessageBox({
 	onSend,
 	isSending,
 	onStop,
+	suggestion,
 }: MessageBoxProps) {
 	const editor = useRef<MessageEditorHandle>(null);
 	const [text, setText] = useState("");
@@ -45,7 +47,12 @@ export function MessageBox({
 
 	return (
 		<InputGroup className="bg-background/80 backdrop-blur-sm dark:bg-background/80">
-			<MessageEditor ref={editor} onChange={setText} onSend={send} />
+			<MessageEditor
+				ref={editor}
+				onChange={setText}
+				onSend={send}
+				suggestion={suggestion}
+			/>
 			<InputGroupAddon align="block-end" className="justify-between">
 				<ModelMenu value={model} onChange={onModelChange} />
 				{onStop ? (

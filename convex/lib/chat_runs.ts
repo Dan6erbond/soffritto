@@ -4,7 +4,7 @@ import {
 	uiMessageToModelMessages,
 } from "@tanstack/ai/client";
 import { omit } from "es-toolkit";
-import { messagesOfChunks, parseChunks } from "#/lib/chats";
+import { isRunByProvider, messagesOfChunks, parseChunks } from "#/lib/chats";
 import type { ErrorCode } from "#/lib/errors";
 import type { ModelChoice } from "#/lib/schemas/ai-provider";
 import type { ListedPiece } from "#/lib/schemas/chat";
@@ -72,8 +72,9 @@ export async function startRun(
 	ctx: AuthedMutationCtx,
 	chatId: Id<"chats">,
 	model: ModelChoice,
+	continues?: Id<"chatRuns">,
 ) {
-	const runId = await ctx.db.insert("chatRuns", { chatId, model });
+	const runId = await ctx.db.insert("chatRuns", { chatId, model, continues });
 	await checkLater(ctx, runId, ctx.user.id);
 	return runId;
 }
@@ -91,11 +92,15 @@ export async function claimRun(
 	await ctx.db.patch("chatRuns", run._id, { startedAt: Date.now() });
 	const provider = await ctx.db.get("aiProviders", run.model.providerId);
 	const model = provider?.models.find(({ id }) => id === run.model.model);
+	const asked = run.continues && (await ctx.db.get("chatRuns", run.continues));
 	return {
 		chatId: chat._id,
 		model: run.model,
 		contextWindow: model?.contextWindow,
+		provider: provider?.type,
 		canUseTools: !!model?.abilities.includes("tools"),
+		canSearch: !!model?.abilities.includes("search"),
+		approvedCalls: asked?.approvedCalls ?? [],
 		needsTitle: await isFirstRun(ctx, chat),
 		members: (await listMembers(ctx, workspace)).map(
 			({ username }) => username,
@@ -147,7 +152,9 @@ function withoutOpenCalls(messages: ModelMessage[]) {
 	const answered = new Set(messages.map(({ toolCallId }) => toolCallId));
 	return messages
 		.map((message): ModelMessage => {
-			const calls = message.toolCalls?.filter(({ id }) => answered.has(id));
+			const calls = message.toolCalls?.filter(
+				(call) => answered.has(call.id) || isRunByProvider(call),
+			);
 			return calls?.length
 				? { ...message, toolCalls: calls }
 				: omit(message, ["toolCalls"]);

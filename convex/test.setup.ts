@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import aggregate from "@convex-dev/aggregate/test";
+import migrations from "@convex-dev/migrations/test";
 import workflow from "@convex-dev/workflow/test";
 import { convexTest } from "convex-test";
 import { vi } from "vitest";
@@ -21,6 +22,7 @@ export function setupConvex() {
 	t.registerComponent("betterAuth", authSchema, authModules);
 	workflow.register(t);
 	aggregate.register(t);
+	migrations.register(t);
 	return t;
 }
 
@@ -79,7 +81,7 @@ export async function finishJob(t: TestConvex) {
 
 /** One answer of the AI: its words, its tool calls, or the status of a refusal. */
 type ScriptedCall = { tool: string; args: object };
-type Scripted = string[] | ScriptedCall[] | number;
+type Scripted = (string | ScriptedCall)[] | number;
 
 /**
  * Stands in for an AI provider that writes these answers, one per call. A word that is
@@ -110,7 +112,7 @@ export function serveAi(...answers: Scripted[]) {
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-function eventsOf(answer: string[] | ScriptedCall[], signal: AbortSignal) {
+function eventsOf(answer: (string | ScriptedCall)[], signal: AbortSignal) {
 	const encoder = new TextEncoder();
 	const event = (data: unknown) =>
 		encoder.encode(`data: ${JSON.stringify(data)}\n\n`);

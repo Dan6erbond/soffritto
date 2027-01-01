@@ -363,7 +363,7 @@ test("each provider's list turns into the same shape", async () => {
 		{
 			id: "x/a",
 			contextWindow: 5,
-			abilities: ["photos", "pdfs", "tools"],
+			abilities: ["photos", "pdfs", "tools", "search"],
 			kind: "text",
 		},
 		{ id: "x/listen", abilities: [], kind: "transcription" },

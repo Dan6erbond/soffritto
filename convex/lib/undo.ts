@@ -120,14 +120,24 @@ export function withUndo(
 	} as DatabaseWriter;
 }
 
-const actionsOf = (ctx: Reader, { runId, toolCallId }: ToolCallId) =>
-	ctx.db
-		.query("chatActions")
-		.withIndex("by_runId_and_toolCallId", (q) =>
-			q.eq("runId", runId).eq("toolCallId", toolCallId),
-		)
-		// A tool that changes several records has a limit far below this.
-		.take(500);
+async function actionsOf(ctx: Reader, { runId, toolCallId }: ToolCallId) {
+	const actionsIn = (id: Id<"chatRuns">) =>
+		ctx.db
+			.query("chatActions")
+			.withIndex("by_runId_and_toolCallId", (q) =>
+				q.eq("runId", id).eq("toolCallId", toolCallId),
+			)
+			// A tool that changes several records has a limit far below this.
+			.take(500);
+	const actions = await actionsIn(runId);
+	if (actions.length > 0) return actions;
+	// A tool that asked first ran in the answer after the yes, which can take a few tries.
+	const later = await ctx.db
+		.query("chatRuns")
+		.withIndex("by_continues", (q) => q.eq("continues", runId))
+		.take(20);
+	return (await Promise.all(later.map(({ _id }) => actionsIn(_id)))).flat();
+}
 
 export async function listActions(
 	ctx: Reader,

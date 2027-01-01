@@ -1,0 +1,505 @@
+{
+	"category": "playwright",
+	"commitId": "c4abc55e563e57edb3d38e55ba622010da25321f",
+	"configPath": "playwright.config.ts",
+	"duration": 0,
+	"environments": [
+		{
+			"name": "setup"
+		},
+		{
+			"name": "chromium"
+		},
+		{
+			"name": "foods"
+		}
+	],
+	"startTimestamp": 0,
+	"suites": [
+		{
+			"title": "instance.setup.ts",
+			"type": "file",
+			"tests": [
+				{
+					"title": "a new instance asks for its first account, which becomes the admin",
+					"attempts": [
+						{
+							"duration": 4259
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "admin.spec.ts",
+			"type": "file",
+			"suites": [
+				{
+					"title": "on a small phone",
+					"type": "suite",
+					"tests": [
+						{
+							"title": "the list loads more people while scrolling",
+							"attempts": []
+						}
+					]
+				}
+			],
+			"tests": [
+				{
+					"title": "an admin shares the role, and takes it back",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 10525
+						}
+					]
+				},
+				{
+					"title": "a suspended person loses access in an open tab, until it's restored",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 11148
+						}
+					]
+				},
+				{
+					"title": "people without the role don't find the pages for admins",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 3508
+						}
+					]
+				},
+				{
+					"title": "nobody can set up an instance a second time",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 767
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "auth.spec.ts",
+			"type": "file",
+			"suites": [
+				{
+					"title": "with a German browser",
+					"type": "suite",
+					"tests": [
+						{
+							"title": "speaks German",
+							"attempts": [
+								{
+									"environmentIdx": 1,
+									"duration": 992
+								}
+							]
+						}
+					]
+				}
+			],
+			"tests": [
+				{
+					"title": "signs up, signs out and signs in again",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 4126
+						}
+					]
+				},
+				{
+					"title": "moves to the first mistake in a form",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 1153
+						}
+					]
+				},
+				{
+					"title": "asks for sign-in first, then opens the page",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 3440
+						}
+					]
+				},
+				{
+					"title": "stays signed in after a reload",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 4489
+						}
+					]
+				},
+				{
+					"title": "never leaves the app after sign-in",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 3915
+						}
+					]
+				},
+				{
+					"title": "remembers the language someone picks",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 1235
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "categories.spec.ts",
+			"type": "file",
+			"tests": [
+				{
+					"title": "an order made with mouse and keyboard applies to everyone, and can be reset",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 15615
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "entities.spec.ts",
+			"type": "file",
+			"suites": [
+				{
+					"title": "on a phone",
+					"type": "suite",
+					"tests": [
+						{
+							"title": "a tap on a badge opens the preview, with a link",
+							"attempts": [
+								{
+									"environmentIdx": 1,
+									"duration": 5235
+								}
+							]
+						}
+					]
+				}
+			],
+			"tests": [
+				{
+					"title": "picks an ingredient by typing, and creates a missing one on the way",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 8550
+						}
+					]
+				},
+				{
+					"title": "an archived ingredient isn't offered, but stays where it was picked",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 4653
+						}
+					]
+				},
+				{
+					"title": "mentions an ingredient in a text",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 7166
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "ingredients.spec.ts",
+			"type": "file",
+			"suites": [
+				{
+					"title": "on a phone",
+					"type": "suite",
+					"tests": [
+						{
+							"title": "takes a photo with the camera",
+							"attempts": [
+								{
+									"environmentIdx": 1,
+									"duration": 6464
+								}
+							]
+						}
+					]
+				}
+			],
+			"tests": [
+				{
+					"title": "adds an ingredient in two languages, and changes only what was edited",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 8297
+						}
+					]
+				},
+				{
+					"title": "points to an ingredient that has the name already",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 6562
+						}
+					]
+				},
+				{
+					"title": "search, filters and sorting stay in the address, also behind a drawer",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 13495
+						}
+					]
+				},
+				{
+					"title": "archives an ingredient, finds it with the filter and restores it",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 12146
+						}
+					]
+				},
+				{
+					"title": "the first page comes from the server, and an unknown address says so",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 7283
+						}
+					]
+				},
+				{
+					"title": "loads more while scrolling, and keeps the place behind a drawer",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 15402
+						}
+					]
+				},
+				{
+					"title": "weighs measures through each other, and shows the nutrition of one",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 8507
+						}
+					]
+				},
+				{
+					"title": "uploads a photo, shows it in the list, and removes it",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 9063
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "invites.spec.ts",
+			"type": "file",
+			"tests": [
+				{
+					"title": "someone without an account signs up and joins",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 10466
+						}
+					]
+				},
+				{
+					"title": "the owner's own invite opens the workspace, and a withdrawn one is over",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 9139
+						}
+					]
+				},
+				{
+					"title": "the link can be copied",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 4315
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "members.spec.ts",
+			"type": "file",
+			"tests": [
+				{
+					"title": "a role applies at once, and a removed person leaves the workspace",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 9969
+						}
+					]
+				},
+				{
+					"title": "someone leaves their only workspace and can create a new one",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 11722
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "navigation.spec.ts",
+			"type": "file",
+			"suites": [
+				{
+					"title": "on a small phone",
+					"type": "suite",
+					"tests": [
+						{
+							"title": "the bottom bar opens the full navigation (en)",
+							"attempts": [
+								{
+									"environmentIdx": 1,
+									"duration": 2988
+								}
+							]
+						},
+						{
+							"title": "the bottom bar opens the full navigation (de)",
+							"attempts": [
+								{
+									"environmentIdx": 1,
+									"duration": 3203
+								}
+							]
+						}
+					]
+				}
+			],
+			"tests": [
+				{
+					"title": "switches to another workspace, and / opens it from then on",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 4469
+						}
+					]
+				},
+				{
+					"title": "the sidebar and the colours are right in the first page from the server",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 3252
+						}
+					]
+				},
+				{
+					"title": "an icon button says what it does, also before signing in",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 728
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "workspaces.spec.ts",
+			"type": "file",
+			"tests": [
+				{
+					"title": "a new person creates a workspace, and / opens it from then on",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 3405
+						}
+					]
+				},
+				{
+					"title": "/ opens the last workspace, and another one if the cookie is wrong",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 5557
+						}
+					]
+				},
+				{
+					"title": "an owner renames the workspace, and the address stays",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 5573
+						}
+					]
+				},
+				{
+					"title": "an unknown address and someone else's look the same",
+					"attempts": [
+						{
+							"environmentIdx": 1,
+							"duration": 5477
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "foods.spec.ts",
+			"type": "file",
+			"tests": [
+				{
+					"title": "an admin imports foods, finds them and opens one",
+					"attempts": []
+				},
+				{
+					"title": "the onboarding imports foods, once and only for the owner",
+					"attempts": []
+				},
+				{
+					"title": "a food fills in a new ingredient, and all others follow at once",
+					"attempts": []
+				},
+				{
+					"title": "a food becomes an ingredient when it's picked",
+					"attempts": []
+				}
+			]
+		}
+	]
+}

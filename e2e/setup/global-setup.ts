@@ -11,7 +11,7 @@ export default async function globalSetup() {
 	const [foodData, ai] = await Promise.all([serveFoodData(), serveAi()]);
 	const stop = async () => {
 		foodData.stop();
-		ai.stop();
+		await ai.stop();
 		await convex.stop();
 	};
 	try {

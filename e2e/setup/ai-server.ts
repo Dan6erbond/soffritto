@@ -1,102 +1,106 @@
-import type { ServerResponse } from "node:http";
-import { json } from "node:stream/consumers";
-import { setTimeout as sleep } from "node:timers/promises";
-import { serveToConvex } from "./server";
+import { type FixtureMatch, getTextContent, LLMock } from "@copilotkit/aimock";
+import { hostName } from "./convex";
 
 /** The only key that the server below takes. */
 export const aiKey = "sk-e2e-right-key-1234";
 
+const countTo40 = Array.from(
+	{ length: 40 },
+	(_, index) => `${index + 1}. Step ${index + 1}\n`,
+).join("");
+
+/**
+ * Matches a question only while nothing has been said after it. `userMessage` would also
+ * match once its answer is continued, or after its tool has run.
+ */
+const asked = (question: string): FixtureMatch => ({
+	predicate: ({ messages }) => {
+		const last = messages.at(-1);
+		return (
+			last?.role === "user" &&
+			!!getTextContent(last.content)?.includes(question)
+		);
+	},
+});
+
 /** Stands in for an AI provider with an OpenAI-compatible API and three models. */
-export const serveAi = () =>
-	serveToConvex(async (request, response) => {
-		if (request.headers.authorization !== `Bearer ${aiKey}`) {
-			response.writeHead(401).end();
-			return;
-		}
-		if (request.url === "/v1/chat/completions") {
-			const { messages } = (await json(request)) as ChatRequest;
-			await writeAnswer(JSON.stringify(messages), response);
-			return;
-		}
-		if (request.url !== "/v1/models") {
-			response.writeHead(404).end();
-			return;
-		}
-		response.setHeader("Content-Type", "application/json");
-		response.end(
-			JSON.stringify({
+export async function serveAi() {
+	const ai = new LLMock({
+		// Convex calls it from its container.
+		host: "0.0.0.0",
+		port: 0,
+		auth: { apiKeys: [aiKey] },
+	});
+	ai.on(
+		{
+			endpoint: "catalog",
+			catalogRequest: { provider: "openai", path: "/v1/models" },
+		},
+		{
+			status: 200,
+			json: {
 				data: [
 					{ id: "basil-small", context_length: 32000 },
 					{ id: "basil-large" },
 					{ id: "whisper-1" },
 				],
-			}),
-		);
-	});
+			},
+		},
+	);
+	addAnswers(ai);
+	await ai.start();
+	return { url: `http://${hostName}:${ai.port}`, stop: () => ai.stop() };
+}
 
-type ChatRequest = { messages: unknown[] };
-
-/** What was asked last decides about the answer, so that tests can't disturb each other. */
-async function writeAnswer(messages: string, response: ServerResponse) {
-	const asked = (question: string) =>
-		messages.lastIndexOf(question) > messages.lastIndexOf('"assistant"');
-	if (asked("Break off")) {
-		response.writeHead(500).end();
-		return;
-	}
-	let isOpen = true;
-	response.on("close", () => {
-		isOpen = false;
-	});
-	response.setHeader("Content-Type", "text/event-stream");
-	const send = (data: object) =>
-		response.write(
-			`data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk", model: "basil", ...data })}\n\n`,
-		);
-	const use = (name: string, args: object) =>
-		send({
-			choices: [
-				{
-					index: 0,
-					delta: {
-						role: "assistant",
-						tool_calls: [
-							{
-								index: 0,
-								id: `call_${crypto.randomUUID()}`,
-								type: "function",
-								function: { name, arguments: JSON.stringify(args) },
-							},
-						],
-					},
+/** The first match answers, so what fits everything comes last. */
+function addAnswers(ai: LLMock) {
+	ai.on({ systemMessage: "Write a title" }, { content: "Counting steps" });
+	ai.on(asked("Break off"), { error: { message: "Broken" }, status: 500 });
+	ai.on(
+		asked("Count to 40"),
+		{ content: countTo40 },
+		{ chunkSize: 12, latency: 200 },
+	);
+	ai.on(
+		asked("Never stop"),
+		{ content: "on and on ".repeat(2000) },
+		{ chunkSize: 10, latency: 100 },
+	);
+	ai.on(asked("Add saffron"), {
+		toolCalls: [
+			{
+				name: "create_ingredient",
+				arguments: {
+					name: { en: "Saffron" },
+					category: "herbs_and_spices",
 				},
+			},
+		],
+	});
+	ai.on(asked("Archive "), ({ messages }) => {
+		const last = messages.at(-1);
+		const id = last && getTextContent(last.content)?.match(/Archive (\w+)/)?.[1];
+		if (!id) throw new Error("The archive fixture needs an ingredient ID.");
+		return {
+			toolCalls: [
+				{ name: "archive_ingredients", arguments: { ingredientIds: [id] } },
 			],
-		});
-	const write = (content: string) =>
-		send({ choices: [{ index: 0, delta: { role: "assistant", content } }] });
-
-	let finish_reason = "stop";
-	if (messages.includes("Write a title")) {
-		write("Counting steps");
-	} else if (asked("Count to 40")) {
-		for (let line = 1; line <= 40 && isOpen; line++) {
-			write(`${line}. Step ${line}\n`);
-			await sleep(200);
-		}
-	} else if (asked("Never stop")) {
-		while (isOpen) {
-			write("on and on ");
-			await sleep(100);
-		}
-	} else if (asked("Add saffron")) {
-		use("create_ingredient", {
-			name: { en: "Saffron" },
-			category: "herbs_and_spices",
-		});
-		finish_reason = "tool_calls";
-	} else {
-		write("Toast it with **butter**.");
-	}
-	send({ choices: [{ index: 0, delta: {}, finish_reason }] });
-	response.end("data: [DONE]\n\n");
+		};
+	});
+	ai.on(asked("Which leek"), {
+		toolCalls: [
+			{
+				name: "ask_user",
+				arguments: {
+					question: "Green or white?",
+					options: [{ label: "The green one" }, { label: "The white one" }],
+				},
+			},
+		],
+	});
+	ai.on(asked("Suggest something"), {
+		content: "Roast it.",
+		toolCalls: [{ name: "suggest_reply", arguments: { text: "How long?" } }],
+	});
+	ai.on({}, { content: "Toast it with **butter**." });
 }
