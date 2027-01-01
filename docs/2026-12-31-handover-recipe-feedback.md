@@ -2,49 +2,38 @@
 
 **Goal**: work through the feedback on the recipe import: make the base mergeable, make ingredient names in the steps more prominent, choose what happens to imported tags, and view attached files inside the app.
 
-**State**: all of that works and is pushed. At the last full run, GitHub's checks passed on every pull request named here. Three smaller follow-ups are not started, and no code for them exists.
+**State**: all of that works and is pushed. At the last full run, GitHub's checks passed on every pull request named here. The follow-ups below are not started, and no code for them exists.
 
-**Next**: make the size of cups a setting for owners only, on `claude/recipe-import-tags`. Then merge that branch into `claude/file-viewer` and add pinch to zoom there.
+**Next**: let only owners change the size of cups and the order of food categories, on `claude/recipe-import-tags`. Then merge that branch into `claude/file-viewer` and add pinch to zoom there.
 
-**Needs the user**: one decision, about the order of food categories. Then review and merge the pull requests from the bottom of the stack to the top. Twelve branches have to be pushed before they are merged, as the task about the Edge commits explains.
+**Needs the user**: review and merge the pull requests from the bottom of the stack to the top. Two small questions about the file viewer stand under "Pinch to zoom in the file viewer".
 
 Legend: 🔴 needs the user, 🟡 open or in progress, ✅ done.
 
-## Before merging: twelve branches have commits that are not pushed
+## The end-to-end tests in Edge
 
-Two commits exist only in the local repository on the machine where this work was done: "Take screenshots and videos from the end-to-end tests" and "Run the end-to-end tests in Edge on Windows on ARM". **Each of these branches has to be pushed before its pull request is merged**, or the commits don't reach `main` with it. They were held back because each push costs a Vercel build.
+Every branch of this stack has two commits for the end-to-end tests, and all of them are pushed: "Take screenshots and videos from the end-to-end tests" and "Run the end-to-end tests in Edge on Windows on ARM". On such a computer the tests then start the installed Edge, and nobody has to install a browser for Playwright. They need Docker. A new branch that doesn't have the commits takes them from `claude/file-viewer` with `git cherry-pick`, in this order.
 
-- `claude/project-thread-x4thv6`, for [Write and browse recipes](https://github.com/Dan6erbond/soffritto/pull/72)
-- `claude/project-thread-x4thv6-steps`, for [Split ingredients across steps](https://github.com/Dan6erbond/soffritto/pull/74)
-- `claude/project-thread-x4thv6-nested`, for [Take recipes as ingredients of other recipes](https://github.com/Dan6erbond/soffritto/pull/76)
-- `claude/project-thread-x4thv6-scaling`, for [Scale recipes, and show their nutrition](https://github.com/Dan6erbond/soffritto/pull/89)
-- `claude/project-thread-x4thv6-history`, for [Show the history of a recipe and restore old versions](https://github.com/Dan6erbond/soffritto/pull/90)
-- `claude/project-thread-x4thv6-import`, for [Import a recipe from a link](https://github.com/Dan6erbond/soffritto/pull/93)
-- `claude/project-thread-x4thv6-files`, for [Attach photos and PDFs as the source of a recipe](https://github.com/Dan6erbond/soffritto/pull/94)
-- `claude/project-thread-x4thv6-auto-sort`, for [Assign ingredients to the steps that name them](https://github.com/Dan6erbond/soffritto/pull/95)
-- `claude/project-thread-x4thv6-step-kinds`, for [Add baking and marinating, and tell active time from waiting](https://github.com/Dan6erbond/soffritto/pull/96)
-- `claude/recipe-import-tags`, for [Choose which tags an imported recipe brings](https://github.com/Dan6erbond/soffritto/pull/109)
-- `claude/project-thread-6y5wkv-pickers`, for [Load more in every picker, and search all of its records](https://github.com/Dan6erbond/soffritto/pull/92), which builds on the history of recipes
-- `claude/project-thread-6y5wkv-region`, for [Let a workspace choose the size of its cups, and show who changed something](https://github.com/Dan6erbond/soffritto/pull/73), which goes straight into `main`
-
-The list follows the order of the stack up to the tags. `claude/file-viewer`, on top of it, is pushed with both commits. If the local commits are lost, take them from there with `git cherry-pick`. With them, the linter, the type check and the end-to-end tests of `e2e/recipes.spec.ts` in Edge passed on `claude/file-viewer`. The other branches were not checked again.
+The linter, the type check and `e2e/recipes.spec.ts` in Edge passed on `claude/file-viewer` with them. The branches below it weren't checked again.
 
 ## Decisions
 
 - **An import fills in only tags that exist already**, and suggests the others. The user confirmed it. Many pages list words for search engines as their keywords, which would fill the workspace with tags that nobody uses.
-- **Workspace settings are for owners only.** The user said so about the tags and the size of cups, because settings affect everyone in the workspace.
+- **Workspace settings are for owners only.** The user said so about the tags, the size of cups and the order of food categories, because settings affect everyone in the workspace.
 - **Photos and PDFs share one drawer**, with `?fileId=…` in the address. The user confirmed it. It is a search parameter and not a route of its own, because a file can belong to any kind of record. The browser's back button closes it.
 - **The user prefers questions over guesses.** Ask before building something that isn't specified and that they would notice.
 
 ## Tasks
 
-### 🔴 Is the order of food categories for owners only, too?
+### 🟡 Only owners change the order of food categories
 
-**Status**: needs decision
+**Status**: open
 
-**Question**: every member can change the order today, through `updateCategoryOrder` in `convex/workspaces.ts`. The user wants workspace settings restricted in general, but named only the tags and the size of cups.
+**Decision**: the user confirmed on 1 January 2027 that this is for owners only, like the other workspace settings.
 
-**Recommendation**: restrict it as well, so that all workspace settings follow one rule.
+**What to do**: every member can change the order today, through `updateCategoryOrder` in `convex/workspaces.ts`. Give it the same permission as the size of cups, hide the setting from everyone else, and test that a member is refused. Do both in one go.
+
+**Where**: `claude/recipe-import-tags`.
 
 ### 🟡 Only owners change the size of cups
 
