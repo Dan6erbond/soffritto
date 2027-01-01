@@ -30,11 +30,14 @@ jobs:
       - run: npm run duplicates
       - run: npm test
 
-  e2e:
-    # Also builds the app, because the tests run against the build.
-    name: Build and end-to-end tests
+  e2e-shard:
+    name: End-to-end tests (shard ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -50,11 +53,64 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       # Skips the download if the cache has the browser.
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+        env:
+          E2E_CI_SHARD: "1"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-blob-${{ matrix.shard }}
+          path: e2e/.output/blob-report
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
-          name: e2e-report
-          path: e2e/.output
+          name: e2e-app-log-${{ matrix.shard }}
+          path: e2e/.output/app.log
           include-hidden-files: true
           retention-days: 14
+
+  e2e:
+    name: Build and end-to-end tests
+    if: ${{ !cancelled() }}
+    needs: e2e-shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: e2e-blob-*
+          path: e2e/.output/blobs
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter=html,@flakiness/playwright e2e/.output/blobs
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: e2e/.output/report
+          FLAKINESS_DISABLE_UPLOAD: "1"
+          FLAKINESS_OUTPUT_DIR: e2e/.output/timing-source
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: e2e/.output/report
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - if: ${{ needs.e2e-shard.result == 'success' }}
+        run: npx flakiness-playwright-timings build e2e/.output/timing-source/report.json -o e2e/.output/timings.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ needs.e2e-shard.result == 'success' }}
+        with:
+          name: e2e-timings
+          path: e2e/.output/timings.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - if: ${{ !cancelled() && needs.e2e-shard.result != 'success' }}
+        run: exit 1
