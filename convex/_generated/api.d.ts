@@ -19,6 +19,8 @@ import type * as ingredients from "../ingredients.js";
 import type * as instance from "../instance.js";
 import type * as invites from "../invites.js";
 import type * as jobs from "../jobs.js";
+import type * as comments from "../comments.js";
+import type * as lib_comments from "../lib/comments.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
@@ -102,6 +104,8 @@ declare const fullApi: ApiFromModules<{
   "lib/lists": typeof lib_lists;
   "lib/members": typeof lib_members;
   "lib/named": typeof lib_named;
+  comments: typeof comments;
+  "lib/comments": typeof lib_comments;
   "lib/recipe_contents": typeof lib_recipe_contents;
   "lib/recipe_drafts": typeof lib_recipe_drafts;
   "lib/recipe_history": typeof lib_recipe_history;

@@ -24,3 +24,28 @@ export const linkedFoodCount = new TableAggregate<{
 	sortKey: () => null,
 	sumValue: (ingredient) => Object.keys(ingredient.foodIds ?? {}).length,
 });
+
+/** Counts and adds up the stars of a recipe. The key says whether a comment has any. */
+export const starCount = new TableAggregate<{
+	Namespace: Id<"recipes">;
+	Key: boolean;
+	DataModel: DataModel;
+	TableName: "comments";
+}>(components.aggregate, {
+	name: "stars",
+	namespace: ({ recipeId }) => recipeId,
+	sortKey: ({ stars }) => stars !== undefined,
+	sumValue: ({ stars = 0 }) => stars,
+});
+
+/** Counts the answers to a comment. What isn't an answer counts for its recipe. */
+export const answerCount = new TableAggregate<{
+	Namespace: Id<"comments"> | Id<"recipes">;
+	Key: null;
+	DataModel: DataModel;
+	TableName: "comments";
+}>(components.aggregate, {
+	name: "answers",
+	namespace: ({ parentId, recipeId }) => parentId ?? recipeId,
+	sortKey: () => null,
+});

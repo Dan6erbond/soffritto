@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { zodOutputToConvex } from "convex-helpers/server/zod4";
+import { commentSchema } from "#/lib/schemas/comment";
 import { fileSchema } from "#/lib/schemas/file";
 import { foodSchema } from "#/lib/schemas/food-data";
 import { ingredientSchema } from "#/lib/schemas/ingredient";
@@ -97,6 +98,9 @@ export default defineSchema({
 			searchField: "searchText",
 			filterFields: ["workspaceId", "archivedAt"],
 		}),
+	comments: defineTable(zodOutputToConvex(commentSchema))
+		.index("by_recipeId_and_parentId", ["recipeId", "parentId"])
+		.index("by_recipeId_and_idea", ["recipeId", "idea"]),
 	recipeUses: defineTable(zodOutputToConvex(recipeUseSchema))
 		.index("by_recipeId_and_recipe", ["recipeId", "item.recipeId"])
 		.index("by_workspaceId_and_ingredient", [

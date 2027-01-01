@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { History, Pencil } from "lucide-react";
 import { z } from "zod";
 import { ActionButtons } from "#/components/action-buttons";
+import { Comments } from "#/components/comments/comments";
 import { Page } from "#/components/page";
 import { RecipeView } from "#/components/recipes/recipe-view";
 import { useRecipeActions } from "#/components/recipes/use-recipe-actions";
@@ -67,6 +68,7 @@ function ShowRecipe() {
 					})
 				}
 			/>
+			<Comments key={recipe._id} recipeId={recipe._id} />
 			<UsedInRecipes item={{ recipeId: recipe._id }} />
 			<Outlet />
 		</Page>

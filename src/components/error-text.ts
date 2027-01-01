@@ -18,6 +18,9 @@ export const errorTexts: Record<ErrorCode, (inputs?: ErrorInputs) => string> = {
 	last_owner: m.error_last_owner,
 	ingredient_not_found: m.error_ingredient_not_found,
 	ingredient_part_of_itself: m.error_ingredient_part_of_itself,
+	comment_not_found: m.error_comment_not_found,
+	comment_empty: m.error_comment_empty,
+	comment_answer_invalid: m.error_comment_answer_invalid,
 	recipe_not_found: m.error_recipe_not_found,
 	recipe_in_itself: ({ names } = {}) =>
 		names
