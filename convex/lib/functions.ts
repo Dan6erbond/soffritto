@@ -1,6 +1,10 @@
 import { defineWorkflow, type WorkflowCtx } from "@convex-dev/workflow";
 import { v } from "convex/values";
-import { customCtx, NoOp } from "convex-helpers/server/customFunctions";
+import {
+	customCtx,
+	customMutation,
+	NoOp,
+} from "convex-helpers/server/customFunctions";
 import {
 	zCustomAction,
 	zCustomMutation,
@@ -88,6 +92,14 @@ export const adminMutation = zCustomMutation(
  * line. It has no user, so its `ctx.db` doesn't fill in the audit fields.
  */
 export const internalMutation = zCustomMutation(
+	rawInternalMutation,
+	customCtx(triggers.wrapDB),
+);
+
+/**
+ * An `internalMutation` for `Migrations`, which declares its arguments without Zod.
+ */
+export const migrationMutation = customMutation(
 	rawInternalMutation,
 	customCtx(triggers.wrapDB),
 );
