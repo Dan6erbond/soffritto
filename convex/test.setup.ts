@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import aggregate from "@convex-dev/aggregate/test";
+import migrations from "@convex-dev/migrations/test";
 import workflow from "@convex-dev/workflow/test";
 import { convexTest } from "convex-test";
 import { vi } from "vitest";
@@ -27,6 +28,7 @@ export function setupConvex() {
 	t.registerComponent("history", historySchema, historyModules);
 	workflow.register(t);
 	aggregate.register(t);
+	migrations.register(t);
 	return t;
 }
 
