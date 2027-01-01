@@ -15,6 +15,8 @@ export type ValidationKey =
 	| "measure_unknown"
 	| "measure_circular"
 	| "photo_uploading"
+	| "file_uploading"
+	| "too_many_files"
 	| "reason_length"
 	| "tag_length"
 	| "tags_too_many"

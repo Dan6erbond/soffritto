@@ -11,21 +11,22 @@ import {
 	FileUploadList,
 	FileUploadTrigger,
 } from "#/components/ui/file-upload";
-import { usePhotoUpload } from "#/hooks/use-photo-upload";
-import { type PhotoInput, photoTypeSchema } from "#/lib/schemas/file";
+import { useFileUpload } from "#/hooks/use-file-upload";
+import {
+	MAX_ORIGINAL_PHOTO_BYTES,
+	type PhotoInput,
+	photoTypeSchema,
+} from "#/lib/schemas/file";
 import { m } from "#/paraglide/messages";
 import { useFieldContext } from "./form-context";
 import { FormField, type FormFieldProps } from "./form-field";
 
 const types: readonly string[] = photoTypeSchema.options;
 
-/** Larger ones take a phone too long to shrink. */
-const MAX_ORIGINAL_BYTES = 30 * 1024 * 1024;
-
 /** A photo, uploaded as soon as it's picked, for a field whose schema is `photoInput`. */
 export function PhotoField(props: FormFieldProps) {
 	const field = useFieldContext<PhotoInput>();
-	const upload = usePhotoUpload();
+	const upload = useFileUpload();
 	const root = useRef<HTMLDivElement>(null);
 	const [file, setFile] = useState<File>();
 	// What someone picked last, or undefined after a removal. Older uploads are ignored.
@@ -78,7 +79,7 @@ export function PhotoField(props: FormFieldProps) {
 					onValueChange={(files) => show(files.at(-1))}
 					onFileValidate={({ type, size }) => {
 						if (!types.includes(type)) return m.photo_wrong_type();
-						return size > MAX_ORIGINAL_BYTES ? m.photo_too_large() : null;
+						return size > MAX_ORIGINAL_PHOTO_BYTES ? m.photo_too_large() : null;
 					}}
 					onFileReject={(_, message) => toast.error(message)}
 					onUpload={async (files, { onProgress, onSuccess }) => {

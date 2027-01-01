@@ -14,6 +14,8 @@ const texts: Record<ValidationKey, () => string> = {
 	measure_unknown: m.validation_measure_unknown,
 	measure_circular: m.validation_measure_circular,
 	photo_uploading: m.validation_photo_uploading,
+	file_uploading: m.validation_file_uploading,
+	too_many_files: m.validation_too_many_files,
 	reason_length: m.validation_reason_length,
 	tag_length: m.validation_tag_length,
 	tags_too_many: m.validation_tags_too_many,

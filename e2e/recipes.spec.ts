@@ -1,5 +1,6 @@
 import { devices } from "@playwright/test";
 import { clickToOpen, expect, test } from "./fixtures";
+import { drawPhoto } from "./photos";
 import {
 	lines,
 	openForm,
@@ -85,6 +86,44 @@ test("creates a line and a step for each one in a pasted recipe", async ({
 	await page.getByRole("button", { name: "Save" }).click();
 	await waitForRecipe(page, "Pancakes");
 	await expect(page.getByRole("main")).toContainText("Fry it.");
+});
+
+test("keeps the pages that a recipe is from", async ({ page, workspace }) => {
+	await (await openForm(page, workspace)).fill("Grandma's cake");
+	const input = page.locator("input[type=file][multiple]");
+	await input.setInputFiles({
+		name: "notes.txt",
+		mimeType: "text/plain",
+		buffer: Buffer.from("no"),
+	});
+	await expect(page.getByText(/Choose a JPEG, PNG or WebP/)).toBeVisible();
+	await input.setInputFiles([
+		await drawPhoto(page, "card.png"),
+		{
+			name: "page.pdf",
+			mimeType: "application/pdf",
+			buffer: Buffer.from("%PDF-1.4"),
+		},
+	]);
+	await expect(page.getByText("page.pdf")).toBeVisible();
+	await expect(page.getByText(/^Uploading/)).toHaveCount(0);
+	await page.getByRole("button", { name: "Save" }).click();
+
+	await waitForRecipe(page, "Grandma's cake");
+	const main = page.getByRole("main");
+	await expect(main.getByRole("link", { name: "card.png" })).toBeVisible();
+	const href = await main
+		.getByRole("link", { name: "page.pdf" })
+		.getAttribute("href");
+	const file = await page.request.get(href ?? "");
+	expect(file.headers()["content-type"]).toBe("application/pdf");
+
+	await main.getByRole("link", { name: "Edit" }).click();
+	await page.getByRole("button", { name: "Remove card.png" }).click();
+	await page.getByRole("button", { name: "Save" }).click();
+	await waitForRecipe(page, "Grandma's cake");
+	await expect(main.getByRole("link", { name: "page.pdf" })).toBeVisible();
+	await expect(main.getByRole("link", { name: "card.png" })).toHaveCount(0);
 });
 
 test("leaves nothing behind after a discarded recipe", async ({

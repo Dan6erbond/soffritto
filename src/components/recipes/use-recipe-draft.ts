@@ -7,6 +7,6 @@ export function useRecipeDraft(id: string) {
 	const { username } = useMe();
 	const { _id: workspaceId } = useWorkspace();
 	return useDraft(`${username}:${workspaceId}:recipe:${id}`, {
-		except: ["photo"],
+		except: ["photo", "sourceFiles"],
 	});
 }

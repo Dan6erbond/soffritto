@@ -17,7 +17,11 @@ import { searchableSchema } from "./common/searchable";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
 import { entityKindSchema } from "./entity";
-import { uploadedPhotoSchema } from "./file";
+import {
+	attachedFilesSchema,
+	shownFileSchema,
+	uploadedPhotoSchema,
+} from "./file";
 import { foodFieldsSchema, measureSchema } from "./food";
 import { previewedIngredientSchema } from "./ingredient";
 import { richTextSchema } from "./rich-text";
@@ -146,6 +150,7 @@ export const createRecipeSchema = recipeFieldsSchema.extend({
 	lines: z.array(writtenLineSchema).max(200),
 	tags: tagNamesSchema,
 	photo: uploadedPhotoSchema.optional(),
+	sourceFiles: attachedFilesSchema.optional(),
 });
 export const updateRecipeSchema = updateSchemaOf(createRecipeSchema);
 
@@ -153,6 +158,8 @@ export const updateRecipeSchema = updateSchemaOf(createRecipeSchema);
 export const recipeContentSchema = recipeFieldsSchema.extend({
 	tagIds: z.array(idField("tags")),
 	photoId: idField("files").optional(),
+	/** Where the recipe is from, such as photos of a page in a cookbook. */
+	sourceFileIds: z.array(idField("files")).optional(),
 });
 export type RecipeContent = z.infer<typeof recipeContentSchema>;
 
@@ -255,6 +262,7 @@ export const shownRecipeSchema = recipeSummarySchema
 	.extend({
 		ingredients: z.array(previewedIngredientSchema),
 		recipes: z.array(matchedRecipeSchema),
+		sourceFiles: z.array(shownFileSchema),
 		nutrition: recipeNutritionSchema,
 	});
 export type ShownRecipe = z.infer<typeof shownRecipeSchema>;

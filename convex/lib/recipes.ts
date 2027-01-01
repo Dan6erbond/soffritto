@@ -19,7 +19,14 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
 import { fail } from "./errors";
-import { restorePhoto, savePhoto, withPhotoUrl } from "./files";
+import {
+	restoreFiles,
+	restorePhoto,
+	saveFiles,
+	savePhoto,
+	showFiles,
+	withPhotoUrl,
+} from "./files";
 import { resolveLines } from "./recipe_contents";
 import { saveLines } from "./recipe_lines";
 import { ingredientsOf, pathToRecipe, recipesIn } from "./recipe_uses";
@@ -115,16 +122,19 @@ export async function showRecipe(
 	workspace: Doc<"workspaces">,
 	recipe: Doc<"recipes">,
 ) {
-	const [[shown], ingredients, recipes, nutrition] = await Promise.all([
-		enrichRecipes(ctx, [recipe]),
-		ingredientsOf(ctx, recipe),
-		recipesIn(ctx, recipe),
-		nutritionOf(ctx, workspace, recipe),
-	]);
+	const [[shown], ingredients, recipes, sourceFiles, nutrition] =
+		await Promise.all([
+			enrichRecipes(ctx, [recipe]),
+			ingredientsOf(ctx, recipe),
+			recipesIn(ctx, recipe),
+			showFiles(ctx, recipe.sourceFileIds),
+			nutritionOf(ctx, workspace, recipe),
+		]);
 	return withAuthors(ctx, {
 		...shown,
 		ingredients,
 		recipes: recipes.map(withName),
+		sourceFiles,
 		nutrition,
 	});
 }
@@ -236,13 +246,20 @@ async function checkRecipesIn(
 export async function createRecipe(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
-	{ tags, lines, steps, ...values }: z.output<typeof createRecipeSchema>,
+	{
+		tags,
+		lines,
+		steps,
+		sourceFiles = [],
+		...values
+	}: z.output<typeof createRecipeSchema>,
 ) {
 	const savedLines = await saveLines(ctx, workspace, lines);
 	await checkRecipesIn(ctx, workspace, savedLines);
 	return ctx.db.insert("recipes", {
 		workspaceId: workspace._id,
 		...(await savePhoto(ctx, workspace, values)),
+		sourceFileIds: await saveFiles(ctx, workspace, sourceFiles),
 		tagIds: await saveTags(ctx, workspace, tags),
 		lines: savedLines,
 		steps: withKnownUses(steps, savedLines),
@@ -278,12 +295,23 @@ export async function updateRecipe(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
 	recipe: Doc<"recipes">,
-	{ tags, lines, steps, ...changes }: z.output<typeof updateRecipeSchema>,
+	values: z.output<typeof updateRecipeSchema>,
 ) {
+	const { tags, lines, steps, sourceFiles = [], ...changes } = values;
 	const contents = { tags, lines, steps };
+	const { sourceFileIds } = recipe;
 	await ctx.db.patch("recipes", recipe._id, {
 		...(await saveContents(ctx, workspace, recipe, contents)),
 		...(await savePhoto(ctx, workspace, changes, recipe.photoId)),
+		// Present but undefined means that someone removed them all.
+		...("sourceFiles" in values && {
+			sourceFileIds: await saveFiles(
+				ctx,
+				workspace,
+				sourceFiles,
+				sourceFileIds,
+			),
+		}),
 	});
 }
 
@@ -309,6 +337,11 @@ export async function restoreRecipeVersion(
 			steps,
 		})),
 		photoId: await restorePhoto(ctx, version.photoId, recipe.photoId),
+		sourceFileIds: await restoreFiles(
+			ctx,
+			version.sourceFileIds,
+			recipe.sourceFileIds,
+		),
 	});
 }
 

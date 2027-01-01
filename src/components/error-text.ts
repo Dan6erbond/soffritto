@@ -38,6 +38,7 @@ export const errorTexts: Record<ErrorCode, (inputs?: ErrorInputs) => string> = {
 	food_not_found: m.error_food_not_found,
 	food_already_linked: m.error_food_already_linked,
 	photo_invalid: m.error_photo_invalid,
+	file_invalid: m.error_file_invalid,
 	version_not_found: m.error_version_not_found,
 	version_outdated: m.error_version_outdated,
 };
