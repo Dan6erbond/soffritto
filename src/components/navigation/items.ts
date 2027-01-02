@@ -4,12 +4,16 @@ import {
 	CookingPot,
 	House,
 	type LucideIcon,
+	MessageCircle,
 	ShieldCheck,
 	Users,
 } from "lucide-react";
+import type { ComponentType } from "react";
+import { RecentChats } from "#/components/chat/recent-chats";
 import {
 	adminFoodsLink,
 	adminLink,
+	chatLink,
 	ingredientsLink,
 	recipesLink,
 	usersLink,
@@ -26,6 +30,8 @@ export type NavigationItem = {
 	inBottomBar: boolean;
 	/** Not shown as open on the pages below it. */
 	exact?: boolean;
+	/** What the sidebar lists under it, such as the records that were used last. */
+	Below?: ComponentType;
 };
 
 /** The places of a workspace. A new feature adds itself here, and only here. */
@@ -50,6 +56,13 @@ export const workspaceItems = (
 		icon: Carrot,
 		link: ingredientsLink(workspace),
 		inBottomBar: true,
+	},
+	{
+		label: m.chat_title,
+		icon: MessageCircle,
+		link: chatLink(workspace),
+		inBottomBar: true,
+		Below: RecentChats,
 	},
 ];
 

@@ -12,6 +12,8 @@ import { suggestedFoodSchema } from "#/lib/schemas/food-data";
 import {
 	createIngredientSchema,
 	findIngredientSchema,
+	findIngredientsSchema,
+	foundIngredientsSchema,
 	ingredientNameSchema,
 	ingredientRowSchema,
 	matchedFoodSchema,
@@ -34,6 +36,7 @@ import {
 	countNewFoods as countFoodsToAdd,
 	createIngredient,
 	findIngredient,
+	findIngredients,
 	getPickedIngredients,
 	listIngredientsWithPhotos,
 	matchFoods as listMatchedFoods,
@@ -86,6 +89,12 @@ export const find = workspaceQuery({
 	args: findIngredientSchema,
 	returns: ingredientNameSchema.nullable(),
 	handler: (ctx, args) => findIngredient(ctx, ctx.workspace, args),
+});
+
+export const findMany = workspaceQuery({
+	args: findIngredientsSchema,
+	returns: foundIngredientsSchema.array(),
+	handler: (ctx, { names }) => findIngredients(ctx, ctx.workspace, names),
 });
 
 export const match = workspaceQuery({

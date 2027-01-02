@@ -7,6 +7,7 @@ import {
 	createAiProviderSchema,
 	listedAiProviderSchema,
 	modelChoiceSchema,
+	offeredModelSchema,
 	savedConnectionSchema,
 	updateAiProviderSchema,
 } from "#/lib/schemas/ai-provider";
@@ -18,6 +19,7 @@ import {
 	connectProvider,
 	insertProvider,
 	listProviders,
+	offeredModels,
 	reconnectProvider,
 	removeProvider,
 	requireProvider,
@@ -46,6 +48,13 @@ export const list = workspaceQuery({
 	args: {},
 	returns: listedAiProviderSchema.array(),
 	handler: (ctx) => listProviders(ctx, ctx.workspace),
+});
+
+/** The models of a feature, for everyone. None if it's off. */
+export const offered = workspaceQuery({
+	args: { feature: aiFeatureSchema },
+	returns: offeredModelSchema.array(),
+	handler: (ctx, { feature }) => offeredModels(ctx, ctx.workspace, feature),
 });
 
 /** What a connection offers, before it's saved. */

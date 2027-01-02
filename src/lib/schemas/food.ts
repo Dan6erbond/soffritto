@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isCircular, measureIdOf, PIECE } from "#/lib/units";
 import { amountInput, amountSchema, measureIdSchema } from "./common/amount";
 import { atLeastOne, filledInput } from "./common/filled";
-import { localized, localizedInput } from "./common/localized";
+import { localized, localizedInput, perLanguage } from "./common/localized";
 import { numberInput } from "./common/number";
 import { validationKey } from "./common/validation";
 
@@ -56,10 +56,11 @@ export const nutritionSchema = atLeastOne(
 			.number()
 			.min(0, validationKey("number_invalid"))
 			.max(1000, validationKey("nutrition_too_high"))
-			.optional(),
-		protein: grams,
-		fat: grams,
-		carbs: grams,
+			.optional()
+			.describe("Energy in kcal"),
+		protein: grams.describe("In grams"),
+		fat: grams.describe("In grams"),
+		carbs: grams.describe("In grams"),
 	}),
 );
 export type Nutrition = z.infer<typeof nutritionSchema>;
@@ -67,13 +68,17 @@ export type Nutrition = z.infer<typeof nutritionSchema>;
 /** What one clove, one bunch or one piece of a food is. */
 export const measureSchema = z.object({
 	/** Stays when the measure is renamed, because amounts point to it. */
-	id: measureIdSchema,
-	name: localized(foodText),
+	id: measureIdSchema.describe(
+		"A short name of your own for a new one, such as clove. An existing one keeps its id.",
+	),
+	name: localized(foodText).describe(`Such as "clove". ${perLanguage}`),
 	/**
 	 * In grams, or through another measure of the same food. Missing if nobody has weighed
 	 * it, as when someone adds a clove while writing a recipe.
 	 */
-	amount: amountSchema.optional(),
+	amount: amountSchema
+		.optional()
+		.describe("How much one of it is, such as 5 g. Leave it out if unknown."),
 });
 export type Measure = z.infer<typeof measureSchema>;
 
@@ -101,14 +106,28 @@ const measuresSchema = z.array(measureSchema).superRefine((measures, ctx) => {
 
 /** What a food is made of, both in the shared food data and in a workspace. */
 export const foodFieldsSchema = z.object({
-	name: localized(foodText),
-	pluralName: localized(foodText).optional(),
+	name: localized(foodText).describe(`Such as "Lemon". ${perLanguage}`),
+	pluralName: localized(foodText)
+		.optional()
+		.describe(`Such as "Lemons". ${perLanguage}`),
 	/** Other names that people search for. */
-	aliases: localized(z.array(foodText)).optional(),
-	category: foodCategorySchema,
-	nutrition: nutritionSchema.optional(),
-	gramsPerMl: z.number().positive(validationKey("number_invalid")).optional(),
-	measures: measuresSchema.optional(),
+	aliases: localized(z.array(foodText))
+		.optional()
+		.describe(`Other names that people search for. ${perLanguage}`),
+	category: foodCategorySchema.describe("Where a shop has it"),
+	nutrition: nutritionSchema
+		.optional()
+		.describe("Per 100 g. Leave out what you don't know for sure."),
+	gramsPerMl: z
+		.number()
+		.positive(validationKey("number_invalid"))
+		.optional()
+		.describe("How many grams 1 ml weighs"),
+	measures: measuresSchema
+		.optional()
+		.describe(
+			"What one clove, bunch or piece of it is. The list replaces the old one, so send all of them.",
+		),
 });
 export type FoodFields = z.infer<typeof foodFieldsSchema>;
 

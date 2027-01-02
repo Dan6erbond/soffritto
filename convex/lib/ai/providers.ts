@@ -11,6 +11,7 @@ import {
 	type createAiProviderSchema,
 	type ListedAiProvider,
 	type ModelChoice,
+	type OfferedModel,
 	type SavedConnection,
 	type updateAiProviderSchema,
 } from "#/lib/schemas/ai-provider";
@@ -40,6 +41,21 @@ export async function listProviders(
 		baseUrl: "baseUrl" in provider ? provider.baseUrl : undefined,
 		keyHint: provider.keyHint,
 		verifiedAt: provider.verifiedAt,
+	}));
+}
+
+/** What members can pick for a task. Leaves out everything about the connection. */
+export async function offeredModels(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	feature: AiFeature,
+): Promise<OfferedModel[]> {
+	const providers = await providersOf(ctx, workspace);
+	const names = new Map(providers.map(({ _id, name }) => [_id, name]));
+	const models = workspace.aiFeatures?.[feature]?.models ?? [];
+	return models.map((choice) => ({
+		...choice,
+		provider: names.get(choice.providerId) ?? "",
 	}));
 }
 

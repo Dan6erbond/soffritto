@@ -169,6 +169,35 @@ export async function findIngredient(
 	return null;
 }
 
+/** The best matches for each of many names, without archived ones. */
+export const findIngredients = (
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	names: string[],
+) =>
+	Promise.all(
+		names.map(async (name) => ({
+			name,
+			matches: await searchWorkspace(
+				ctx,
+				"ingredients",
+				workspace,
+				searchWords(name),
+				{
+					onlyActive: true,
+				},
+			).take(3),
+		})),
+	);
+
+export async function isPartOfOthers(ctx: Reader, id: Id<"ingredients">) {
+	const part = await ctx.db
+		.query("ingredients")
+		.withIndex("by_partOf", (q) => q.eq("partOf.ingredientId", id))
+		.first();
+	return part !== null;
+}
+
 /** Refuses an ingredient that would be part of itself, also through others. */
 async function checkPartOf(
 	ctx: Reader,

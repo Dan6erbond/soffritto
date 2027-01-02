@@ -1,6 +1,14 @@
 import { defineSchema, defineTable } from "convex/server";
 import { zodOutputToConvex } from "convex-helpers/server/zod4";
 import { aiProviderSchema } from "#/lib/schemas/ai-provider";
+import {
+	chatActionSchema,
+	chatMessageSchema,
+	chatMetadataSchema,
+	chatPieceSchema,
+	chatRunSchema,
+	chatSchema,
+} from "#/lib/schemas/chat";
 import { fileSchema } from "#/lib/schemas/file";
 import { foodSchema } from "#/lib/schemas/food-data";
 import { ingredientSchema } from "#/lib/schemas/ingredient";
@@ -17,6 +25,28 @@ export default defineSchema({
 	aiProviders: defineTable(zodOutputToConvex(aiProviderSchema)).index(
 		"by_workspaceId",
 		["workspaceId"],
+	),
+	chats: defineTable(zodOutputToConvex(chatSchema)).index(
+		"by_workspaceId_and_updatedAt",
+		["workspaceId", "updatedAt"],
+	),
+	chatMessages: defineTable(zodOutputToConvex(chatMessageSchema))
+		.index("by_chatId_and_position", ["chatId", "position"])
+		.index("by_runId", ["runId"]),
+	chatRuns: defineTable(zodOutputToConvex(chatRunSchema)).index("by_chatId", [
+		"chatId",
+	]),
+	chatPieces: defineTable(zodOutputToConvex(chatPieceSchema)).index(
+		"by_runId_and_number",
+		["runId", "number"],
+	),
+	chatActions: defineTable(zodOutputToConvex(chatActionSchema)).index(
+		"by_runId_and_toolCallId",
+		["runId", "toolCallId"],
+	),
+	chatMetadata: defineTable(zodOutputToConvex(chatMetadataSchema)).index(
+		"by_chatId_and_namespace_and_key",
+		["chatId", "namespace", "key"],
 	),
 	files: defineTable(zodOutputToConvex(fileSchema))
 		.index("by_storageId", ["storageId"])
@@ -71,6 +101,7 @@ export default defineSchema({
 			"archivedAt",
 			"sortName.de",
 		])
+		.index("by_partOf", ["partOf.ingredientId"])
 		// One per source of `foodSourceSchema`.
 		.index("by_workspaceId_and_foodIds_tandoor", [
 			"workspaceId",

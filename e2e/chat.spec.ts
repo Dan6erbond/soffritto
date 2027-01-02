@@ -1,0 +1,172 @@
+import type { Page } from "@playwright/test";
+import { askInChat, createInvite, expect, messageBox, test } from "./fixtures";
+
+/** An answer takes its time, above all when other tests run at once. */
+const expectSoon = expect.configure({ timeout: 20_000 });
+test.describe.configure({ timeout: 60_000 });
+
+const sidebar = (page: Page) =>
+	page.getByRole("list", { name: "Recent chats" });
+
+test("a chat streams for everyone in the workspace, and survives a reload", async ({
+	page,
+	other,
+	workspace,
+	user,
+	chat,
+}) => {
+	await other.page.goto(await createInvite(page, workspace));
+	await other.page.getByRole("button", { name: "Join" }).click();
+	await expect(
+		other.page.getByRole("heading", { name: /^Hello/ }),
+	).toBeVisible();
+
+	await page.goto(chat);
+	await askInChat(page, "Count to 40");
+	await expect(page).toHaveURL(/\/chat\/\w+$/);
+	await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
+	await expect(page.getByText("Step 40", { exact: true })).toBeHidden();
+
+	await other.page.goto(page.url());
+	await expect(other.page.getByText("Step 2", { exact: true })).toBeAttached();
+	await expect(other.page.getByText(user.username).first()).toBeVisible();
+	await page.reload();
+	await expectSoon(page.getByRole("button", { name: "Stop" })).toBeVisible();
+
+	for (const reader of [page, other.page]) {
+		await expectSoon(
+			reader.getByText("Step 40", { exact: true }),
+		).toBeVisible();
+		await expectSoon(reader.getByText("Step 40", { exact: true })).toHaveCount(
+			1,
+		);
+		await expectSoon(reader.getByRole("button", { name: "Stop" })).toBeHidden();
+	}
+
+	// Someone else goes on in the same chat.
+	await askInChat(other.page, "How do I toast bread?");
+	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
+	await expect(page.getByText(other.username)).toBeVisible();
+	// Each question and each answer says when it was sent.
+	await expectSoon(page.getByRole("main").getByRole("time")).toHaveCount(4);
+
+	// The AI has named it, in every place that shows its title.
+	await expectSoon(sidebar(page).getByRole("link")).toHaveText([
+		"Counting steps",
+	]);
+	await expect(
+		page.getByRole("heading", { name: "Counting steps" }),
+	).toBeVisible();
+	await expectSoon(page).toHaveTitle(/^Counting steps/);
+});
+
+test("an answer can be stopped and continued, and tried again if it failed", async ({
+	page,
+	chat,
+}) => {
+	await page.goto(chat);
+	await askInChat(page, "Never stop");
+	await expectSoon(page.getByText(/on and on on and on/)).toBeVisible();
+	await page.getByRole("button", { name: "Stop" }).click();
+	await expect(page.getByText("The answer was stopped.")).toBeVisible();
+	await expectSoon(page.getByText(/on and on on and on/)).toBeVisible();
+	await page.getByRole("button", { name: "Continue" }).click();
+	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
+	await expect(page.getByText("The answer was stopped.")).toBeHidden();
+
+	await askInChat(page, "Break off");
+	await expectSoon(
+		page.getByRole("button", { name: "Try again" }),
+	).toBeVisible();
+	await expect(page.getByText("Break off", { exact: true })).toHaveCount(1);
+});
+
+for (const [device, viewport] of Object.entries({
+	desktop: { width: 1280, height: 720 },
+	phone: { width: 390, height: 700 },
+})) {
+	test(`the message box never covers the last message on a ${device}`, async ({
+		page,
+		chat,
+	}) => {
+		await page.setViewportSize(viewport);
+		await page.goto(chat);
+		await askInChat(page, "Count to 40");
+		const last = page.getByText("Step 40", { exact: true });
+		await expectSoon(last).toBeVisible();
+		await expectSoon(page.getByRole("button", { name: "Stop" })).toBeHidden();
+		await expectAbove(page);
+
+		await messageBox(page).click();
+		for (let line = 1; line <= 12; line++) {
+			await page.keyboard.type(`Line ${line}`);
+			await page.keyboard.press("Shift+Enter");
+		}
+		await expectAbove(page);
+		const { height } = (await messageBox(page).boundingBox()) ?? { height: 0 };
+		expect(height).toBeLessThan(8 * 24 + 20);
+	});
+}
+
+async function expectAbove(page: Page) {
+	await expect(async () => {
+		const last = await page
+			.getByRole("button", { name: "Copy answer" })
+			.last()
+			.boundingBox();
+		const input = await messageBox(page).boundingBox();
+		expect(last && input && last.y + last.height).toBeLessThanOrEqual(
+			input?.y ?? 0,
+		);
+	}).toPass({ timeout: 10_000 });
+}
+
+test("whoever reads further up isn't pulled down by the answer", async ({
+	page,
+	chat,
+}) => {
+	await page.goto(chat);
+	await askInChat(page, "Count to 40");
+	const first = page.getByText("Step 1", { exact: true });
+	await expectSoon(page.getByText("Step 25", { exact: true })).toBeVisible();
+	await expect(first).not.toBeInViewport();
+	await page.getByText("Step 20", { exact: true }).hover();
+	await page.mouse.wheel(0, -2000);
+	await expect(first).toBeInViewport();
+	await expectSoon(page.getByRole("button", { name: "Stop" })).toBeHidden();
+	await expect(first).toBeInViewport();
+	await page.getByRole("button", { name: "Scroll to the end" }).click();
+	await expectSoon(page.getByText("Step 40", { exact: true })).toBeInViewport();
+});
+
+test("without a model, the chat says how to turn it on", async ({
+	page,
+	workspace,
+}) => {
+	await page.goto(`${workspace.path}/chat`);
+	await page.getByRole("link", { name: "Open the AI settings" }).click();
+	await expect(page).toHaveURL(`${workspace.path}/settings/ai`);
+});
+
+test("the AI adds an ingredient, and undo removes it", async ({
+	page,
+	workspace,
+	chat,
+}) => {
+	await page.goto(chat);
+	await askInChat(page, "Add saffron");
+	const badge = page.getByRole("main").getByRole("link", { name: "Saffron" });
+	await expectSoon(badge).toBeVisible();
+	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
+	// The card stays when the answer is saved, and after a reload.
+	await page.reload();
+	await expectSoon(badge).toHaveAttribute(
+		"href",
+		new RegExp(`^${workspace.path}/ingredients/`),
+	);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expectSoon(page.getByText("Undone").first()).toBeVisible();
+	await expect(badge).toBeHidden();
+	await page.goto(`${workspace.path}/ingredients`);
+	await expect(page.getByText("No ingredients yet")).toBeVisible();
+});

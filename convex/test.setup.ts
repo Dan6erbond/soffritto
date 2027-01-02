@@ -101,3 +101,116 @@ export function serveFoods(
 export async function finishJob(t: TestConvex) {
 	await t.finishAllScheduledFunctions(vi.runAllTimers);
 }
+
+/** One answer of the AI: its words, its tool calls, or the status of a refusal. */
+type ScriptedCall = { tool: string; args: object };
+type Scripted = string[] | ScriptedCall[] | number;
+
+/**
+ * Stands in for an AI provider that writes these answers, one per call. A word that is
+ * "…" stops there until the call is cancelled. Returns what the AI was sent.
+ */
+export function serveAi(...answers: Scripted[]) {
+	const calls: {
+		messages: { role: string; content: string }[];
+		tools?: { function: { name: string; parameters: unknown } }[];
+	}[] = [];
+	vi.stubGlobal(
+		"fetch",
+		async (url: string | URL | Request, init?: RequestInit) => {
+			const request = new Request(url, init);
+			if (request.url.endsWith("/models")) return Response.json({ data: [] });
+			calls.push(await request.json());
+			const answer = answers.shift() ?? ["ok"];
+			if (typeof answer === "number") {
+				return Response.json({ error: { message: "no" } }, { status: answer });
+			}
+			return new Response(eventsOf(answer, init?.signal ?? request.signal), {
+				headers: { "Content-Type": "text/event-stream" },
+			});
+		},
+	);
+	return calls;
+}
+
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+function eventsOf(answer: string[] | ScriptedCall[], signal: AbortSignal) {
+	const encoder = new TextEncoder();
+	const event = (data: unknown) =>
+		encoder.encode(`data: ${JSON.stringify(data)}\n\n`);
+	const choice = (delta: object, finish_reason: string | null = null) =>
+		event({
+			id: "1",
+			object: "chat.completion.chunk",
+			model: "m",
+			choices: [{ index: 0, delta, finish_reason }],
+		});
+	return new ReadableStream({
+		async start(stream) {
+			for (const [index, content] of answer.entries()) {
+				if (typeof content !== "string") {
+					const { tool, args } = content;
+					const call = { name: tool, arguments: JSON.stringify(args) };
+					const id = `call_${crypto.randomUUID()}`;
+					const tool_calls = [{ index, id, type: "function", function: call }];
+					stream.enqueue(choice({ role: "assistant", tool_calls }));
+					continue;
+				}
+				if (content === "…") {
+					while (!signal.aborted) await sleep(10);
+					stream.error(signal.reason);
+					return;
+				}
+				stream.enqueue(choice({ role: "assistant", content }));
+			}
+			const isCalling = answer.some((part) => typeof part !== "string");
+			stream.enqueue(choice({}, isCalling ? "tool_calls" : "stop"));
+			stream.enqueue(
+				event({
+					id: "1",
+					object: "chat.completion.chunk",
+					model: "m",
+					choices: [],
+					usage: {
+						prompt_tokens: 900,
+						completion_tokens: 5,
+						total_tokens: 905,
+					},
+				}),
+			);
+			stream.enqueue(encoder.encode("data: [DONE]\n\n"));
+			stream.close();
+		},
+	});
+}
+
+/** A workspace that has picked the model "small" for its chats, but not "other". */
+export async function seedAi(t: TestConvex, contextWindow = 100_000) {
+	const seed = await seedWorkspace(t);
+	const workspaceId = seed.workspace._id;
+	serveAi();
+	await seed.owner.action(api.aiProviders.create, {
+		workspaceId,
+		name: "Mine",
+		connection: {
+			type: "openaiCompatible",
+			baseUrl: "https://ai.example.com/v1",
+			apiKey: "sk-only-for-tests-7890",
+		},
+		models: [
+			{ id: "small", kind: "text", contextWindow, abilities: ["tools"] },
+			{ id: "other", kind: "text", contextWindow, abilities: [] },
+		],
+	});
+	const [{ _id: providerId }] = await seed.owner.query(api.aiProviders.list, {
+		workspaceId,
+	});
+	const model = { providerId, model: "small" };
+	await seed.owner.mutation(api.aiProviders.setModels, {
+		workspaceId,
+		feature: "chat",
+		models: [model],
+	});
+	return { ...seed, workspaceId, model };
+}

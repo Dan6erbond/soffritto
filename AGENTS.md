@@ -28,6 +28,23 @@ Use English for code and comments. Comments explain surprising reasons. Put visi
 - A key of someone else's service is stored with `encryptSecret`, for one use that `usedFor` names, and only an action opens it. No query returns it, not even encrypted.
 - Before calling an address that people typed in, use `requireAllowedAddress`, and never follow a redirect.
 
+## Chat
+
+- The AI answers in a Convex action, `convex/chatAnswers.ts`, with `chat()` of TanStack AI. A mutation saves the message and starts a run first, so that people see it at once. Closing the page doesn't stop an answer.
+- An action that uses an adapter gets a file of its own in `convex/`. Each function loads its whole file, and the SDKs of the providers would slow down every query next to it.
+- A run (`chatRuns`) is one answer. While it's written, `saveStream` keeps it in pieces (`chatPieces`), and everyone reads those with a query. `settleRun` ends every run: it saves the text, sets the outcome and removes the pieces in one mutation. `checkRun` ends a run whose action broke off.
+- Messages are stored as the `ModelMessage` of TanStack AI, through `convexPersistence`.
+- What the AI reads has layers, from what stays the same to what changes, because providers charge less for a beginning they have read before. First the rules in `convex/lib/ai/prompts/`, one file per prompt, then the workspace in `contextBlock`, then the messages. Nothing that changes with the time or the person goes into the first two.
+- Who sent a message and when stands in a line before it, from `sentLine`. It's made from what is stored with the message, only for the call, and always comes out the same.
+- A tool is a `convexTool` in `convex/lib/ai/tools/`, one file per feature: a description around one of our public functions, with the same schemas. Its name goes into `chatToolSchema`, with a label. `kind` says whether it runs at once. `toResult` leaves out what the AI doesn't need, such as addresses of photos.
+- Every field of a schema that a tool uses has a `.describe()`. An id takes its description as the second argument of `idField`.
+- A mutation of a tool gets a `toolCall`. Then `withUndo` keeps the old version of every record it changes in `chatActions`, and the audit fields name the model. A table whose records can be undone has an entry in `undoable` in `convex/lib/undo.ts`, which says when one is still used.
+- An error of a provider becomes one of our codes in `convex/lib/ai/failures.ts`, which the chat shows with a button to go on.
+- `MessageParts` shows what the AI wrote, with one component per type of part. A new type is one more case in it.
+- Text of the AI is shown with `Markdown`, which loads no pictures, because their address could carry what was said to another server.
+- A page that fills the screen has `data-fills-screen` on its `main`.
+- Tests never call a real model: `serveAi` in `convex/test.setup.ts` writes scripted answers, and in end-to-end tests the question decides about the answer, in `e2e/setup/ai-server.ts`.
+
 ## End-to-end tests
 
 - Test user workflows in `e2e/`. Seed through application functions with `convexAs`. The first account is the instance admin, created by `e2e/instance.setup.ts`.

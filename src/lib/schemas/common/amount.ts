@@ -23,18 +23,21 @@ export type Unit = z.infer<typeof unitSchema>;
 /** The id of one of a food's own measures, such as its clove. */
 export const measureIdSchema = z.string().min(1);
 
-export const amountValueSchema = z.number().positive();
+export const amountValueSchema = z.number().positive().describe("How many");
 
 /** An amount that makes sense without knowing the food. */
 export const commonAmountSchema = z.strictObject({
 	value: amountValueSchema,
-	unit: unitSchema,
+	unit: unitSchema.describe("A common unit"),
 });
 
 /** How much of a food: "2 tbsp", or "3 cloves" with a measure of that food. */
 export const amountSchema = z.union([
 	commonAmountSchema,
-	z.strictObject({ value: amountValueSchema, measureId: measureIdSchema }),
+	z.strictObject({
+		value: amountValueSchema,
+		measureId: measureIdSchema.describe("The id of a measure of this food"),
+	}),
 ]);
 export type Amount = z.infer<typeof amountSchema>;
 

@@ -7,6 +7,8 @@ import {
 	type Page,
 } from "@playwright/test";
 import { ConvexHttpClient } from "convex/browser";
+import { api } from "#convex/api";
+import { aiKey } from "./setup/ai-server";
 
 export { expect };
 
@@ -77,11 +79,27 @@ export async function createInvite(page: Page, workspace: { path: string }) {
 	return link;
 }
 
+export const messageBox = (page: Page) =>
+	page.getByRole("textbox", { name: "Message" });
+
+/** Types a message and sends it, as soon as the page is ready for it. */
+export async function askInChat(page: Page, text: string) {
+	await expect(async () => {
+		await messageBox(page).fill(text);
+		await expect(page.getByRole("button", { name: "Send" })).toBeEnabled({
+			timeout: 1000,
+		});
+	}).toPass();
+	await messageBox(page).press("Enter");
+}
+
 type Fixtures = {
 	/** A new user of this test's own, already signed in on `page`. */
 	user: ReturnType<typeof newAccount>;
 	/** A new workspace of `user`, open on `page`. */
 	workspace: { name: string; path: string };
+	/** The address of the chat of `workspace`, which has a provider with one model. */
+	chat: string;
 	/** The browser of the admin, already signed in. */
 	adminPage: Page;
 	/** The browser of another new user, already signed in. */
@@ -108,6 +126,36 @@ export const test = base.extend<Fixtures>({
 		const name = `Kitchen ${user.username.replace("_", " ")}`;
 		await createWorkspace(page, name);
 		await use({ name, path: new URL(page.url()).pathname });
+	},
+	chat: async ({ page, workspace }, use) => {
+		const convex = await convexAs(page);
+		const [{ _id: workspaceId }] = await convex.query(api.workspaces.list, {});
+		await convex.action(api.aiProviders.create, {
+			workspaceId,
+			name: "Herb server",
+			connection: {
+				type: "openaiCompatible",
+				baseUrl: process.env.E2E_AI_URL ?? "",
+				apiKey: aiKey,
+			},
+			models: [
+				{
+					id: "basil-small",
+					kind: "text",
+					contextWindow: 32000,
+					abilities: ["tools"],
+				},
+			],
+		});
+		const [{ _id: providerId }] = await convex.query(api.aiProviders.list, {
+			workspaceId,
+		});
+		await convex.mutation(api.aiProviders.setModels, {
+			workspaceId,
+			feature: "chat",
+			models: [{ providerId, model: "basil-small" }],
+		});
+		await use(`${workspace.path}/chat`);
 	},
 	adminPage: async ({ browser, contextOptions, baseURL }, use) => {
 		const context = await browser.newContext({ ...contextOptions, baseURL });

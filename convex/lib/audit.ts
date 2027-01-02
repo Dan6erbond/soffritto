@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import type { ArchiveFields } from "#/lib/schemas/common/archivable";
-import type { AuditFields } from "#/lib/schemas/common/auditable";
+import type { AuditFields, WrittenWith } from "#/lib/schemas/common/auditable";
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import type { DatabaseWriter } from "../_generated/server";
 
@@ -32,8 +32,16 @@ export interface AuditedWriter
  * passing them by hand is a type error. So are `searchText` and `sortName`, which a trigger
  * fills in, and what `archiver` writes.
  */
-export function withAudit(db: DatabaseWriter, userId: string): AuditedWriter {
-	const update = () => ({ updatedAt: Date.now(), updatedBy: userId });
+export function withAudit(
+	db: DatabaseWriter,
+	userId: string,
+	writtenWith?: WrittenWith,
+): AuditedWriter {
+	const update = () => ({
+		updatedAt: Date.now(),
+		updatedBy: userId,
+		updatedWith: writtenWith,
+	});
 	return {
 		get: db.get,
 		query: db.query,
@@ -45,6 +53,7 @@ export function withAudit(db: DatabaseWriter, userId: string): AuditedWriter {
 			db.insert(table, {
 				...value,
 				createdBy: userId,
+				createdWith: writtenWith,
 				...update(),
 			} as never),
 		patch: (table, id, value) =>
@@ -70,9 +79,13 @@ export type Archiver = {
 };
 
 /** `ctx.archive` and `ctx.restore` of our mutation builders. They do nothing twice. */
-export function archiver(db: DatabaseWriter, userId: string): Archiver {
+export function archiver(
+	db: DatabaseWriter,
+	userId: string,
+	writtenWith?: WrittenWith,
+): Archiver {
 	const set = (table: TableNames, id: Id<TableNames>, fields: ArchiveFields) =>
-		withAudit(db, userId).patch(table, id, fields as never);
+		withAudit(db, userId, writtenWith).patch(table, id, fields as never);
 	return {
 		archive: async (table, doc) => {
 			if (doc.archivedAt !== undefined) return;

@@ -50,6 +50,7 @@ export function asSeenBy(
 		measureRegion: measureRegionOf(workspace),
 		importTags: importTagsOf(workspace),
 		role: member.role,
+		chatModel: member.chatModel,
 	};
 }
 

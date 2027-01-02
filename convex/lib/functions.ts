@@ -34,6 +34,7 @@ import { fail } from "./errors";
 import { getJob } from "./jobs";
 import { requireRecipe } from "./recipes";
 import { triggers } from "./triggers";
+import { requireToolCall, type ToolCall, withUndo } from "./undo";
 import { getCurrentUser } from "./users";
 import { requireWorkspace } from "./workspaces";
 
@@ -42,15 +43,21 @@ async function authedQueryCtx(ctx: QueryCtx): Promise<AuthedQueryCtx> {
 	return { ...ctx, user };
 }
 
-async function authedMutationCtx(ctx: MutationCtx): Promise<AuthedMutationCtx> {
+async function authedMutationCtx(
+	ctx: MutationCtx,
+	call?: ToolCall,
+): Promise<AuthedMutationCtx> {
 	const { user } = await authedQueryCtx(ctx);
 	// The audit fields first, so that what a trigger writes doesn't count as a change.
-	const { db } = triggers.wrapDB(ctx);
+	const { db: unauditedDb } = triggers.wrapDB(ctx);
+	const db = call ? withUndo(unauditedDb, user.id, call) : unauditedDb;
+	const audited = [db, user.id, call?.writtenWith] as const;
 	return {
 		...ctx,
-		...archiver(db, user.id),
+		...archiver(...audited),
 		user,
-		db: withAudit(db, user.id),
+		db: withAudit(...audited),
+		unauditedDb,
 	};
 }
 
@@ -69,7 +76,7 @@ export const authedQuery = zCustomQuery(query, customCtx(authedQueryCtx));
  */
 export const authedMutation = zCustomMutation(
 	mutation,
-	customCtx(authedMutationCtx),
+	customCtx((ctx: MutationCtx) => authedMutationCtx(ctx)),
 );
 
 function requireAdmin<Ctx extends AuthedQueryCtx | AuthedMutationCtx>(
@@ -112,6 +119,18 @@ export const migrationMutation = customMutation(
 /** An action that only we can run, for work that talks to other servers. */
 export const internalAction = zCustomAction(rawInternalAction, NoOp);
 
+/**
+ * An `internalMutation` that another function schedules for later. What it saves counts
+ * as done by `startedBy`.
+ */
+export const laterMutation = zCustomMutation(rawInternalMutation, {
+	args: { startedBy: v.string() },
+	input: async (ctx, { startedBy }) => ({
+		ctx: { ...ctx, db: withAudit(triggers.wrapDB(ctx).db, startedBy) },
+		args: {},
+	}),
+});
+
 const jobArgs = { jobId: v.id("jobs") };
 
 /**
@@ -146,6 +165,7 @@ export const jobWorkflow = (
 	}).handler(run);
 
 const workspaceArgs = { workspaceId: v.id("workspaces") };
+const toolCallArgs = { runId: v.id("chatRuns"), toolCallId: v.string() };
 type WorkspaceOptions = {
 	/** What the member's role must permit. Left out, every member may call it. */
 	allow?: Permission;
@@ -183,11 +203,30 @@ const forWorkspaceMutation = {
  */
 export const workspaceQuery = zCustomQuery(query, forWorkspaceQuery);
 
-/** An `authedMutation` with the same checks and additions as `workspaceQuery`. */
-export const workspaceMutation = zCustomMutation(
-	mutation,
-	forWorkspaceMutation,
-);
+/**
+ * An `authedMutation` with the same checks and additions as `workspaceQuery`. A tool of
+ * the AI adds its `toolCall`: then the change can be undone, and names the model.
+ */
+export const workspaceMutation = zCustomMutation(mutation, {
+	args: { ...workspaceArgs, toolCall: v.optional(v.object(toolCallArgs)) },
+	input: async (
+		ctx: MutationCtx,
+		{ workspaceId, toolCall },
+		{ allow }: WorkspaceOptions,
+	) => {
+		const access = await requireWorkspace(
+			await authedQueryCtx(ctx),
+			workspaceId,
+			allow,
+		);
+		const call =
+			toolCall && (await requireToolCall(ctx, access.workspace, toolCall));
+		return {
+			ctx: { ...(await authedMutationCtx(ctx, call)), ...access },
+			args: {},
+		};
+	},
+});
 
 /**
  * An action with the same checks as `workspaceQuery`, for work that talks to other

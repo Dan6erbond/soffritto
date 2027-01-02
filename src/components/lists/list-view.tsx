@@ -63,6 +63,7 @@ export function ListFrame<TRow>({
 	);
 }
 
+/** Goes to the end of a list, and loads the next page when it comes into view. */
 /** Loads the next page when it comes into view. */
 export function LoadMore({
 	list: { canLoadMore, loadMore },

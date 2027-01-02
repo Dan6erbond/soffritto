@@ -1,8 +1,27 @@
-import { LLMock } from "@copilotkit/aimock";
+import { type FixtureMatch, getTextContent, LLMock } from "@copilotkit/aimock";
 import { hostName } from "./convex";
 
 /** The only key that the server below takes. */
 export const aiKey = "sk-e2e-right-key-1234";
+
+const countTo40 = Array.from(
+	{ length: 40 },
+	(_, index) => `${index + 1}. Step ${index + 1}\n`,
+).join("");
+
+/**
+ * Matches a question only while nothing has been said after it. `userMessage` would also
+ * match once its answer is continued, or after its tool has run.
+ */
+const asked = (question: string): FixtureMatch => ({
+	predicate: ({ messages }) => {
+		const last = messages.at(-1);
+		return (
+			last?.role === "user" &&
+			!!getTextContent(last.content)?.includes(question)
+		);
+	},
+});
 
 /** Stands in for an AI provider with an OpenAI-compatible API and three models. */
 export async function serveAi() {
@@ -28,6 +47,35 @@ export async function serveAi() {
 			},
 		},
 	);
+	addAnswers(ai);
 	await ai.start();
 	return { url: `http://${hostName}:${ai.port}`, stop: () => ai.stop() };
+}
+
+/** The first match answers, so what fits everything comes last. */
+function addAnswers(ai: LLMock) {
+	ai.on({ systemMessage: "Write a title" }, { content: "Counting steps" });
+	ai.on(asked("Break off"), { error: { message: "Broken" }, status: 500 });
+	ai.on(
+		asked("Count to 40"),
+		{ content: countTo40 },
+		{ chunkSize: 12, latency: 200 },
+	);
+	ai.on(
+		asked("Never stop"),
+		{ content: "on and on ".repeat(2000) },
+		{ chunkSize: 10, latency: 100 },
+	);
+	ai.on(asked("Add saffron"), {
+		toolCalls: [
+			{
+				name: "create_ingredient",
+				arguments: {
+					name: { en: "Saffron" },
+					category: "herbs_and_spices",
+				},
+			},
+		],
+	});
+	ai.on({}, { content: "Toast it with **butter**." });
 }

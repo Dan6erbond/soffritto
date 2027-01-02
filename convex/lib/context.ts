@@ -8,6 +8,8 @@ export type AuthedQueryCtx = QueryCtx & { user: CurrentUser };
 export type AuthedMutationCtx = Omit<MutationCtx, "db"> &
 	Archiver & {
 		db: AuditedWriter;
+		/** Fills in nothing. Only for putting an old version back as it was. */
+		unauditedDb: MutationCtx["db"];
 		user: CurrentUser;
 	};
 
