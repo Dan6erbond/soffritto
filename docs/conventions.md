@@ -1,6 +1,6 @@
 # Stack conventions
 
-These are decisions from building Soffritto with TanStack Start, Convex, Zod, and Lexical. Use this reference when configuring another project with the same stack. Each convention records what we chose, why, and where to see it in use. Soffritto's repository instructions live in [AGENTS.md](../AGENTS.md). [SOUL.md](../SOUL.md) describes how we make decisions.
+These are decisions from building Soffritto with TanStack Start, Convex, Zod, and Lexical. Use this reference when configuring another project with the same stack. Each convention records what we chose, why, and where to see it in use. Soffritto's repository instructions live in [AGENTS.md](../AGENTS.md), with backend rules in [convex/AGENTS.md](../convex/AGENTS.md). [SOUL.md](../SOUL.md) describes how we make decisions.
 
 ## Convex functions and domain services
 
