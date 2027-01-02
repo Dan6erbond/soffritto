@@ -14,6 +14,7 @@ export const MENTION_PROTOCOL = "soffritto";
 /** What stands for each kind in the address of a mention. */
 export const mentionPaths: Record<EntityKind, string> = {
 	ingredient: "ingredients",
+	recipe: "recipes",
 };
 
 export const mentionLink = ({ kind, id, name }: Mention) =>

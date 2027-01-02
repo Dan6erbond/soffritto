@@ -41,18 +41,29 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A question for the owner of a new workspace is a step in `onboardingStepSchema`, with a label and icon in `src/lib/onboarding.ts`, a screen in `src/components/onboarding/` that calls `onDone`, and an entry in `convex/lib/onboarding.ts` that says whether the instance offers it.
 - A drawer with its own address is a child route of the page behind it, with a `RouteDrawer`, or a `Sheet` and `useRouteDrawer`. The page renders an `<Outlet />`. Links between a page and its drawers add `behindDrawer`, so that the page keeps its filters and its place.
 - Pages of a record follow the ingredients: the list, with drawers to create, show and edit. One form serves creating and editing. One view shows a record it's given and loads nothing itself.
+- A record that is long to write, such as a recipe, has pages instead of drawers.
 - A record that others point to is archived, never deleted. Its schema takes in `archivableSchema`, `ctx.archive` and `ctx.restore` write those fields, and its indexes have `archivedAt` after `workspaceId`. A list with an `archived` column reads what `archivedScope` says, so it never reads what it won't show.
 - A function that works without an account uses `unauthenticatedQuery`, and returns only what the whole internet may see.
+- A table with a history is one `createHistory` in `convex/lib/`, registered in `triggers.ts`, with the fields to ignore, how to show a version and how to restore one through the entity's own service. What changed is shown by a `Changes` of its stored fields, such as `recipeChanges`, with `as` or an own `component` per field. `VersionList` and `VersionView` in `src/components/history/` do the rest, in a `HistorySheet`.
 - What follows from other fields, such as whether an invite is still open, is worked out by one function in `src/lib/`, never stored.
 - Names of people come from `getUser` when a record is read. Never copy them into a record.
+- The view of a record ends with `AuthorSections`, which show who created and last changed it. Its schema takes in `authorsSchema`, and the query for its page adds the people with `withAuthors`. Elsewhere, such as in a history, one person with a time is an `AuthorLine`.
 - What people sort by hand is a `SortableList`. It hands over all items in their new order, which is saved as a whole.
 - Food categories always come from `useFoodCategories`, in the order of the workspace, never straight from the schema.
 - What people can do with a record is one list of actions, such as `useIngredientActions`, with label, icon and handler. `ActionButtons` shows them, and asks first if an action has a `confirm`.
 - Show the parts of a record with `Section`, and short values with `ValueList`.
 - Name a record with an `EntityBadge`, which links to it and shows a preview. A kind of record is one entry in `src/components/entities/entity-types.ts`, with two queries: `search` for pickers and mentions, and `preview` for the badge. Its drawer for a new record goes into the `CreateEntityContext` of the `$workspace` route.
 - A field that points to a record is an `EntityField` for its kind, such as `field.IngredientField`. Store only the id: names and previews are read when they're shown.
+- A name that someone types can become a new record when the form around it is saved, in the same mutation, with `findOrCreateByName`. The form shows what will be new, and a discarded one leaves nothing behind.
+- Tags are the same for every kind of record: `tagIds` in its table, `tagNamesSchema` and `field.TagNamesField` in its form, `saveTags` and `getTags` in Convex.
+- The lines of a recipe hold the totals, and `steps.uses` says what each step takes of them. Only `src/lib/recipes/uses.ts` works out the amounts of the steps and what is left. Components read them with `useRecipeParts()`.
+- How long a recipe takes comes from `timeOf` in `src/lib/recipes/minutes.ts`, which also says how much of it is active and whether it has to start ahead. A new kind of step says there whether someone is busy meanwhile. A step can also be `isHandsOff`, such as a simmering stew.
+- Which step uses which ingredient can be guessed: `suggestUses` finds the names and amounts in the texts of the steps, and `assignUses` adds what it found, or what anything else suggests in the same form. It only takes lines that no step uses yet, so nothing that someone assigned changes. A guess is only made when someone presses its button, which can also undo it. An import takes over only what its source assigns, in `uses` of the draft.
+- A recipe in a recipe is a food too: `recipeAsFood` gives it a measure for its portions, so amounts, balances and pickers treat it as an ingredient. `resolveLines` in `convex/lib/recipe_contents.ts` follows recipes down to their ingredients.
+- Amounts for another number of portions come only from `scaleRecipe` in `src/lib/recipes/scale.ts`, which rounds to what people can measure and keeps the steps adding up. They're never stored. The nutrition of a recipe comes from `addUpNutrition`, which returns what is missing next to the total, and never guesses.
+- What a recipe is made of is an `Item`. Convex can't index the inside of a list, so a trigger copies the items of all lines into `recipeUses`. Ask that table who uses what.
 - Ask before something that can't be undone with `ConfirmDialog`. Copy with `CopyButton`.
-- Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`.
+- Calculate with dates and parse them with `date-fns`. Show dates, numbers and names of languages with `Intl`, which knows the reader's language and time zone, through `useFormatDate`, `formatNumber` and `languageName`. How long ago something happened is a `RelativeTime`.
 
 ## Schemas, saving and forms
 
@@ -60,19 +71,29 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - Changes to users go through `convex/lib/instance.ts`, and lists of them through an `authTablesQuery` in `convex/betterAuth/`. The addresses of Better Auth's admin plugin are closed, because they don't know our rules.
 - Every record schema extends `auditableSchema`. In our mutations, `ctx.db` is not Convex's own: its `insert` and `patch` fill in `createdBy`, `updatedAt` and `updatedBy`.
 - An id of ours is `idField("table")`. The schema for changes comes from `updateSchemaOf(…)`: a missing field stays, `null` clears it.
-- A message in a schema is a `validationKey`, and a Convex function fails with a code from `src/lib/errors.ts`. Both become text in one place in `src/components/`.
-- A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`, and picked with `field.ChoiceField` in a form, or several at once with `field.ChoicesField`, or in a `Select` with `choiceItems` elsewhere. Call a label only while rendering, so that it's in the right language.
+- A message in a schema is a `validationKey`, and a Convex function fails with a code from `src/lib/errors.ts`, and the names of the records that the text mentions. Both become text in one place in `src/components/`.
+- A choice list is a `z.enum` in `src/lib/schemas/`, which Convex loads too. Its labels and icons are complete `Record`s next to it in `src/lib/`, such as `roleLabels`, shown with `MappedBadge` and `MappedIcon`, and picked with `field.ChoiceField` in a form, or in a `Select` with `choiceItems` elsewhere. Call a label only while rendering, so that it's in the right language.
 - Content that people translate is `localized(schema)`, whatever the schema is. Components read it with `useLocalized` and pass the language on as `lang`, everything else uses `pickLanguage`. It's edited with `field.LocalizedField`, which takes a function for the input of one language.
 - In a form's schema, a localized field is `localizedInput(typed, stored)`, and another group of optional fields is `filledInput(typed, stored)`. Both drop what was left empty. A number is typed into a `TextField` and read by `numberInput`, which also takes "1,5" and "1½". Fill the form with `z.encode`.
 - An amount is `amountSchema` in tables, `amountInput` in a form's schema, and an `AmountField` in the form, which offers the food's own `measures`. Show it as it was entered, with `AmountText`.
-- Convert amounts with `src/lib/units.ts` when they're shown, and never store the result. It returns undefined for what can't be known, such as the weight of a pinch: then show the amount as it is, without an error.
+- Convert amounts with `src/lib/units.ts` when they're shown, and never store the result. Cups and spoons differ by region: pass the `measureRegion` from `useWorkspace()`, or `measureRegionOf(workspace)` in Convex. It returns undefined for what can't be known, such as the weight of a pinch: then show the amount as it is, without an error.
 - A field group in a list gets its path as `key`, because it never follows a changed path. A list whose entries depend on each other leaves out `mode="array"`, which renders only when the length changes.
+- A list of field groups that people sort is a `field.SortedListField`, in an `AppField` with `mode="array"`.
+- A long form keeps what someone types on their device: spread the `options` of `useDraft` into `useAppForm`, and end the form with `form.UnsavedChangesBar`, which saves, discards and offers the draft.
+- A long form shows one language at a time: put it in a `FormLanguageProvider`, with a `FormLanguageSwitch` at the top and `AddTranslationItems` in its menu. Every `LocalizedField` in it follows.
 - Save through `useSave`. It shows what was saved and what failed. What someone drags or ticks has to stay where they put it, so give it an `optimistic` update.
 - A form uses `useAppForm` inside `FormRoot`, and submits with `parsedSubmit`, or `changedSubmit` if it edits a record. Inputs are `fieldComponents`, buttons that need the form are `formComponents`, fields that belong together are a `withFieldGroup`, and a form with several uses is a `withForm`.
+
+## From elsewhere
+
+- Load an address that someone typed only with `fetchPublic` in `convex/lib/fetch_page.ts`, which refuses the local network. Keep what it returns as text, and copy files into our storage, never link to them.
+- A Node action, with `"use node"`, only does what needs Node. It hands over its result, and another function stores it, because Node actions reach the storage only through the public address of Convex.
+- A recipe from elsewhere is a `recipeDraftSchema`, whatever it was read from. `recipeFromDraft` turns it into the values of the form, where someone checks it before anything is saved. A line that the app isn't sure about has a `check`, which the form shows and drops when saving. Which of its `tags` the form takes over is up to the workspace, and `sortImportedTags` decides it. The others are only suggested.
 
 ## Photos
 
 - A record holds a `photoId`, which points to `files`. Its schema for creating takes a `photo` of `uploadedPhotoSchema`, which `savePhoto` in `convex/lib/files.ts` turns into the `photoId`, and queries add `photoUrl` with `withPhotoUrl`. In a list, do that for the finished page, not in `toRow`.
+- Other files of a record, such as the pages a recipe is from, are a list of ids. Its schema for creating takes `attachedFilesSchema`, `saveFiles` turns that into the ids, `showFiles` adds what people see, and `restoreFiles` brings back those of an old version. In a form, that's `filesInput` with `field.FilesField`, filled by `filesInputOf`. Show them with `FileList`. With `opensHere`, a file opens in the app, and the route has `fileId` in its search.
 - In a form, the schema is `photoInput` and the field is `field.PhotoField`. It uploads at once and hands over the upload when the form is saved. Show a photo with `Photo`.
 - Convex storage serves a file to everyone who has its address. Give the address only to people who may see the record, and never return a storage id.
 - Daily jobs in `convex/crons.ts` delete uploads that nobody saved, and files that their record let go of.
@@ -85,7 +106,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - The query returns the row type of the list config. Its arguments come from `listArgsOf`, its result from `pageOf` and its page from `paginateList`, whose `toRow` turns a stored document into a row. `toRow` runs for every document that's read, so keep it cheap. Sorting needs an index, so a computed column can only be filtered. A search and the archived records come in a fixed order, which `listOrder` names and the toolbar shows.
 - The page loads `loadFirstPage` in its loader with `shouldReload: false`, and passes the result to `useList`. Filters and sorting live in the address and belong to the list config, so leave them out of the route's `validateSearch`.
 - `matchesFilter` in `src/lib/lists/filters.ts` runs TanStack Table's filter functions on each row in Convex. Filters compare stored values, never formatted text. Store a field that people filter by date as a day (`2026-12-30`), because the server can't know in which time zone a moment counts as a day.
-- To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditableSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. The same goes for `sortName` from `namedSchema`, which sorts a localized name: make it with a function such as `foodSortName`, and index it once per language. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
+- To let people search a list, set `searchable: true` in its config and extend the record's schema from `searchableSchema` instead of `auditableSchema`. Write a function in `src/lib/` that makes the text of a record, and add it to `createSearch` in `convex/lib/search.ts`: a trigger then fills `searchText` on every write. That function can also read other records, such as the ingredients of a recipe. When one of those gets another name, a job has to refresh the text, as in `convex/lib/recipe_search.ts`. The same goes for `sortName` from `namedSchema`, which sorts a localized name: make it with a function such as `foodSortName`, and index it once per language. Give the table a `searchIndex` on it, with `workspaceId` in its `filterFields`, and pass a query of that index to `paginateList` as `searchSource`.
 - After changing what `searchText`, `sortName` or a count holds, add a migration with `runTriggers` for the table.
 - A card opens through one real link: `LinkCard` with a `StretchedLink` as its title. Other buttons, links and badges in it get `relative z-10`.
 
@@ -142,6 +163,7 @@ If a library covers about 90% of what you need, use it instead of writing your o
 - A field for formatted text uses `richTextCodec` in the form's schema and `richTextSchema` in tables and arguments, and is edited with `field.RichTextField`. Fill the form with `z.encode`.
 - Show it with `RichText`, which works on the server. Never import `components/rich-text/editor` directly, so its code loads only where someone edits. `richTextToPlain` gives the text for search and previews.
 - A mention stores the kind and the id of a record. `MentionMenu` offers every kind in `entityKindSchema`.
+- A text can also mention a part of the record around it, such as what a step uses. That record provides a `LocalMentionsContext`. Elsewhere, only the name shows.
 - What the editor can write, `src/lib/schemas/rich-text.ts` has to accept and `RichText` has to show. Change all three together.
 - `lexical` and all `@lexical/*` packages have the same exact version.
 

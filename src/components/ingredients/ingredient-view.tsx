@@ -1,3 +1,4 @@
+import { AuthorSections } from "#/components/authors";
 import { MappedBadge } from "#/components/choices/mapped-badge";
 import { EntityBadge } from "#/components/entities/entity-badge";
 import { ExternalLink } from "#/components/external-link";
@@ -7,10 +8,14 @@ import { SourceLicences } from "#/components/foods/source-licences";
 import { Photo } from "#/components/photo";
 import { RichText } from "#/components/rich-text/rich-text";
 import { Section } from "#/components/section";
+import { Badge } from "#/components/ui/badge";
 import { useLocalized } from "#/hooks/use-localized";
+import { useWorkspace } from "#/hooks/use-workspace";
 import { foodCategoryIcons, foodCategoryLabels } from "#/lib/food-categories";
 import { foodSources } from "#/lib/food-sources";
 import { formatNumber } from "#/lib/format-number";
+import { scalingOf } from "#/lib/recipes/scale";
+import { scalingIcons, scalingLabels } from "#/lib/scalings";
 import type { ShownIngredient } from "#/lib/schemas/ingredient";
 import { typedKeys } from "#/lib/typed-keys";
 import { m } from "#/paraglide/messages";
@@ -26,7 +31,9 @@ export function IngredientView({
 	ingredient: ShownIngredient;
 }) {
 	const localize = useLocalized();
+	const { measureRegion } = useWorkspace();
 	const { category, partOf, archivedAt, foodIds } = ingredient;
+	const scaling = scalingOf(ingredient);
 	const plural = localize(ingredient.pluralName);
 	const aliases = localize(ingredient.aliases);
 	const notes = localize(ingredient.notes);
@@ -40,6 +47,17 @@ export function IngredientView({
 					icons={foodCategoryIcons}
 					value={category}
 				/>
+				{scaling !== "normal" && (
+					<MappedBadge
+						variant="outline"
+						labels={scalingLabels}
+						icons={scalingIcons}
+						value={scaling}
+					/>
+				)}
+				{ingredient.isWholeOnly && (
+					<Badge variant="outline">{m.ingredient_whole_only()}</Badge>
+				)}
 				{archivedAt && <ArchivedBadge />}
 			</div>
 			{plural && (
@@ -63,7 +81,7 @@ export function IngredientView({
 					</div>
 				</Section>
 			)}
-			<FoodNutrition food={ingredient} />
+			<FoodNutrition food={ingredient} region={measureRegion} />
 			<FoodWeights food={ingredient} />
 			{foodIds && (
 				<Section title={m.food_source()}>
@@ -82,6 +100,7 @@ export function IngredientView({
 					<RichText text={notes.value} lang={notes.language} />
 				</Section>
 			)}
+			<AuthorSections record={ingredient} />
 		</div>
 	);
 }

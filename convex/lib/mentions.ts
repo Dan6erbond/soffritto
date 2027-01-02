@@ -4,6 +4,7 @@ import type { EntityKind } from "#/lib/schemas/entity";
 import type { Doc } from "../_generated/dataModel";
 import type { FileReader } from "./context";
 import { showIngredient } from "./ingredients";
+import { getRecipe } from "./recipes";
 
 /** A message can name more, but then the AI looks them up itself. */
 const MAX_MENTIONS = 20;
@@ -23,6 +24,10 @@ const factsOf: Record<
 			ingredient &&
 			pick(ingredient, ["_id", "name", "category", "measures", "archivedAt"])
 		);
+	},
+	recipe: async (ctx, workspace, id) => {
+		const recipe = await getRecipe(ctx, workspace, id);
+		return recipe && pick(recipe, ["_id", "title", "servings", "archivedAt"]);
 	},
 };
 

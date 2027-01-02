@@ -5,6 +5,7 @@ import {
 	type RichTextNode,
 	textFormats,
 } from "#/lib/schemas/rich-text";
+import { m } from "#/paraglide/messages";
 import { Mention } from "./mention";
 import { richTextTheme as theme } from "./theme";
 
@@ -15,11 +16,16 @@ interface RichTextProps extends Omit<ComponentProps<"div">, "children"> {
 
 /** Shows formatted text. Works on the server, and doesn't load the editor. */
 export function RichText({ text, className, ...props }: RichTextProps) {
-	const state = text === undefined ? undefined : parseRichText(text);
-	if (!state) return null;
+	if (text === undefined) return null;
+	const state = parseRichText(text);
 	return (
 		<div className={cn("text-sm wrap-anywhere", className)} {...props}>
-			<RichTextNodes nodes={state.root.children} />
+			{state ? (
+				<RichTextNodes nodes={state.root.children} />
+			) : (
+				// Such as in an old version, from before the editor learned something else.
+				<p className="text-muted-foreground">{m.rich_text_damaged()}</p>
+			)}
 		</div>
 	);
 }

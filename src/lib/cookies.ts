@@ -30,6 +30,13 @@ const preferences = {
 		fallback: true,
 		days: year,
 	},
+	/** Where a recipe shows its ingredients, if its steps say what they use. */
+	recipeIngredients: {
+		cookie: "recipe_ingredients",
+		schema: z.enum(["list", "steps"]),
+		fallback: "list",
+		days: year,
+	},
 } satisfies Record<
 	string,
 	{ cookie: string; schema: z.ZodType; fallback: unknown; days: number }

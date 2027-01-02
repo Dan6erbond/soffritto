@@ -33,6 +33,7 @@ type Env = {
   readonly AI_ALLOW_PRIVATE_ADDRESSES: string | undefined;
   readonly AI_KEYS_SECRET: string | undefined;
   readonly BETTER_AUTH_SECRET: string | undefined;
+  readonly IMPORT_LOCAL_ADDRESSES: string | undefined;
   readonly OPEN_TANDOOR_DATA_URL: string | undefined;
   readonly SITE_URL: string | undefined;
   readonly TRUSTED_ORIGINS: string | undefined;

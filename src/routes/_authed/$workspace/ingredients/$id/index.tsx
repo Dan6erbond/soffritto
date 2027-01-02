@@ -3,6 +3,7 @@ import { Pencil } from "lucide-react";
 import { ActionButtons } from "#/components/action-buttons";
 import { IngredientView } from "#/components/ingredients/ingredient-view";
 import { useIngredientActions } from "#/components/ingredients/use-ingredient-actions";
+import { UsedInRecipes } from "#/components/recipes/used-in-recipes";
 import { buttonVariants } from "#/components/ui/button";
 import { useIngredient } from "#/hooks/use-ingredient";
 import { useWorkspace } from "#/hooks/use-workspace";
@@ -20,6 +21,7 @@ function ShowIngredient() {
 	return (
 		<>
 			<IngredientView ingredient={ingredient} />
+			<UsedInRecipes item={{ ingredientId: ingredient._id }} />
 			<div className="mt-auto flex flex-wrap gap-2">
 				<Link
 					{...editIngredientLink(workspace, ingredient)}
