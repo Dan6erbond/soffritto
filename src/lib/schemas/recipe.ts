@@ -10,7 +10,7 @@ import { authorsSchema } from "./common/authors";
 import { atLeastOne } from "./common/filled";
 import { idField } from "./common/id";
 import { itemSchema } from "./common/item";
-import { localized } from "./common/localized";
+import { localized, perLanguage } from "./common/localized";
 import { namedSchema } from "./common/named";
 import { scalingSchema } from "./common/scaling";
 import { searchableSchema } from "./common/searchable";
@@ -61,7 +61,7 @@ export const recipeLineSchema = z.object({
 	amount: amountSchema.optional().describe("Total amount for the recipe"),
 	note: localized(shortText)
 		.optional()
-		.describe("Preparation note per language, such as 'sliced'"),
+		.describe(`Preparation note, such as 'sliced'. ${perLanguage}`),
 	isOptional: z.boolean().describe("Whether this ingredient is optional"),
 	/** Only if it differs from what the ingredient says. */
 	scaling: scalingSchema
@@ -84,7 +84,7 @@ export const stepUseSchema = z.object({
 		.describe("Amount used in this step; omit for the remainder"),
 	note: localized(shortText)
 		.optional()
-		.describe("Step-specific note per language"),
+		.describe(`Step-specific note. ${perLanguage}`),
 });
 export type StepUse = z.infer<typeof stepUseSchema>;
 
@@ -96,8 +96,8 @@ export const recipeStepSchema = z.object({
 		.describe("Stable step id; keep existing ids when editing"),
 	title: localized(shortText)
 		.optional()
-		.describe("Optional short step title per language"),
-	text: localized(richTextSchema).describe("Step instructions per language"),
+		.describe(`Optional short step title. ${perLanguage}`),
+	text: localized(richTextSchema).describe(`Step instructions. ${perLanguage}`),
 	kind: stepKindSchema
 		.optional()
 		.describe("Kind of step: prep, cook, bake, marinate, or rest"),
@@ -118,10 +118,10 @@ export const recipeStepSchema = z.object({
 export type RecipeStep = z.infer<typeof recipeStepSchema>;
 
 export const recipeFieldsSchema = z.object({
-	title: localized(shortText).describe("Recipe title per language"),
+	title: localized(shortText).describe(`Recipe title. ${perLanguage}`),
 	description: localized(richTextSchema)
 		.optional()
-		.describe("Short recipe description per language"),
+		.describe(`Short recipe description. ${perLanguage}`),
 	servings: z
 		.number(validationKey("number_invalid"))
 		.positive(validationKey("number_invalid"))

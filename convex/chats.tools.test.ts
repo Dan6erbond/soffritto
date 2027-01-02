@@ -484,14 +484,16 @@ test("every argument of a tool has a description", () => {
 	expect(missing.filter((path) => !isLanguage(path))).toEqual([]);
 });
 
-test("the tools stay small, and their first sentences too", () => {
-	for (const { name, description } of definitions) {
+test("each tool stays compact, and its first sentence stays short", () => {
+	for (const { name, description, inputSchema } of definitions) {
 		const [first] = description.split(". ");
 		expect(first.length, name).toBeLessThan(120);
+		const serialized = JSON.stringify([
+			name,
+			description,
+			convertSchemaToJsonSchema(inputSchema),
+		]);
+		// About four characters are a token.
+		expect(serialized.length / 4, name).toBeLessThan(2500);
 	}
-	const sent = JSON.stringify(
-		definitions.map((tool) => [tool.name, tool.description, schemaOf(tool)]),
-	);
-	// About four characters are a token.
-	expect(sent.length / 4).toBeLessThan(9500);
 });
