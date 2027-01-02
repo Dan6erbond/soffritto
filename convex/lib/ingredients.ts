@@ -4,7 +4,7 @@ import { foldText } from "#/lib/fold-text";
 import { foodFits, foodHasName, foodInLanguage, isCalled } from "#/lib/food";
 import { generateId } from "#/lib/id";
 import { ingredientList } from "#/lib/lists/ingredients";
-import { type InferListArgs, toListQuery } from "#/lib/lists/query";
+import type { InferListArgs, OfferArgs } from "#/lib/lists/query";
 import { type Language, languageSchema } from "#/lib/schemas/common/localized";
 import {
 	type FoodFields,
@@ -37,8 +37,13 @@ import { isImportingFoods } from "./food_imports";
 import { countFoods, readFoods, searchFoods } from "./foods";
 import { advanceJob, startJob } from "./jobs";
 import { searchWords } from "./lists";
+import { usesOf } from "./recipe_uses";
 import { withAuthors } from "./users";
-import { listOfWorkspace, searchWorkspace } from "./workspace_lists";
+import {
+	listOfWorkspace,
+	offerFromWorkspace,
+	searchWorkspace,
+} from "./workspace_lists";
 import { getWorkspace } from "./workspaces";
 
 /** How many search results to compare with a name. */
@@ -48,7 +53,6 @@ const MAX_SUGGESTIONS = 5;
 /** Foods that the workspace has already are read, but not suggested. */
 const MAX_FOODS_READ = 30;
 const FOODS_PER_BATCH = 50;
-const MAX_OFFERED = 20;
 
 /** Null for an unknown address and for an ingredient of another workspace. */
 export async function getIngredient(
@@ -103,19 +107,40 @@ export function listIngredients(
 	});
 }
 
-/** The best matches for a name that someone is typing, without archived ones. */
+/** What a picker offers. The ones in recipes are for filtering recipes. */
 export async function offerIngredients(
 	ctx: Reader,
 	workspace: Doc<"workspaces">,
-	{ text, language }: { text: string; language: Language },
+	{
+		onlyInRecipes,
+		...args
+	}: OfferArgs & { language: Language; onlyInRecipes?: boolean },
 ) {
-	const { page } = await listIngredients(ctx, workspace, {
-		...toListQuery(ingredientList, ingredientList.parse("")),
-		search: text,
-		language,
-		paginationOpts: { numItems: MAX_OFFERED, cursor: null },
-	});
-	return page;
+	const { page, ...paging } = await offerFromWorkspace(
+		ctx,
+		"ingredients",
+		workspace,
+		args,
+	);
+	if (!onlyInRecipes) return { ...paging, page };
+	const uses = await Promise.all(
+		page.map(({ _id }) =>
+			usesOf(ctx, workspace, { ingredientId: _id }).first(),
+		),
+	);
+	return { ...paging, page: page.filter((_, index) => uses[index]) };
+}
+
+/** The ingredients that someone picked, also archived ones, without unknown ids. */
+export async function getPickedIngredients(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	ids: string[],
+) {
+	const found = await Promise.all(
+		ids.map((id) => getIngredient(ctx, workspace, id)),
+	);
+	return found.filter((ingredient) => ingredient !== null);
 }
 
 /** An ingredient that already has one of these names, also as another name. */

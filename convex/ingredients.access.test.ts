@@ -1,4 +1,4 @@
-import type { FunctionArgs } from "convex/server";
+import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { expect, test } from "vitest";
 import { ingredientList } from "#/lib/lists/ingredients";
 import { toListQuery } from "#/lib/lists/query";
@@ -76,7 +76,13 @@ test("outsiders can neither see nor change ingredients", async () => {
 			() => user.query(get, { workspaceId, id: ingredientId }),
 			() => user.query(find, { workspaceId, names: ["Leek"] }),
 			() => user.query(preview, { workspaceId, id: ingredientId }),
-			() => user.query(search, { workspaceId, text: "", language: "en" }),
+			() =>
+				user.query(search, {
+					workspaceId,
+					text: "",
+					language: "en",
+					paginationOpts: { numItems: 25, cursor: null },
+				}),
 			() => user.mutation(create, { workspaceId, ...leek }),
 			() => user.mutation(update, { ...one, category: "other" }),
 			() => user.mutation(archive, one),
@@ -197,8 +203,13 @@ test("tells when a name is taken, in any language", async () => {
 test("a picker offers the best matches, but no archived ones", async () => {
 	const { member, workspaceId, add } = await setup();
 	const offered = async (text: string, language: Language = "en") => {
-		const found = await member.query(search, { workspaceId, text, language });
-		return found.map(({ name }) => name[language]);
+		const { page } = await member.query(search, {
+			workspaceId,
+			text,
+			language,
+			paginationOpts: { numItems: 25, cursor: null },
+		});
+		return page.map(({ name }) => name[language]);
 	};
 	await add({ name: { en: "Potato", de: "Kartoffel" }, category: "produce" });
 	const ingredientId = await add(leek);
@@ -213,6 +224,35 @@ test("a picker offers the best matches, but no archived ones", async () => {
 	expect(shown).toMatchObject({ name: leek.name, nutrition: leek.nutrition });
 	expect(shown?.archivedAt).toBeDefined();
 	expect(await member.query(preview, { workspaceId, id: "gone" })).toBeNull();
+});
+
+test("a picker gets every match page by page, with the exact name first", async () => {
+	const { member, workspaceId, add } = await setup();
+	const all = ["Salt flakes", "Salt cod", "Salt pork", "Salt", "Salt lemon"];
+	for (const en of all) await add({ name: { en }, category: "other" });
+
+	for (const text of ["", "SALT"]) {
+		const pages: (string | undefined)[][] = [];
+		let cursor: string | null = null;
+		let isDone = false;
+		while (!isDone) {
+			const found: FunctionReturnType<typeof search> = await member.query(
+				search,
+				{
+					workspaceId,
+					text,
+					language: "en",
+					paginationOpts: { numItems: 2, cursor },
+				},
+			);
+			pages.push(found.page.map(({ name }) => name.en));
+			cursor = found.continueCursor;
+			isDone = found.isDone;
+		}
+		expect(pages.length).toBeGreaterThan(2);
+		expect(pages[0][0]).toBe("Salt");
+		expect(pages.flat().sort()).toEqual([...all].sort());
+	}
 });
 
 test("an ingredient comes from another one, but never from itself", async () => {

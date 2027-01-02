@@ -18,7 +18,8 @@ import { typedKeys } from "#/lib/typed-keys";
 
 export const PAGE_SIZE = 25;
 
-const MAX_SEARCH_LENGTH = 200;
+export const MAX_SEARCH_LENGTH = 200;
+export const MAX_PICKED = 100;
 
 export const paginationOptsSchema = z.object({
 	numItems: z.number().int().min(1).max(100),
@@ -28,6 +29,16 @@ export const paginationOptsSchema = z.object({
 });
 
 export type PaginationOpts = z.infer<typeof paginationOptsSchema>;
+
+/** The arguments of a query that offers records to pick, for `useRecordSearch`. */
+export const offerArgsSchema = z.object({
+	text: z.string().max(MAX_SEARCH_LENGTH),
+	paginationOpts: paginationOptsSchema,
+});
+export type OfferArgs = z.infer<typeof offerArgsSchema>;
+
+/** The ids of picked records whose names someone needs. From an address, so any text. */
+export const pickedIdsSchema = z.array(z.string()).max(MAX_PICKED);
 
 /** What a paged query returns, for its `returns`. */
 export function pageOf<TItem extends z.ZodType>(item: TItem) {
