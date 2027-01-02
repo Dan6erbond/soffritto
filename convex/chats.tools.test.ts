@@ -59,6 +59,26 @@ async function seedTools() {
 	return { t, ...seed, ingredientId, use, show, undo };
 }
 
+test("the AI can write markdown notes on ingredients and read them back", async () => {
+	const { use, show, ingredientId } = await seedTools();
+	await use([
+		{
+			tool: "update_ingredient",
+			args: {
+				ingredientId,
+				notes: { en: "Store **chilled** and rinse well." },
+			},
+		},
+	]);
+	const { results } = await use([
+		{ tool: "get_ingredient", args: { id: ingredientId } },
+	]);
+	expect(JSON.parse(results[0])).toMatchObject({
+		notes: { en: "Store **chilled** and rinse well." },
+	});
+	expect((await show())?.notes?.en).toBeDefined();
+});
+
 test("the AI looks things up, and gets no address of a photo", async () => {
 	const { use, ingredientId } = await seedTools();
 	const { results } = await use(

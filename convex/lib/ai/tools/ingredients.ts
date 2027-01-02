@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ingredientList } from "#/lib/lists/ingredients";
 import { listArgsOf, PAGE_SIZE, toListQuery } from "#/lib/lists/query";
 import { idField } from "#/lib/schemas/common/id";
-import { languageSchema } from "#/lib/schemas/common/localized";
+import { languageSchema, localized } from "#/lib/schemas/common/localized";
 import { foodCategorySchema } from "#/lib/schemas/food";
 import {
 	archiveIngredientsSchema,
@@ -12,7 +12,10 @@ import {
 	updateIngredientSchema,
 	updateIngredientsSchema,
 } from "#/lib/schemas/ingredient";
-import { richTextToMarkdown } from "#/lib/schemas/rich-text-markdown";
+import {
+	markdownRichTextCodec,
+	richTextToMarkdown,
+} from "#/lib/schemas/rich-text-markdown";
 import { api } from "../../../_generated/api";
 import { type ConvexTool, convexTool } from "../convex_tool";
 
@@ -21,8 +24,13 @@ const ingredientId = idField(
 	"The _id of the ingredient, from another tool",
 );
 
-/** The AI can't upload photos, and formatted text needs a converter first. */
-const notForAi = { photo: true, notes: true } as const;
+const aiNotes = localized(markdownRichTextCodec)
+	.optional()
+	.describe("Notes in Markdown");
+const aiUpdateNotes = localized(markdownRichTextCodec)
+	.nullable()
+	.optional()
+	.describe("Notes in Markdown; null clears");
 
 const listArgs = listArgsOf(ingredientList);
 
@@ -86,7 +94,9 @@ export const ingredientTools: ConvexTool[] = [
 			"Add a new ingredient to the workspace. Look for an existing one first, also under other names.",
 		kind: "create",
 		fn: api.ingredients.create,
-		input: createIngredientSchema.omit({ ...notForAi, foodId: true }),
+		input: createIngredientSchema
+			.omit({ photo: true, foodId: true })
+			.extend({ notes: aiNotes }),
 		toResult: (_id) => ({ _id }),
 	}),
 	convexTool({
@@ -95,7 +105,9 @@ export const ingredientTools: ConvexTool[] = [
 			"Change one ingredient. Send only the fields that change. null clears a field.",
 		kind: "write",
 		fn: api.ingredients.update,
-		input: updateIngredientSchema.omit(notForAi).extend({ ingredientId }),
+		input: updateIngredientSchema
+			.omit({ photo: true })
+			.extend({ ingredientId, notes: aiUpdateNotes }),
 		toResult: () => "Changed",
 	}),
 	convexTool({
@@ -106,7 +118,7 @@ export const ingredientTools: ConvexTool[] = [
 		fn: api.ingredients.updateMany,
 		input: updateIngredientsSchema.extend({
 			changes: updateIngredientsSchema.shape.changes.element
-				.omit({ notes: true })
+				.extend({ notes: aiUpdateNotes })
 				.array()
 				.min(1)
 				.max(50)
