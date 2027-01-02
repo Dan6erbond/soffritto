@@ -28,11 +28,13 @@ export function convexPersistence(
 		chatId,
 		runId,
 		onFiles,
+		withEvidence,
 	}: {
 		chatId: Id<"chats">;
 		runId: Id<"chatRuns">;
 		/** Gets what was attached to the messages, which isn't part of them. */
 		onFiles?: (files: { id: string; files: SentFile[] }[]) => Promise<void>;
+		withEvidence?: (message: ModelMessage) => ModelMessage;
 	},
 ) {
 	const chat = { workspaceId: ctx.workspace._id, chatId };
@@ -79,7 +81,9 @@ export function convexPersistence(
 			return loaded;
 		},
 		async saveThread(_threadId, transcript) {
-			const next = transcript.map(toSaved);
+			const next = transcript.map((message) =>
+				toSaved(withEvidence?.(message) ?? message),
+			);
 			const changed = next
 				.map((message, position) => ({ position, message }))
 				.filter(({ position, message }) => saved[position] !== message);

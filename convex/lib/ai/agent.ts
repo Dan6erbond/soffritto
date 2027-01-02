@@ -33,7 +33,7 @@ import { mentionsPrompt } from "./prompts/mentions";
 import { searchPrompt, withoutSearchPrompt } from "./prompts/search";
 import { titlePrompt } from "./prompts/title";
 import { toolsPrompt, withoutToolsPrompt } from "./prompts/tools";
-import { searchTools, withEarlierSearches } from "./search";
+import { searchEvidence, searchTools, withEarlierSearches } from "./search";
 import { saveStream } from "./stream";
 import { chatTools, talkingTools } from "./tools";
 import { endsWithSuggestion } from "./tools/suggest_reply";
@@ -147,6 +147,7 @@ export async function answerChat(
 		const countChange = changeCounter();
 		let number = 0;
 		const fileParts: FileParts = new Map();
+		const evidence = searchEvidence();
 		const failure = await saveStream(
 			chat({
 				...agentOptions,
@@ -177,10 +178,12 @@ export async function answerChat(
 					}),
 				],
 				middleware: [
+					evidence.middleware,
 					withPersistence(
 						convexPersistence(ctx, {
 							chatId: run.chatId,
 							runId,
+							withEvidence: evidence.include,
 							onFiles: async (files) => {
 								const read = await readFiles(ctx, files, run.readable);
 								for (const [id, parts] of read) fileParts.set(id, parts);
