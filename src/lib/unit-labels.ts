@@ -1,5 +1,5 @@
 import { m } from "#/paraglide/messages";
-import type { Unit } from "./schemas/common/amount";
+import type { MeasureRegion, Unit } from "./schemas/common/amount";
 
 /** Each unit for an amount, as in 1 cup and 2 cups. */
 export const unitLabels: Record<Unit, (amount: { count: number }) => string> = {
@@ -17,4 +17,11 @@ export const unitLabels: Record<Unit, (amount: { count: number }) => string> = {
 	fl_oz: m.unit_fl_oz,
 	pinch: m.unit_pinch,
 	piece: m.unit_piece,
+};
+
+export const measureRegionLabels: Record<MeasureRegion, () => string> = {
+	metric: m.measure_region_metric,
+	us: m.measure_region_us,
+	uk: m.measure_region_uk,
+	australia: m.measure_region_australia,
 };

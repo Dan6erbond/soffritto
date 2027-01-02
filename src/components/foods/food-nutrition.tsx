@@ -4,6 +4,7 @@ import { ChoiceToggle } from "#/components/choices/choice-toggle";
 import { Section } from "#/components/section";
 import { useLocalized } from "#/hooks/use-localized";
 import { formatNumber } from "#/lib/format-number";
+import type { MeasureRegion } from "#/lib/schemas/common/amount";
 import type { FoodFields } from "#/lib/schemas/food";
 import { toGrams } from "#/lib/units";
 import { m } from "#/paraglide/messages";
@@ -14,8 +15,11 @@ const PER_100_G = "100g";
 /** The nutrition of 100 g, or of one of the measures whose weight is known. */
 export function FoodNutrition({
 	food,
+	region,
 }: {
 	food: Pick<FoodFields, "nutrition" | "gramsPerMl" | "measures">;
+	/** Whose spoons and cups the measures are counted in. */
+	region: MeasureRegion;
 }) {
 	const localize = useLocalized();
 	const [picked, setPicked] = useState(PER_100_G);
@@ -23,7 +27,7 @@ export function FoodNutrition({
 	if (!nutrition) return null;
 
 	const portions = measures.flatMap(({ id, name }) => {
-		const grams = toGrams({ value: 1, measureId: id }, food);
+		const grams = toGrams({ value: 1, measureId: id }, food, region);
 		if (grams === undefined) return [];
 		const label = m.nutrition_of_measure({
 			measure: localize(name)?.value ?? "",

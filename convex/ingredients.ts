@@ -12,6 +12,9 @@ import {
 	foundIngredientsSchema,
 	ingredientNameSchema,
 	ingredientRowSchema,
+	matchedFoodSchema,
+	matchedIngredientSchema,
+	matchedNamesSchema,
 	previewedIngredientSchema,
 	shownIngredientSchema,
 	updateIngredientSchema,
@@ -32,9 +35,12 @@ import {
 	findIngredient,
 	findIngredients,
 	listIngredientsWithPhotos,
+	matchFoods as listMatchedFoods,
 	suggestFoods as listSuggestedFoods,
+	matchIngredients,
 	offerIngredients,
 	pickFood,
+	previewIngredient,
 	requireIngredient,
 	restoreIngredient,
 	addFoodBatch as saveFoodBatch,
@@ -42,6 +48,7 @@ import {
 	startAddingFoods,
 	updateIngredient,
 } from "./lib/ingredients";
+import { listUsedIngredients } from "./lib/recipe_uses";
 
 const ingredientId = idField("ingredients");
 const ingredientListArgs = listArgsOf(ingredientList);
@@ -63,7 +70,7 @@ export const preview = workspaceQuery({
 	// From a mention in a text, so it can be any text.
 	args: { id: z.string() },
 	returns: previewedIngredientSchema.nullable(),
-	handler: (ctx, { id }) => showIngredient(ctx, ctx.workspace, id),
+	handler: (ctx, { id }) => previewIngredient(ctx, ctx.workspace, id),
 });
 
 export const search = workspaceQuery({
@@ -82,6 +89,26 @@ export const findMany = workspaceQuery({
 	args: findIngredientsSchema,
 	returns: foundIngredientsSchema.array(),
 	handler: (ctx, { names }) => findIngredients(ctx, ctx.workspace, names),
+});
+
+export const match = workspaceQuery({
+	args: { names: matchedNamesSchema },
+	returns: z.array(matchedIngredientSchema.nullable()),
+	handler: (ctx, { names }) => matchIngredients(ctx, ctx.workspace, names),
+});
+
+/** The starter foods for names that no ingredient has. */
+export const matchFoods = workspaceQuery({
+	args: { names: matchedNamesSchema, language: languageSchema },
+	returns: z.array(matchedFoodSchema.nullable()),
+	handler: (ctx, { names, language }) => listMatchedFoods(ctx, names, language),
+});
+
+/** The ones that are in any recipe, to filter recipes by. */
+export const listUsed = workspaceQuery({
+	args: {},
+	returns: z.array(ingredientNameSchema),
+	handler: (ctx) => listUsedIngredients(ctx, ctx.workspace),
 });
 
 export const create = workspaceMutation({

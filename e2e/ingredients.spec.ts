@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { api } from "#convex/api";
 import { convexAs, expect, test } from "./fixtures";
+import { drawPhoto } from "./photos";
 
 const cards = (page: Page) => page.getByRole("main").getByRole("listitem");
 
@@ -34,6 +35,7 @@ async function addIngredient(
 
 test("adds an ingredient in two languages, and changes only what was edited", async ({
 	page,
+	user,
 	workspace,
 }) => {
 	const name = await openForm(page, workspace);
@@ -60,6 +62,11 @@ test("adds an ingredient in two languages, and changes only what was edited", as
 	await page.reload();
 	await expect(drawer.getByRole("strong")).toHaveText("dry");
 	await expect(page).toHaveTitle(/^Garlic · Ingredients · /);
+	await expect(drawer.getByText(user.username)).toHaveCount(2);
+	await drawer.getByRole("button", { name: "now" }).first().hover();
+	const { format } = new Intl.DateTimeFormat("en", { dateStyle: "full" });
+	await expect(page.getByText(format())).toBeVisible();
+	await page.mouse.move(0, 0);
 
 	await drawer.getByRole("link", { name: "Edit" }).click();
 	const notes = page.getByRole("textbox", { name: "Notes" });
@@ -258,18 +265,6 @@ test("weighs measures through each other, and shows the nutrition of one", async
 	await expect(drawer).toContainText("150");
 	await expect(drawer).not.toContainText("Toe");
 });
-
-/** A small picture that the browser draws, so the upload has something real to shrink. */
-const drawPhoto = async (page: Page, name: string) => {
-	const base64 = await page.evaluate(() => {
-		const canvas = document.createElement("canvas");
-		canvas.width = 2400;
-		canvas.height = 1200;
-		canvas.getContext("2d")?.fillRect(0, 0, 1200, 1200);
-		return canvas.toDataURL("image/png").split(",")[1] ?? "";
-	});
-	return { name, mimeType: "image/png", buffer: Buffer.from(base64, "base64") };
-};
 
 test("uploads a photo, shows it in the list, and removes it", async ({
 	page,

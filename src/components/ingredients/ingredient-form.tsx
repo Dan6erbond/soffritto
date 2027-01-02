@@ -14,7 +14,10 @@ import { FieldLegend, FieldSet } from "#/components/ui/field";
 import { useLocalized } from "#/hooks/use-localized";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { ingredientLink } from "#/lib/links";
+import { scalingOf } from "#/lib/recipes/scale";
+import { scalingIcons, scalingLabels } from "#/lib/scalings";
 import { pickLanguage } from "#/lib/schemas/common/localized";
+import { scalingSchema } from "#/lib/schemas/common/scaling";
 import type { SuggestedFood } from "#/lib/schemas/food-data";
 import {
 	ingredientFormSchema,
@@ -128,6 +131,33 @@ export const IngredientForm = withForm({
 							)
 						}
 					</form.Subscribe>
+				</FieldSet>
+				<FieldSet>
+					<FieldLegend variant="label">{m.scaling()}</FieldLegend>
+					<form.Subscribe selector={(state) => state.values.category}>
+						{(category) => (
+							<form.AppField name="scaling">
+								{(field) => (
+									<field.ChoiceField
+										label={m.scaling_label()}
+										description={m.scaling_hint()}
+										choices={scalingSchema.options}
+										labels={scalingLabels}
+										icons={scalingIcons}
+										fallback={scalingOf({ category: category ?? undefined })}
+									/>
+								)}
+							</form.AppField>
+						)}
+					</form.Subscribe>
+					<form.AppField name="isWholeOnly">
+						{(field) => (
+							<field.SwitchField
+								label={m.ingredient_whole_only()}
+								description={m.ingredient_whole_only_hint()}
+							/>
+						)}
+					</form.AppField>
 				</FieldSet>
 				<form.AppField name="notes">
 					{(field) => (

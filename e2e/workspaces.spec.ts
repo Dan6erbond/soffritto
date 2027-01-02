@@ -1,4 +1,11 @@
-import { clickToOpen, createWorkspace, expect, test } from "./fixtures";
+import { api } from "#convex/api";
+import {
+	clickToOpen,
+	convexAs,
+	createWorkspace,
+	expect,
+	test,
+} from "./fixtures";
 
 test("a new person creates a workspace, and / opens it from then on", async ({
 	page,
@@ -89,5 +96,43 @@ test("an unknown address and someone else's look the same", async ({
 	await other.page.goto(workspace.path);
 	await expect(
 		other.page.getByRole("heading", { name: "This page does not exist" }),
+	).toBeVisible();
+});
+
+test("a cup has the size of the region, which starts as the browser's", async ({
+	page,
+	workspace,
+}) => {
+	const convex = await convexAs(page);
+	const [{ _id: workspaceId }] = await convex.query(api.workspaces.list, {});
+	const id = await convex.mutation(api.ingredients.create, {
+		workspaceId,
+		name: { en: "Stock" },
+		category: "other",
+		nutrition: { kcal: 10 },
+		gramsPerMl: 1,
+		measures: [
+			{ id: "mug", name: { en: "Mug" }, amount: { value: 1, unit: "cup" } },
+		],
+	});
+	const ingredient = `${workspace.path}/ingredients/${id}`;
+	await page.goto(ingredient);
+	await expect(
+		page.getByRole("button", { name: "1 Mug (236.6 g)" }),
+	).toBeVisible();
+
+	await page.goto(`${workspace.path}/settings`);
+	const metric = page.getByRole("button", { name: "Metric" });
+	await expect(async () => {
+		await metric.click();
+		await expect(metric).toHaveAttribute("aria-pressed", "true", {
+			timeout: 1000,
+		});
+	}).toPass();
+	await expect(page.getByText("A cup is 250 ml")).toBeVisible();
+	await expect(page.getByText("Saved")).toBeVisible();
+	await page.goto(ingredient);
+	await expect(
+		page.getByRole("button", { name: "1 Mug (250 g)" }),
 	).toBeVisible();
 });
