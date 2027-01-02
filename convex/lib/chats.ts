@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { hasModel } from "#/lib/ai/features";
 import { titleFrom } from "#/lib/chats";
 import type { PaginationOpts } from "#/lib/lists/query";
+import { withoutMentionLinks } from "#/lib/mentions";
 import type { ModelChoice } from "#/lib/schemas/ai-provider";
 import type {
 	ListedMessage,
@@ -184,7 +185,7 @@ export async function sendMessage(
 		chat?._id ??
 		(await ctx.db.insert("chats", {
 			workspaceId: workspace._id,
-			title: titleFrom(text ?? ""),
+			title: titleFrom(withoutMentionLinks(text ?? "")),
 			model,
 		}));
 	if (chat) await ctx.db.patch("chats", chatId, { model });

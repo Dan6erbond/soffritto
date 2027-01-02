@@ -9,7 +9,7 @@ import {
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { convexPersistence } from "./lib/ai/persistence";
-import { finishJob, seedAi, serveAi, setupConvex } from "./test.setup";
+import { finishJob, seedAi, serveAi, setupConvex, signUp } from "./test.setup";
 
 const answer = api.chatAnswers.write;
 const { get, messages, send } = api.chats;
@@ -59,6 +59,39 @@ async function seedChat(contextWindow?: number) {
 		);
 	return { t, ...seed, ask, open, read, textsOf };
 }
+
+test("the AI reads how the mentioned records are now, and nobody else's", async () => {
+	const { t, member, workspaceId, ask, textsOf } = await seedChat();
+	const id = await member.mutation(api.ingredients.create, {
+		workspaceId,
+		name: { en: "Garlic" },
+		category: "produce",
+	});
+	const nora = await signUp(t, "nora");
+	await nora.mutation(api.workspaces.create, { name: "Elsewhere" });
+	const [elsewhere] = await nora.query(api.workspaces.list);
+	const foreign = await nora.mutation(api.ingredients.create, {
+		workspaceId: elsewhere._id,
+		name: { en: "Truffle" },
+		category: "produce",
+	});
+	const calls = serveAi(["Yes."], ["Garlic"], ["Sure."]);
+	const text = `Is [Garlic](soffritto://ingredients/${id}) like [Secret](soffritto://ingredients/${foreign})?`;
+	const chatId = await ask(text);
+	const read = calls[0].messages.at(-1)?.content;
+	expect(read).toContain(`"_id":"${id}"`);
+	expect(read).toContain('"category":"produce"');
+	expect(read).toContain('{"name":"Secret","isGone":true}');
+	expect(read).not.toContain("Truffle");
+	expect(read?.endsWith(text)).toBe(true);
+
+	// Only the link is saved, and older questions don't bring their facts again.
+	expect(await textsOf(chatId)).toEqual([text, "Yes."]);
+	await ask("Really?", chatId);
+	expect(JSON.stringify(calls.at(-1)?.messages.slice(1))).not.toContain(
+		"Mentioned ingredient",
+	);
+});
 
 test("a message gets an answer, and the chat a title", async () => {
 	const { ask, open, read, textsOf } = await seedChat();

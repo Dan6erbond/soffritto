@@ -45,6 +45,7 @@ Use English for code and comments. Comments explain surprising reasons. Put visi
 - A mutation of a tool gets a `toolCall`. Then `withUndo` keeps the old version of every record it changes in `chatActions`, and the audit fields name the model. A table whose records can be undone has an entry in `undoable` in `convex/lib/undo.ts`, which says when one is still used.
 - An error of a provider becomes one of our codes in `convex/lib/ai/failures.ts`, which the chat shows with a button to go on.
 - `MessageParts` shows what the AI wrote, with one component per type of part. A new type is one more case in it.
+- A mention in a message is a Markdown link such as `[Garlic](soffritto://ingredients/<id>)`, which only `src/lib/mentions.ts` writes and reads. A new kind of record adds its path there, and to `factsOf` in `convex/lib/mentions.ts` what the AI should know of it.
 - Text of the AI is shown with `Markdown`, which loads no pictures, because their address could carry what was said to another server.
 - A page that fills the screen has `data-fills-screen` on its `main`.
 - Tests never call a real model: `serveAi` in `convex/test.setup.ts` writes scripted answers, and in end-to-end tests the question decides about the answer, in `e2e/setup/ai-server.ts`.

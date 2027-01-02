@@ -227,3 +227,35 @@ test("a question has choices to tap, and a suggestion is taken with Tab", async 
 	await messageBox(page).press("Tab");
 	await expect(messageBox(page)).not.toBeFocused();
 });
+
+test("a message mentions an ingredient, which opens from the chat", async ({
+	page,
+	chat,
+}) => {
+	const convex = await convexAs(page);
+	const [{ _id: workspaceId }] = await convex.query(api.workspaces.list, {});
+	await convex.mutation(api.ingredients.create, {
+		workspaceId,
+		name: { en: "Garlic" },
+		category: "produce",
+	});
+	await page.goto(chat);
+	const box = messageBox(page);
+	await expect(async () => {
+		await box.fill("");
+		await box.pressSequentially("What goes with @gar");
+		await expect(page.getByRole("menuitem", { name: "Garlic" })).toBeVisible({
+			timeout: 3000,
+		});
+	}).toPass();
+	// Enter picks from the menu first, and sends only when that's closed.
+	await box.press("Enter");
+	await expect(box).toHaveText(/What goes with\s+Garlic/);
+	await expect(page).toHaveURL(chat);
+	await box.press("Enter");
+
+	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
+	const badge = page.getByRole("main").getByRole("link", { name: "Garlic" });
+	await badge.click();
+	await expect(page.getByRole("dialog", { name: "Garlic" })).toBeVisible();
+});

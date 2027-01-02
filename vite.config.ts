@@ -11,8 +11,15 @@ export default defineConfig({
 	resolve: { tsconfigPaths: true },
 	// The local Convex writes its database here all the time.
 	server: { watch: { ignored: ["**/.convex/**"] } },
-	// Node itself doesn't find "lucide-react/dynamic", which has no exports entry.
-	ssr: { noExternal: ["@convex-dev/better-auth", "lucide-react"] },
+	// Node itself doesn't find "lucide-react/dynamic", which has no exports entry, nor the
+	// files of "lexical-beautiful-mentions", which it imports without their endings.
+	ssr: {
+		noExternal: [
+			"@convex-dev/better-auth",
+			"lexical-beautiful-mentions",
+			"lucide-react",
+		],
+	},
 	plugins: [
 		devtools(),
 		convexDevEnv(),
