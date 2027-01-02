@@ -14,11 +14,11 @@ export const emptyAmount: z.input<typeof amountInput> = {
 /** A number and its unit, for a field of the form whose schema is `amountInput`. */
 export const AmountField = withFieldGroup({
 	defaultValues: emptyAmount,
-	props: { label: "" } as { label: string } & Pick<
+	props: { label: "" } as { label: string; autoFocus?: boolean } & Pick<
 		UnitFieldProps,
-		"measures" | "except"
+		"measures" | "except" | "newMeasure"
 	>,
-	render: ({ group, label, ...units }) => (
+	render: ({ group, label, autoFocus, ...units }) => (
 		<div className="grid grid-cols-2 items-start gap-2">
 			<group.AppField name="value">
 				{(field) => (
@@ -26,6 +26,7 @@ export const AmountField = withFieldGroup({
 						inputMode="decimal"
 						autoComplete="off"
 						label={label}
+						autoFocus={autoFocus}
 					/>
 				)}
 			</group.AppField>

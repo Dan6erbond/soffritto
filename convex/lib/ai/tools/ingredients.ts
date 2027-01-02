@@ -73,7 +73,7 @@ export const ingredientTools: ConvexTool[] = [
 		input: z.object({ id: ingredientId }),
 		toResult: (ingredient) =>
 			ingredient && {
-				...omit(ingredient, ["photoUrl", "foodIds"]),
+				...omit(ingredient, ["photoUrl", "foodIds", "created", "updated"]),
 				notes: ingredient.notes && mapValues(ingredient.notes, richTextToPlain),
 			},
 	}),

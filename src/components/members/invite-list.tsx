@@ -6,8 +6,10 @@ import {
 	ItemContent,
 	ItemDescription,
 	ItemGroup,
+	ItemMedia,
 	ItemTitle,
 } from "#/components/ui/item";
+import { UserAvatar } from "#/components/user-avatar";
 import { useFormatDate } from "#/hooks/use-format-date";
 import { useOpenInvites } from "#/hooks/use-invites";
 import { useSave } from "#/hooks/use-save";
@@ -29,6 +31,9 @@ export function InviteList() {
 		<ItemGroup aria-label={m.invites_title()}>
 			{invites.map(({ _id: inviteId, token, invitedBy, expiresAt }) => (
 				<Item key={inviteId} role="listitem" variant="outline">
+					<ItemMedia>
+						<UserAvatar username={invitedBy} />
+					</ItemMedia>
 					<ItemContent>
 						<ItemTitle>{m.invite_from({ username: invitedBy })}</ItemTitle>
 						<ItemDescription>

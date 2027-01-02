@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { localized } from "./schemas/common/localized";
 
 /** Codes that Convex functions throw. The interface turns them into text. */
 export const errorCodeSchema = z.enum([
@@ -13,6 +14,14 @@ export const errorCodeSchema = z.enum([
 	"last_owner",
 	"ingredient_not_found",
 	"ingredient_part_of_itself",
+	"recipe_not_found",
+	"recipe_in_itself",
+	"page_unreachable",
+	"page_too_slow",
+	"page_not_allowed",
+	"page_without_recipe",
+	"tag_not_found",
+	"tag_exists",
 	"invite_not_found",
 	"invite_used",
 	"invite_revoked",
@@ -33,14 +42,23 @@ export const errorCodeSchema = z.enum([
 	"chat_answer_running",
 	"changed_since",
 	"still_used",
+	"file_invalid",
+	"version_not_found",
+	"version_outdated",
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
 const codedErrorSchema = z.object({
-	data: z.object({ code: errorCodeSchema }),
+	data: z.object({
+		code: errorCodeSchema,
+		/** The records that the text names. */
+		names: z.array(localized(z.string())).optional(),
+	}),
 });
 
-/** The code of an error that one of our Convex functions threw on purpose. */
-export function errorCodeOf(error: unknown) {
-	return codedErrorSchema.safeParse(error).data?.data.code;
+/** What an error says that one of our Convex functions threw on purpose. */
+export function codedErrorOf(error: unknown) {
+	return codedErrorSchema.safeParse(error).data?.data;
 }
+
+export const errorCodeOf = (error: unknown) => codedErrorOf(error)?.code;

@@ -5,7 +5,8 @@ import {
 	type BeautifulMentionsMenuProps,
 	BeautifulMentionsPlugin,
 } from "lexical-beautiful-mentions";
-import { Children, type PropsWithChildren } from "react";
+import { AtSign } from "lucide-react";
+import { Children, type PropsWithChildren, useContext } from "react";
 import { entityTypes } from "#/components/entities/entity-types";
 import { entitySearchQuery } from "#/components/entities/use-entity-search";
 import {
@@ -17,6 +18,7 @@ import { useLocalized } from "#/hooks/use-localized";
 import { useWorkspace } from "#/hooks/use-workspace";
 import { entityKindSchema } from "#/lib/schemas/entity";
 import { m } from "#/paraglide/messages";
+import { LocalMentionsContext } from "./local-mentions";
 
 export const MENTION_TRIGGER = "@";
 
@@ -27,27 +29,36 @@ export function MentionMenu() {
 	const workspace = useWorkspace();
 	const queryClient = useQueryClient();
 	const localize = useLocalized();
+	const local = useContext(LocalMentionsContext);
 
 	async function search(_trigger: string, text?: string | null) {
+		const offered = local?.offer?.(text?.trim() ?? "") ?? [];
 		const found = await Promise.all(
 			entityKindSchema.options.map(async (kind) => {
 				const entities = await queryClient.ensureQueryData(
 					entitySearchQuery(kind, workspace, text?.trim() ?? ""),
 				);
-				return entities.map(({ _id: id, name }) => ({
+				const others = entities.filter(
+					({ _id }) => !offered.some(({ record }) => record === _id),
+				);
+				return others.map(({ _id: id, name }) => ({
 					value: localize(name)?.value ?? "",
 					kind,
 					id,
 				}));
 			}),
 		);
-		return found.flat();
+		return [
+			...offered.map(({ record: _, ...mention }) => mention),
+			...found.flat(),
+		];
 	}
 
 	return (
 		<BeautifulMentionsPlugin
 			triggers={triggers}
 			onSearch={search}
+			onMenuItemSelect={({ data }) => local?.onPick?.(String(data?.id))}
 			searchDelay={150}
 			creatable={false}
 			insertOnBlur={false}
@@ -104,8 +115,9 @@ function MenuItem({
 	children: _children,
 	...props
 }: BeautifulMentionsMenuItemProps) {
-	const kind = entityKindSchema.parse(item.data?.kind);
-	const { icon: Icon } = entityTypes[kind];
+	const local = useContext(LocalMentionsContext);
+	const { data: kind } = entityKindSchema.safeParse(item.data?.kind);
+	const Icon = kind ? entityTypes[kind].icon : (local?.icon ?? AtSign);
 	return (
 		<li
 			{...props}

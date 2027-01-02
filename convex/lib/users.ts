@@ -1,3 +1,5 @@
+import type { AuditFields } from "#/lib/schemas/common/auditable";
+import type { Authors } from "#/lib/schemas/common/authors";
 import {
 	type CurrentUser,
 	instanceRoleSchema,
@@ -49,4 +51,16 @@ export async function getUser(ctx: QueryCtx, id: string) {
 	const user = await authComponent.getAnyUserById(ctx, id);
 	if (!user) throw new Error(`There is no user ${id}`);
 	return publicUser(user);
+}
+
+/** A record with the people who created and last changed it, for its own page. */
+export async function withAuthors<
+	T extends AuditFields & { _creationTime: number },
+>(ctx: QueryCtx, record: T): Promise<T & Authors> {
+	const { createdBy, _creationTime, updatedBy, updatedAt } = record;
+	return {
+		...record,
+		created: { by: await getUser(ctx, createdBy), at: _creationTime },
+		updated: { by: await getUser(ctx, updatedBy), at: updatedAt },
+	};
 }

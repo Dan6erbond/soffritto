@@ -10,20 +10,62 @@ import {
 	type Language,
 	type Localized,
 	languageSchema,
+	pickLanguage,
 } from "#/lib/schemas/common/localized";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 import { fieldContext, useFieldContext } from "./form-context";
+import { useFormLanguage } from "./form-language";
 import { useFieldError } from "./use-field-error";
 
 interface LocalizedFieldProps {
 	label: string;
-	/** The input for one language: any of our field components, with this label. */
-	children: (input: { label: string }) => ReactNode;
+	/** The input for one language: any of our field components, with these props. */
+	children: (input: { label: string; placeholder?: string }) => ReactNode;
 }
 
-/** One input per language. Starts in the reader's language, and others can be added. */
-export function LocalizedField({ label, children }: LocalizedFieldProps) {
+/**
+ * One input per language. Starts in the reader's language, and others can be added.
+ * Inside a `FormLanguageProvider`, it's only the input of the language chosen there.
+ */
+export function LocalizedField(props: LocalizedFieldProps) {
+	const chosen = useFormLanguage();
+	return chosen ? (
+		<ChosenLanguage {...props} language={chosen.language} />
+	) : (
+		<EveryLanguage {...props} />
+	);
+}
+
+function ChosenLanguage({
+	label,
+	language,
+	children,
+}: LocalizedFieldProps & { language: Language }) {
+	const field = useFieldContext<Localized<unknown> | undefined>();
+	const error = useFieldError();
+	// What to translate, where nothing is written yet.
+	const other = pickLanguage(field.state.value, language)?.value;
+
+	return (
+		<FieldSet data-invalid={!!error} className="gap-2" lang={language}>
+			<LanguageInput
+				// The editor keeps its text otherwise.
+				key={language}
+				form={field.form}
+				name={`${field.name}.${language}`}
+			>
+				{children({
+					label,
+					placeholder: typeof other === "string" ? other : undefined,
+				})}
+			</LanguageInput>
+			{error && <FieldError>{error}</FieldError>}
+		</FieldSet>
+	);
+}
+
+function EveryLanguage({ label, children }: LocalizedFieldProps) {
 	const field = useFieldContext<Localized<unknown> | undefined>();
 	const error = useFieldError();
 	const values = field.state.value ?? {};

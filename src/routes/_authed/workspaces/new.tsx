@@ -11,6 +11,7 @@ import { workspacesQuery } from "#/hooks/use-workspace";
 import { workspaceLink } from "#/lib/links";
 import { createWorkspaceSchema } from "#/lib/schemas/workspace";
 import { workspaceSlugs } from "#/lib/slugs";
+import { guessMeasureRegion } from "#/lib/units";
 import { m } from "#/paraglide/messages";
 import { api } from "#convex/api";
 
@@ -38,7 +39,10 @@ function NewWorkspace() {
 		defaultValues: { name: "" },
 		validators: { onChange: createWorkspaceSchema },
 		onSubmit: parsedSubmit(createWorkspaceSchema, async (values) => {
-			const slug = await create.mutateAsync(values);
+			const slug = await create.mutateAsync({
+				...values,
+				measureRegion: guessMeasureRegion(navigator.language),
+			});
 			await navigate(workspaceLink({ slug }));
 		}),
 	});

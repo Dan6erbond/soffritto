@@ -1,5 +1,6 @@
 import { mapValues } from "es-toolkit";
 import { z } from "zod";
+import { authorsSchema } from "./common/authors";
 import { idField } from "./common/id";
 import { namedSchema } from "./common/named";
 import { searchableSchema } from "./common/searchable";
@@ -47,7 +48,7 @@ export const listedFoodSchema = foodSchema
 export type ListedFood = z.infer<typeof listedFoodSchema>;
 
 /** All that people see of a food. */
-export const foodDetailsSchema = listedFoodSchema.extend(
-	foodFieldsSchema.shape,
-);
+export const foodDetailsSchema = listedFoodSchema
+	.extend(foodFieldsSchema.shape)
+	.extend(authorsSchema.shape);
 export type FoodDetails = z.infer<typeof foodDetailsSchema>;

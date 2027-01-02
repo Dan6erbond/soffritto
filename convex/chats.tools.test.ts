@@ -84,7 +84,9 @@ test("a change clears fields, names the model, and can be undone by everyone", a
 	const { toolCall } = await use([
 		{ tool: "update_ingredient", args: { ingredientId, nutrition: null } },
 	]);
-	expect(await show()).toEqual({
+	const updated = await show();
+	expect(updated?.nutrition).toBeUndefined();
+	expect(updated).toMatchObject({
 		_id: ingredientId,
 		name: leek.name,
 		category: "produce",

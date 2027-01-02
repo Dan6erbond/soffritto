@@ -12,6 +12,8 @@ export const ingredientFieldLabels: Record<
 	nutrition: m.nutrition,
 	gramsPerMl: m.food_weights,
 	measures: m.food_measures,
+	scaling: m.scaling_label,
+	isWholeOnly: m.ingredient_whole_only,
 	partOf: m.ingredient_origin,
 	notes: m.ingredient_notes,
 	photoId: m.photo,

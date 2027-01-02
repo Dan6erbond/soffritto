@@ -115,6 +115,24 @@ export function emptyRichText(): EditorState {
 	};
 }
 
+/** One paragraph without formatting, such as from a paste. */
+export function plainToRichText(text: string): EditorState {
+	const state = emptyRichText();
+	const [paragraph] = state.root.children;
+	paragraph.children = [
+		{
+			type: "text",
+			version: 1,
+			text,
+			format: 0,
+			detail: 0,
+			mode: "normal",
+			style: "",
+		},
+	];
+	return state;
+}
+
 /** The stored text as nodes, or `undefined` if it's damaged. */
 export function parseRichText(stored: string) {
 	try {
