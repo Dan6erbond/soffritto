@@ -20,6 +20,33 @@ export interface ListColumn<TRow> extends DataTableColumnConfig {
 	sortDescFirst?: boolean;
 }
 
+/** Choices that are records, which load while someone types. */
+export interface RecordOptions {
+	found: ColumnSelectOption[];
+	/** Those that were picked, wherever they are in the list. */
+	picked: ColumnSelectOption[];
+	isSearching: boolean;
+	isDone: boolean;
+	canLoadMore: boolean;
+	loadMore: () => void;
+}
+
+/** A hook. It asks for nothing while `typed` is undefined. */
+export type UseRecordOptions = (
+	typed: string | undefined,
+	picked: string[],
+) => RecordOptions;
+
+type ColumnOptions =
+	| { options: () => ColumnSelectOption[]; useOptions?: never }
+	| { options?: never; useOptions: UseRecordOptions };
+
+declare module "#/lib/data-table-types" {
+	interface DataTableColumnMeta {
+		useOptions?: UseRecordOptions;
+	}
+}
+
 /**
  * What a page adds to each column. It's not part of the list config, because Convex can't
  * load translated texts. They are functions, so they follow the language.
@@ -28,8 +55,8 @@ export type ColumnTexts<TColumns> = {
 	[K in keyof TColumns]: { header: () => string } & (TColumns[K] extends {
 		variant: "select";
 	}
-		? { options: () => ColumnSelectOption[] }
-		: { options?: never });
+		? ColumnOptions
+		: { options?: never; useOptions?: never });
 };
 
 export interface ListConfig<TRow, TColumns>
@@ -128,12 +155,12 @@ export function tableColumnsOf<TRow extends RowData, TColumns>(
 	cells?: TableCells<TRow, TColumns>,
 ): ColumnDef<DataTableFeatures, TRow>[] {
 	return Object.entries(columns).map(([id, column]) => {
-		const { header, options } = texts[id as keyof TColumns];
+		const { header, options, useOptions } = texts[id as keyof TColumns];
 		return {
 			id,
 			accessorFn: accessorOf(id, column),
 			sortDescFirst: column.sortDescFirst ?? false,
-			meta: { options: options?.(), label: header() },
+			meta: { options: options?.(), useOptions, label: header() },
 			...(cells && tableCellOf(cells[id as keyof TColumns])),
 		};
 	});
