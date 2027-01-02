@@ -104,6 +104,7 @@
     "lexical": "0.54.0",
     "lexical-beautiful-mentions": "0.1.48",
     "lucide-react": "^0.577.0",
+    "marked": "^18.4.5",
     "next-themes": "^0.4.6",
     "nitro": "3.0.261211-rc",
     "node-fetch": "3.3.2",

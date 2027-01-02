@@ -7,6 +7,7 @@ import {
 	type Localized,
 	languageSchema,
 	localized,
+	perLanguage,
 } from "#/lib/schemas/common/localized";
 import { updateSchemaOf } from "#/lib/schemas/common/update";
 import {
@@ -30,7 +31,9 @@ const aiLineSchema = recipeLineSchema.extend({
 });
 
 const aiStepSchema = recipeStepSchema.extend({
-	text: localized(markdownRichTextCodec).describe("Step text in Markdown"),
+	text: localized(markdownRichTextCodec).describe(
+		`Step text in Markdown. ${perLanguage}`,
+	),
 });
 
 const aiCreateRecipeSchema = createRecipeSchema
@@ -38,7 +41,7 @@ const aiCreateRecipeSchema = createRecipeSchema
 	.extend({
 		description: localized(markdownRichTextCodec)
 			.optional()
-			.describe("Description in Markdown"),
+			.describe(`Description in Markdown. ${perLanguage}`),
 		lines: z
 			.array(aiLineSchema)
 			.max(200)

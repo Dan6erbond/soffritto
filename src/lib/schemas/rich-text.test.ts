@@ -144,4 +144,21 @@ describe("markdown conversion", () => {
 		expect(richTextSchema.safeParse(stored).success).toBe(true);
 		expect(richTextToPlain(stored)).toBe("Click here now.");
 	});
+
+	test.each([
+		"",
+		"   ",
+		"Chop the **onions",
+		"Simmer *gently",
+		"Skip ~~sugar",
+		"See [the guide](https://example",
+		"Add [Garlic](soffritto://ingredients/",
+		"#",
+		">",
+		"- ",
+		"1. ",
+	])("handles partial streaming markdown safely: %j", (partial) => {
+		const stored = JSON.stringify(markdownToRichText(partial));
+		expect(richTextSchema.safeParse(stored).success).toBe(true);
+	});
 });

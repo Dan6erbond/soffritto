@@ -3,7 +3,11 @@ import { z } from "zod";
 import { ingredientList } from "#/lib/lists/ingredients";
 import { listArgsOf, PAGE_SIZE, toListQuery } from "#/lib/lists/query";
 import { idField } from "#/lib/schemas/common/id";
-import { languageSchema, localized } from "#/lib/schemas/common/localized";
+import {
+	languageSchema,
+	localized,
+	perLanguage,
+} from "#/lib/schemas/common/localized";
 import { foodCategorySchema } from "#/lib/schemas/food";
 import {
 	archiveIngredientsSchema,
@@ -26,11 +30,11 @@ const ingredientId = idField(
 
 const aiNotes = localized(markdownRichTextCodec)
 	.optional()
-	.describe("Notes in Markdown");
+	.describe(`Notes in Markdown. ${perLanguage}`);
 const aiUpdateNotes = localized(markdownRichTextCodec)
 	.nullable()
 	.optional()
-	.describe("Notes in Markdown; null clears");
+	.describe(`Notes in Markdown; null clears. ${perLanguage}`);
 
 const listArgs = listArgsOf(ingredientList);
 

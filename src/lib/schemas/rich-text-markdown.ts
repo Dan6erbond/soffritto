@@ -1,3 +1,4 @@
+import { marked, type Token, type Tokens } from "marked";
 import { z } from "zod";
 import { mentionLink, parseMentionUrl } from "../mentions";
 import { entityKindSchema } from "./entity";
@@ -14,6 +15,7 @@ import {
 } from "./rich-text";
 
 type InlineNode = Exclude<RichTextNode, RichTextBlock>;
+type LinkChildNode = Exclude<InlineNode, { type: "link" | "autolink" }>;
 type ListItemNode = RichTextList["children"][number];
 
 const textNode = (text: string, format = 0): InlineNode => ({
@@ -28,249 +30,227 @@ const textNode = (text: string, format = 0): InlineNode => ({
 
 const lineBreakNode = (): InlineNode => ({ type: "linebreak", version: 1 });
 
-/** Parses bold, italic, strikethrough, links and soffritto:// mentions into Lexical inline nodes. */
-function parseInline(source: string, format = 0): InlineNode[] {
-	const nodes: InlineNode[] = [];
-	const pushText = (value: string, bits: number) => {
-		if (!value) return;
+function pushInlineText(nodes: InlineNode[], text: string, format: number) {
+	const lines = text.split("\n");
+	lines.forEach((line, index) => {
+		if (index > 0) nodes.push(lineBreakNode());
+		if (!line) return;
 		const previous = nodes.at(-1);
-		if (previous?.type === "text" && previous.format === bits) {
-			previous.text += value;
+		if (previous?.type === "text" && previous.format === format) {
+			previous.text += line;
 			return;
 		}
-		nodes.push(textNode(value, bits));
-	};
+		nodes.push(textNode(line, format));
+	});
+}
 
-	const pattern =
-		/\[((?:\\.|[^\]\\\n])+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)|\*\*([^*\n]+)\*\*|__([^_\n]+)__|~~([^~\n]+)~~|\*([^*\n]+)\*|_([^_\n]+)_/g;
-	let cursor = 0;
-	for (const match of source.matchAll(pattern)) {
-		const index = match.index ?? 0;
-		if (index > cursor) pushText(source.slice(cursor, index), format);
-		const [, linkLabel, linkUrl, boldStar, boldUnder, strike, itStar, itUnder] =
-			match;
-		if (linkLabel !== undefined && linkUrl !== undefined) {
-			const mention = parseMentionUrl(linkUrl);
-			if (mention) {
-				nodes.push({
-					type: "custom-beautifulMention",
-					version: 1,
-					trigger: "@",
-					value: linkLabel.replace(/\\(.)/g, "$1"),
-					data: mention,
-				});
-			} else {
-				const parsedUrl = linkUrlSchema.safeParse(linkUrl).data;
-				if (parsedUrl) {
+function inlineTokens(tokens: Token[] = [], format = 0): InlineNode[] {
+	const nodes: InlineNode[] = [];
+	for (const token of tokens) {
+		switch (token.type) {
+			case "strong":
+				nodes.push(
+					...inlineTokens(
+						(token as Tokens.Strong).tokens,
+						format | textFormats.bold,
+					),
+				);
+				break;
+			case "em":
+				nodes.push(
+					...inlineTokens(
+						(token as Tokens.Em).tokens,
+						format | textFormats.italic,
+					),
+				);
+				break;
+			case "del":
+				nodes.push(
+					...inlineTokens(
+						(token as Tokens.Del).tokens,
+						format | textFormats.strikethrough,
+					),
+				);
+				break;
+			case "br":
+				nodes.push(lineBreakNode());
+				break;
+			case "escape":
+			case "codespan":
+				pushInlineText(nodes, (token as Tokens.Codespan).text, format);
+				break;
+			case "link": {
+				const link = token as Tokens.Link;
+				const mention = parseMentionUrl(link.href);
+				if (mention) {
+					nodes.push({
+						type: "custom-beautifulMention",
+						version: 1,
+						trigger: "@",
+						value: link.text,
+						data: mention,
+					});
+					break;
+				}
+				const url = linkUrlSchema.safeParse(link.href).data;
+				const children = inlineTokens(link.tokens, format);
+				if (url) {
 					nodes.push({
 						type: "link",
 						version: 1,
-						url: parsedUrl,
-						children: parseInline(linkLabel, format).filter(
-							(
-								child,
-							): child is Exclude<InlineNode, { type: "link" | "autolink" }> =>
+						url,
+						children: children.filter(
+							(child): child is LinkChildNode =>
 								child.type !== "link" && child.type !== "autolink",
 						),
 					});
 				} else {
-					pushText(linkLabel, format);
+					nodes.push(...children);
 				}
+				break;
 			}
-		} else if (boldStar !== undefined || boldUnder !== undefined) {
-			nodes.push(
-				...parseInline(boldStar ?? boldUnder, format | textFormats.bold),
-			);
-		} else if (strike !== undefined) {
-			nodes.push(...parseInline(strike, format | textFormats.strikethrough));
-		} else if (itStar !== undefined || itUnder !== undefined) {
-			nodes.push(
-				...parseInline(itStar ?? itUnder, format | textFormats.italic),
-			);
+			case "text": {
+				const textToken = token as Tokens.Text;
+				if (textToken.tokens?.length) {
+					nodes.push(...inlineTokens(textToken.tokens, format));
+				} else {
+					pushInlineText(nodes, textToken.text, format);
+				}
+				break;
+			}
+			default:
+				if ("text" in token && typeof token.text === "string" && token.text) {
+					pushInlineText(nodes, token.text, format);
+				} else if (token.raw) {
+					pushInlineText(nodes, token.raw, format);
+				}
 		}
-		cursor = index + match[0].length;
 	}
-	if (cursor < source.length) pushText(source.slice(cursor), format);
 	return nodes;
 }
 
-function parseLinesToInline(lines: string[]): InlineNode[] {
-	const result: InlineNode[] = [];
-	lines.forEach((line, index) => {
-		if (index > 0) result.push(lineBreakNode());
-		result.push(...parseInline(line));
-	});
-	return result;
-}
-
-interface ParsedListLine {
-	indent: number;
-	listType: RichTextList["listType"];
-	checked?: boolean;
-	start?: number;
-	content: string;
-}
-
-const LIST_LINE =
-	/^([ \t]*)(?:[-*+]\s+\[([ xX])\]\s+|([-*+])\s+|(\d+)\.\s+)(.*)$/;
-
-function parseListLine(line: string): ParsedListLine | undefined {
-	const match = LIST_LINE.exec(line);
-	if (!match) return undefined;
-	const [, rawIndent, checkMark, bullet, ordered, content] = match;
-	const indent = rawIndent.replaceAll("\t", "  ").length;
-	if (checkMark !== undefined) {
-		return {
-			indent,
-			listType: "check",
-			checked: checkMark.toLowerCase() === "x",
-			content,
-		};
-	}
-	if (bullet !== undefined) {
-		return { indent, listType: "bullet", content };
-	}
-	return {
-		indent,
-		listType: "number",
-		start: Number(ordered),
-		content,
-	};
-}
-
-function buildList(
-	items: ParsedListLine[],
-	index: number,
-	baseIndent: number,
-): { node: RichTextList; next: number } {
-	const first = items[index];
-	const listType = first.listType;
+function listTokenToLexical(token: Tokens.List): RichTextList {
+	const listType: RichTextList["listType"] = token.ordered
+		? "number"
+		: token.items.some((item) => item.task)
+			? "check"
+			: "bullet";
 	const children: ListItemNode[] = [];
-	let current = index;
 	let value = 1;
 
-	while (current < items.length) {
-		const item = items[current];
-		if (item.indent < baseIndent) break;
-		if (item.indent > baseIndent) {
-			const nested = buildList(items, current, item.indent);
+	for (const item of token.items) {
+		const inlineChildren: InlineNode[] = [];
+		const nestedLists: RichTextList[] = [];
+		for (const child of item.tokens) {
+			if (child.type === "list") {
+				nestedLists.push(listTokenToLexical(child as Tokens.List));
+			} else if (child.type === "paragraph" || child.type === "text") {
+				if (inlineChildren.length > 0) inlineChildren.push(lineBreakNode());
+				inlineChildren.push(
+					...inlineTokens((child as Tokens.Paragraph).tokens),
+				);
+			} else if (child.type !== "space") {
+				if (inlineChildren.length > 0) inlineChildren.push(lineBreakNode());
+				pushInlineText(inlineChildren, child.raw.trim(), 0);
+			}
+		}
+		children.push({
+			type: "listitem",
+			version: 1,
+			value,
+			...(listType === "check" ? { checked: Boolean(item.checked) } : {}),
+			children: inlineChildren,
+		});
+		value += 1;
+		for (const nested of nestedLists) {
 			children.push({
 				type: "listitem",
 				version: 1,
 				value,
-				children: [nested.node],
+				children: [nested],
 			});
 			value += 1;
-			current = nested.next;
-			continue;
 		}
-		if (item.listType !== listType) break;
-		const listItem: ListItemNode = {
-			type: "listitem",
-			version: 1,
-			value,
-			...(listType === "check" ? { checked: item.checked } : {}),
-			children: parseInline(item.content),
-		};
-		children.push(listItem);
-		value += 1;
-		current += 1;
 	}
 
 	return {
-		node: {
-			type: "list",
-			version: 1,
-			listType,
-			start: listType === "number" ? (first.start ?? 1) : 1,
-			tag: listType === "number" ? "ol" : "ul",
-			children,
-		},
-		next: current,
+		type: "list",
+		version: 1,
+		listType,
+		start: listType === "number" ? Number(token.start || 1) : 1,
+		tag: listType === "number" ? "ol" : "ul",
+		children,
 	};
 }
 
-/** Converts Markdown into Lexical `EditorState` using only the nodes Soffritto supports. */
+function quoteChildren(tokens: Token[]): InlineNode[] {
+	const nodes: InlineNode[] = [];
+	for (const token of tokens) {
+		if (token.type === "space") continue;
+		if (nodes.length > 0) nodes.push(lineBreakNode());
+		if ("tokens" in token && Array.isArray(token.tokens)) {
+			nodes.push(...inlineTokens(token.tokens));
+		} else {
+			pushInlineText(nodes, token.raw.trim(), 0);
+		}
+	}
+	return nodes;
+}
+
+/** Converts Markdown into Lexical `EditorState` using `marked.lexer` and only the nodes Soffritto supports. */
 export function markdownToRichText(markdown: string): EditorState {
 	const trimmed = markdown.replaceAll("\r\n", "\n").trim();
 	if (!trimmed) return emptyRichText();
 
-	const lines = trimmed.split("\n");
 	const blocks: RichTextBlock[] = [];
-	let i = 0;
-
-	while (i < lines.length) {
-		const line = lines[i];
-		if (!line.trim()) {
-			i += 1;
-			continue;
-		}
-
-		const headingMatch = /^(#{1,6})\s+(.+)$/.exec(line.trim());
-		if (headingMatch) {
-			const level = headingMatch[1].length;
-			blocks.push({
-				type: "heading",
-				version: 1,
-				tag: level <= 2 ? "h2" : "h3",
-				children: parseInline(headingMatch[2].trim()),
-			});
-			i += 1;
-			continue;
-		}
-
-		if (/^>\s?/.test(line.trim())) {
-			const quoteLines: string[] = [];
-			while (i < lines.length && /^>\s?/.test(lines[i].trim())) {
-				quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
-				i += 1;
+	for (const token of marked.lexer(trimmed, { gfm: true })) {
+		switch (token.type) {
+			case "space":
+				break;
+			case "heading": {
+				const heading = token as Tokens.Heading;
+				blocks.push({
+					type: "heading",
+					version: 1,
+					tag: heading.depth <= 2 ? "h2" : "h3",
+					children: inlineTokens(heading.tokens),
+				});
+				break;
 			}
-			blocks.push({
-				type: "quote",
-				version: 1,
-				children: parseLinesToInline(quoteLines),
-			});
-			continue;
-		}
-
-		const firstList = parseListLine(line);
-		if (firstList) {
-			const listLines: ParsedListLine[] = [];
-			while (i < lines.length) {
-				const parsed = parseListLine(lines[i]);
-				if (!parsed) break;
-				listLines.push(parsed);
-				i += 1;
+			case "blockquote":
+				blocks.push({
+					type: "quote",
+					version: 1,
+					children: quoteChildren((token as Tokens.Blockquote).tokens),
+				});
+				break;
+			case "list":
+				blocks.push(listTokenToLexical(token as Tokens.List));
+				break;
+			case "paragraph":
+				blocks.push({
+					type: "paragraph",
+					version: 1,
+					children: inlineTokens((token as Tokens.Paragraph).tokens),
+				});
+				break;
+			default: {
+				const text =
+					"text" in token && typeof token.text === "string"
+						? token.text
+						: token.raw.trim();
+				if (text) {
+					const children: InlineNode[] = [];
+					pushInlineText(children, text, 0);
+					blocks.push({ type: "paragraph", version: 1, children });
+				}
 			}
-			let cursor = 0;
-			while (cursor < listLines.length) {
-				const built = buildList(listLines, cursor, listLines[cursor].indent);
-				blocks.push(built.node);
-				cursor = built.next;
-			}
-			continue;
 		}
-
-		const paragraphLines: string[] = [];
-		while (
-			i < lines.length &&
-			lines[i].trim() !== "" &&
-			!/^(#{1,6})\s+/.test(lines[i].trim()) &&
-			!/^>\s?/.test(lines[i].trim()) &&
-			!parseListLine(lines[i])
-		) {
-			paragraphLines.push(lines[i]);
-			i += 1;
-		}
-		blocks.push({
-			type: "paragraph",
-			version: 1,
-			children: parseLinesToInline(paragraphLines),
-		});
 	}
 
-	if (blocks.length === 0) return emptyRichText();
-	return { root: { type: "root", version: 1, children: blocks } };
+	return blocks.length > 0
+		? { root: { type: "root", version: 1, children: blocks } }
+		: emptyRichText();
 }
 
 function inlineToMarkdown(nodes: RichTextNode[]): string {
