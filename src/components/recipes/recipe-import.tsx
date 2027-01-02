@@ -39,7 +39,6 @@ import {
 	FileUploadTrigger,
 } from "#/components/ui/file-upload";
 import { Spinner } from "#/components/ui/spinner";
-import { Textarea } from "#/components/ui/textarea";
 import { useAttachments } from "#/hooks/use-attachments";
 import { useFoodMatches, useItemMatches } from "#/hooks/use-item-matches";
 import {
@@ -74,6 +73,8 @@ import {
 	type RecipeDraft,
 	recipeUrlInput,
 } from "#/lib/schemas/recipe-draft";
+import { emptyRichText } from "#/lib/schemas/rich-text";
+import { richTextToMarkdown } from "#/lib/schemas/rich-text-markdown";
 import { typedKeys } from "#/lib/typed-keys";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
@@ -179,7 +180,7 @@ export const RecipeImport = withForm({
 		const hasAi = importModels.length > 0;
 
 		const [mode, setMode] = useState<ImportMode>("link");
-		const [pastedText, setPastedText] = useState("");
+		const [defaultImportText] = useState(() => ({ text: emptyRichText() }));
 		const [selectedModel, setSelectedModel] = useState<OfferedModel>();
 		const [imported, setImported] = useState<ImportedRecipe>();
 		const [suggestedTags, setSuggestedTags] = useState<string[]>([]);
@@ -338,6 +339,20 @@ export const RecipeImport = withForm({
 		});
 		const typed = useSelector(link.store, ({ values }) => values.url);
 		const existing = useRecipeFrom(typed);
+
+		const textForm = useAppForm({
+			defaultValues: defaultImportText,
+			onSubmit: async ({ value }) => {
+				const markdown = richTextToMarkdown(JSON.stringify(value.text))
+					.trim()
+					.slice(0, MAX_IMPORT_TEXT);
+				if (!markdown) return;
+				confirmOrRun({ kind: "text", text: markdown });
+			},
+		});
+		const pastedMarkdown = useSelector(textForm.store, ({ values }) =>
+			richTextToMarkdown(JSON.stringify(values.text)).trim(),
+		);
 
 		const attachedTypes = files.attachments.map(({ type }) => type);
 		const importFileTypes = (aiImport.importDoc?.files ?? []).map(
@@ -513,35 +528,22 @@ export const RecipeImport = withForm({
 				)}
 
 				{hasAi && mode === "text" && (
-					<div className="flex flex-col gap-3">
-						<FieldLabel htmlFor="recipe-import-text">
-							{m.recipe_import_text_label()}
-						</FieldLabel>
-						<Textarea
-							id="recipe-import-text"
-							rows={5}
-							maxLength={MAX_IMPORT_TEXT}
-							value={pastedText}
-							disabled={aiImport.isRunning}
-							placeholder={m.recipe_import_text_placeholder()}
-							onChange={(event) => setPastedText(event.target.value)}
-						/>
+					<FormRoot form={textForm}>
+						<textForm.AppField name="text">
+							{(field) => (
+								<field.RichTextField label={m.recipe_import_text_label()} />
+							)}
+						</textForm.AppField>
 						<div className="flex flex-wrap items-center gap-2">
-							<Button
-								type="button"
+							<textForm.SubmitButton
 								variant="secondary"
 								disabled={
-									!pastedText.trim() ||
-									aiImport.isStarting ||
-									aiImport.isRunning
-								}
-								onClick={() =>
-									confirmOrRun({ kind: "text", text: pastedText.trim() })
+									!pastedMarkdown || aiImport.isStarting || aiImport.isRunning
 								}
 							>
 								{aiImport.isStarting ? <Spinner /> : <Sparkles />}
 								{m.recipe_import_ai_start()}
-							</Button>
+							</textForm.SubmitButton>
 							<ImportModelMenu
 								models={importModels}
 								value={selectedModel ?? importModels[0]}
@@ -549,7 +551,7 @@ export const RecipeImport = withForm({
 								onChange={setSelectedModel}
 							/>
 						</div>
-					</div>
+					</FormRoot>
 				)}
 
 				{hasAi && mode === "files" && (
