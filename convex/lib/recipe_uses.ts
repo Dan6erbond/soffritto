@@ -6,7 +6,6 @@ import type { Reader } from "./context";
 
 /** More than any recipe has. */
 const MAX_ITEMS = 500;
-const MAX_INGREDIENTS = 500;
 const MAX_RECIPES = 50;
 
 /** Every ingredient and recipe that a recipe is made of, once. */
@@ -119,26 +118,4 @@ export async function listRecipesWith(
 		if (recipes.length === MAX_RECIPES) break;
 	}
 	return recipes;
-}
-
-/** The ingredients that occur in any recipe. Reads only one use of each. */
-export async function listUsedIngredients(
-	ctx: Reader,
-	{ _id }: Doc<"workspaces">,
-) {
-	const ingredients: Doc<"ingredients">[] = [];
-	let last: Id<"ingredients"> | undefined;
-	while (ingredients.length < MAX_INGREDIENTS) {
-		const use = await ctx.db
-			.query("recipeUses")
-			.withIndex("by_workspaceId_and_ingredient", (q) =>
-				q.eq("workspaceId", _id).gt("item.ingredientId", last),
-			)
-			.first();
-		if (!use || !("ingredientId" in use.item)) break;
-		last = use.item.ingredientId;
-		const ingredient = await ctx.db.get("ingredients", last);
-		if (ingredient) ingredients.push(ingredient);
-	}
-	return ingredients;
 }

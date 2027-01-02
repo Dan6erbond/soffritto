@@ -5,7 +5,7 @@ import { useState } from "react";
 import { PAGE_SIZE } from "#/lib/lists/query";
 
 /**
- * A live list that loads page by page. It shows `firstPage`, from the route's loader,
+ * A live list that loads page by page. It shows `firstPage`, if a route's loader has it,
  * until the live rows arrive, and keeps the old rows while `args` change. Rows of
  * another `scope`, such as another workspace, are never kept.
  */
@@ -16,9 +16,9 @@ export function usePaginatedList<TQuery extends PaginatedQueryReference>(
 		scope,
 		firstPage,
 	}: {
-		args: PaginatedQueryArgs<TQuery>;
+		args: PaginatedQueryArgs<TQuery> | "skip";
 		scope: string;
-		firstPage: FunctionReturnType<TQuery>;
+		firstPage?: FunctionReturnType<TQuery>;
 	},
 ) {
 	const live = usePaginatedQuery(query, args, {
@@ -43,8 +43,8 @@ export function usePaginatedList<TQuery extends PaginatedQueryReference>(
 		kept?.scope === scope
 			? kept
 			: {
-					rows: firstPage.page as typeof live.results,
-					isDone: firstPage.isDone,
+					rows: (firstPage?.page ?? []) as typeof live.results,
+					isDone: firstPage?.isDone ?? false,
 				};
 
 	return {

@@ -1,21 +1,28 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
+import { isEqual } from "es-toolkit";
 import {
 	type BeautifulMentionsMenuItemProps,
 	type BeautifulMentionsMenuProps,
 	BeautifulMentionsPlugin,
 } from "lexical-beautiful-mentions";
 import { AtSign } from "lucide-react";
-import { Children, type PropsWithChildren, useContext } from "react";
+import {
+	Children,
+	createContext,
+	type PropsWithChildren,
+	useCallback,
+	useContext,
+	useState,
+} from "react";
 import { entityTypes } from "#/components/entities/entity-types";
-import { entitySearchQuery } from "#/components/entities/use-entity-search";
+import { useEntitySearch } from "#/components/entities/use-entity-search";
+import { LoadMore } from "#/components/lists/list-view";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "#/components/ui/popover";
 import { useLocalized } from "#/hooks/use-localized";
-import { useWorkspace } from "#/hooks/use-workspace";
 import { entityKindSchema } from "#/lib/schemas/entity";
 import { m } from "#/paraglide/messages";
 import { LocalMentionsContext } from "./local-mentions";
@@ -24,51 +31,62 @@ export const MENTION_TRIGGER = "@";
 
 const triggers = [MENTION_TRIGGER];
 
+type Search = Pick<
+	ReturnType<typeof useEntitySearch>,
+	"isSearching" | "isDone" | "canLoadMore" | "loadMore"
+>;
+/** For the parts of the menu, which the plugin renders. */
+const SearchContext = createContext<Search | undefined>(undefined);
+
 /** Offers the records of the workspace after an "@". */
 export function MentionMenu() {
-	const workspace = useWorkspace();
-	const queryClient = useQueryClient();
 	const localize = useLocalized();
 	const local = useContext(LocalMentionsContext);
+	/** Undefined until someone types the first "@". */
+	const [typed, setTyped] = useState<string>();
+	const { found, ...search } = useEntitySearch(entityKindSchema.options, typed);
 
-	async function search(_trigger: string, text?: string | null) {
-		const offered = local?.offer?.(text?.trim() ?? "") ?? [];
-		const found = await Promise.all(
-			entityKindSchema.options.map(async (kind) => {
-				const entities = await queryClient.ensureQueryData(
-					entitySearchQuery(kind, workspace, text?.trim() ?? ""),
-				);
-				const others = entities.filter(
-					({ _id }) => !offered.some(({ record }) => record === _id),
-				);
-				return others.map(({ _id: id, name }) => ({
-					value: localize(name)?.value ?? "",
-					kind,
-					id,
-				}));
-			}),
-		);
-		return [
-			...offered.map(({ record: _, ...mention }) => mention),
-			...found.flat(),
-		];
-	}
+	const offered = local?.offer?.(typed?.trim() ?? "") ?? [];
+	const others = found.filter(
+		({ _id }) => !offered.some(({ record }) => record === _id),
+	);
+	const items = [
+		...offered.map(({ record: _, ...mention }) => mention),
+		...others.map(({ _id: id, name, kind }) => ({
+			value: localize(name)?.value ?? "",
+			kind,
+			id,
+		})),
+	];
+	// The plugin asks again whenever it gets another function, so it has to stay the same
+	// until there is something else to offer.
+	const [shown, setShown] = useState(items);
+	if (!isEqual(shown, items)) setShown(items);
+	const offer = useCallback(
+		async (_trigger: string, text?: string | null) => {
+			setTyped(text ?? "");
+			return shown;
+		},
+		[shown],
+	);
 
 	return (
-		<BeautifulMentionsPlugin
-			triggers={triggers}
-			onSearch={search}
-			onMenuItemSelect={({ data }) => local?.onPick?.(String(data?.id))}
-			searchDelay={150}
-			creatable={false}
-			insertOnBlur={false}
-			menuItemLimit={false}
-			showCurrentMentionsAsSuggestions={false}
-			menuAnchorClassName="z-50"
-			menuComponent={Menu}
-			menuItemComponent={MenuItem}
-			emptyComponent={Empty}
-		/>
+		<SearchContext value={search}>
+			<BeautifulMentionsPlugin
+				triggers={triggers}
+				onSearch={offer}
+				onMenuItemSelect={({ data }) => local?.onPick?.(String(data?.id))}
+				searchDelay={0}
+				creatable={false}
+				insertOnBlur={false}
+				menuItemLimit={false}
+				showCurrentMentionsAsSuggestions={false}
+				menuAnchorClassName="z-50"
+				menuComponent={Menu}
+				menuItemComponent={MenuItem}
+				emptyComponent={Empty}
+			/>
+		</SearchContext>
 	);
 }
 
@@ -83,7 +101,7 @@ function MenuPopover({ children }: PropsWithChildren) {
 			/>
 			<PopoverContent
 				align="start"
-				className="max-h-(--available-height) w-64 overflow-y-auto p-1"
+				className="max-h-[min(--spacing(72),var(--available-height))] w-64 overflow-y-auto p-1"
 				// The cursor stays in the text.
 				initialFocus={false}
 				finalFocus={false}
@@ -95,12 +113,14 @@ function MenuPopover({ children }: PropsWithChildren) {
 }
 
 function Menu({ loading, children, ...props }: BeautifulMentionsMenuProps) {
+	const search = useContext(SearchContext);
 	if (Children.count(children) === 0) return null;
 	return (
 		<MenuPopover>
 			<ul {...props} aria-label={m.editor_mention()} aria-busy={loading}>
 				{children}
 			</ul>
+			{search && !search.isDone && <LoadMore list={search} />}
 		</MenuPopover>
 	);
 }
@@ -134,10 +154,11 @@ function MenuItem({
 }
 
 function Empty() {
+	const search = useContext(SearchContext);
 	return (
 		<MenuPopover>
 			<p className="px-1.5 py-1 text-muted-foreground">
-				{m.filter_option_none()}
+				{search?.isSearching ? m.searching() : m.filter_option_none()}
 			</p>
 		</MenuPopover>
 	);

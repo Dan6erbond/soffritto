@@ -1,5 +1,6 @@
 import { ChevronDown, Plus } from "lucide-react";
 import { type ComponentProps, useRef, useState } from "react";
+import { LoadMore } from "#/components/lists/list-view";
 import {
 	Combobox,
 	ComboboxCollection,
@@ -69,10 +70,8 @@ export function EntityPicker({
 	/** Only while someone is searching. Otherwise the input shows what is picked. */
 	const [typed, setTyped] = useState<string>();
 	const hasPicked = useRef(false);
-	const { found, isSearching, hasExactMatch } = useEntitySearch(
-		kinds,
-		typed ?? "",
-	);
+	const { found, isSearching, hasExactMatch, isDone, ...paging } =
+		useEntitySearch(kinds, typed ?? "");
 	const templates = useTemplates(typed ?? "");
 	const offered = found.filter(({ _id }) => _id !== except);
 	const newName = typed?.trim() ?? "";
@@ -94,7 +93,9 @@ export function EntityPicker({
 			items: templates.found.map(({ _id }) => _id),
 		},
 		{ id: CREATE, items: canCreate ? [CREATE] : [] },
-	].filter(({ items }) => items.length > 0);
+	].filter(
+		({ id, items }) => items.length > 0 || (id === "offered" && !isDone),
+	);
 
 	return (
 		<Combobox
@@ -167,6 +168,7 @@ export function EntityPicker({
 									);
 								}}
 							</ComboboxCollection>
+							{groupId === "offered" && !isDone && <LoadMore list={paging} />}
 						</ComboboxGroup>
 					)}
 				</ComboboxList>
