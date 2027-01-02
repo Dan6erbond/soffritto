@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { plainToRichText } from "#/lib/schemas/rich-text";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { seedAi, seedWorkspace, serveAi, setupConvex } from "./test.setup";
+import { seedAi, serveAi, setupConvex, signUp } from "./test.setup";
 
 afterEach(() => {
 	vi.useRealTimers();
@@ -235,9 +235,11 @@ test("answerOnLastTurn strips tools on the final turn when a model keeps searchi
 
 test("ingredientId from another workspace is dropped by the server", async () => {
 	const { t, workspaceId, member } = await seedImport();
-	const other = await seedWorkspace(t);
-	const foreignId = await other.member.mutation(api.ingredients.create, {
-		workspaceId: other.workspace._id,
+	const nora = await signUp(t, "nora");
+	await nora.mutation(api.workspaces.create, { name: "Elsewhere" });
+	const [{ _id: otherWorkspaceId }] = await nora.query(api.workspaces.list);
+	const foreignId = await nora.mutation(api.ingredients.create, {
+		workspaceId: otherWorkspaceId,
 		name: { en: "Secret Spice" },
 		category: "herbs_and_spices",
 	});

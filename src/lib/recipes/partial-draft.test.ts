@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
+import type { MatchedIngredient } from "#/lib/schemas/ingredient";
 import { richTextToPlain } from "#/lib/schemas/rich-text";
-import type { Id } from "#convex/dataModel";
 import { readDraftLines, recipeFromDraft } from "./from-draft";
 import { parsePartialDraft } from "./partial-draft";
 
@@ -38,7 +38,7 @@ describe("parsePartialDraft", () => {
 
 describe("recipeFromDraft AI enhancements", () => {
 	test("uses AI-picked ingredientId, marks unclear amounts with Check, preserves IDs, and parses markdown", () => {
-		const ingId = "ing_1" as Id<"ingredients">;
+		const ingId = "ing_1" as MatchedIngredient["_id"];
 		const draft = {
 			language: "en" as const,
 			title: "Soup",

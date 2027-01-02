@@ -67,17 +67,24 @@ test("an owner connects a provider, picks its models and removes it", async ({
 	await expect(chat).toContainText("Off");
 	await expect(importer).toContainText("Off");
 
-	// The chat takes several, the others take one.
+	// Chat and recipe import take several; the others take one.
 	await clickToOpen(chat, several("basil-large"));
 	await expect(page.getByRole("menu")).toContainText("Herb server");
 	await expect(several("whisper-1")).toBeHidden();
 	await several("basil-large").click();
 	await several("basil-small").click();
 	await page.keyboard.press("Escape");
+	await expect(page.getByRole("menu")).toBeHidden();
 	await expect(chat).toHaveText("basil-large, basil-small");
-	await clickToOpen(importer, one("basil-large"));
-	await one("basil-large").click();
+	await clickToOpen(importer, several("basil-large"));
+	await several("basil-large").click();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("menu")).toBeHidden();
 	await expect(importer).toHaveText("basil-large");
+	const suggestions = page.getByRole("button", { name: "Suggestions" });
+	await clickToOpen(suggestions, one("basil-large"));
+	await one("basil-large").click();
+	await expect(suggestions).toHaveText("basil-large");
 
 	// A model that goes away is gone from its features, too.
 	await page.getByRole("link", { name: "Herb server" }).click();

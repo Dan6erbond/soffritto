@@ -11,8 +11,8 @@ import { MAX_PHOTO_BYTES } from "#/lib/schemas/file";
 import { minutesSchema } from "#/lib/schemas/recipe";
 import {
 	MAX_IMPORT_TEXT,
-	pagePhotoSchema,
 	type PageText,
+	pagePhotoSchema,
 	type RecipeDraft,
 	type RecipePage,
 	recipeDraftSchema,

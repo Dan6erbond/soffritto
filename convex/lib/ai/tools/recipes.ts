@@ -37,7 +37,7 @@ const aiStepSchema = recipeStepSchema.extend({
 });
 
 const aiCreateRecipeSchema = createRecipeSchema
-	.omit({ photo: true, sourceFiles: true })
+	.omit({ photo: true, sourceFiles: true, importId: true })
 	.extend({
 		description: localized(markdownRichTextCodec)
 			.optional()

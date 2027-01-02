@@ -9,6 +9,7 @@ import {
 	usesOf,
 	waitForRecipe,
 } from "./recipe-page";
+import { aiKey } from "./setup/ai-server";
 
 const pageAt = (path: string) =>
 	new URL(path, process.env.E2E_RECIPE_PAGES_URL).href;
@@ -158,4 +159,60 @@ test("takes over tags that exist, and suggests the others", async ({
 	await expect(
 		page.getByRole("button", { name: "Also new tags" }),
 	).toHaveAttribute("aria-pressed", "true");
+});
+
+test("imports a recipe with AI from pasted text and clears it from the jobs button on save", async ({
+	page,
+	workspace,
+}) => {
+	const convex = await convexAs(page);
+	const [{ _id: workspaceId }] = await convex.query(api.workspaces.list, {});
+	await convex.action(api.aiProviders.create, {
+		workspaceId,
+		name: "Herb server",
+		connection: {
+			type: "openaiCompatible",
+			baseUrl: process.env.E2E_AI_URL ?? "",
+			apiKey: aiKey,
+		},
+		models: [
+			{
+				id: "basil-small",
+				kind: "text",
+				contextWindow: 32_000,
+				abilities: ["tools", "photos"],
+			},
+		],
+	});
+	const [{ _id: providerId }] = await convex.query(api.aiProviders.list, {
+		workspaceId,
+	});
+	await convex.mutation(api.aiProviders.setModels, {
+		workspaceId,
+		feature: "recipeImport",
+		models: [{ providerId, model: "basil-small" }],
+	});
+
+	const title = await openForm(page, workspace);
+	const section = importSection(page);
+	await section.getByRole("tab", { name: "Text" }).click();
+	await section
+		.getByRole("textbox", { name: "Recipe text" })
+		.fill("200 g spaghetti, 3 tomatoes. Boil and toss.");
+	await section.getByRole("button", { name: "Import with AI" }).click();
+
+	await expect(title).toHaveValue("AI Tomato Pasta", { timeout: 20_000 });
+	await expect(lines(page)).toHaveCount(2);
+	await expect(steps(page)).toHaveCount(1);
+
+	// Finished import stays in the jobs button until saved.
+	await expect(
+		page.getByRole("button", { name: "Finished imports" }),
+	).toBeVisible();
+
+	await unsaved(page).getByRole("button", { name: "Save" }).click();
+	await waitForRecipe(page, "AI Tomato Pasta");
+	await expect(
+		page.getByRole("button", { name: "Finished imports" }),
+	).toBeHidden();
 });

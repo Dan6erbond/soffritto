@@ -155,5 +155,27 @@ function addAnswers(ai: LLMock) {
 		},
 		{ content: "I see a pot." },
 	);
+	ai.on(
+		{
+			predicate: ({ messages }) =>
+				messages.some(
+					(m) =>
+						m.role === "system" &&
+						getTextContent(m.content)?.includes("extract a recipe"),
+				),
+		},
+		{
+			content: JSON.stringify({
+				language: "en",
+				title: "AI Tomato Pasta",
+				description: "Quick **weeknight** pasta.",
+				servings: 2,
+				lines: [{ text: "200 g spaghetti" }, { text: "3 tomatoes, chopped" }],
+				steps: [{ text: "Boil the spaghetti and toss with **tomatoes**." }],
+				tags: ["Quick"],
+				minutes: { prep: 5, cook: 15, total: 20 },
+			}),
+		},
+	);
 	ai.on({}, { content: "Toast it with **butter**." });
 }
