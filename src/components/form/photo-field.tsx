@@ -11,9 +11,9 @@ import {
 	FileUploadList,
 	FileUploadTrigger,
 } from "#/components/ui/file-upload";
-import { useFileUpload } from "#/hooks/use-photo-upload";
+import { useFileUpload } from "#/hooks/use-file-upload";
 import {
-	MAX_ORIGINAL_BYTES,
+	MAX_ORIGINAL_PHOTO_BYTES,
 	type PhotoInput,
 	photoTypeSchema,
 } from "#/lib/schemas/file";
@@ -79,7 +79,7 @@ export function PhotoField(props: FormFieldProps) {
 					onValueChange={(files) => show(files.at(-1))}
 					onFileValidate={({ type, size }) => {
 						if (!types.includes(type)) return m.photo_wrong_type();
-						return size > MAX_ORIGINAL_BYTES ? m.photo_too_large() : null;
+						return size > MAX_ORIGINAL_PHOTO_BYTES ? m.photo_too_large() : null;
 					}}
 					onFileReject={(_, message) => toast.error(message)}
 					onUpload={async (files, { onProgress, onSuccess }) => {
@@ -95,7 +95,7 @@ export function PhotoField(props: FormFieldProps) {
 						tabIndex={-1}
 						className="min-h-32 cursor-pointer overflow-hidden p-2"
 					>
-						{file ? (
+						{file && !photo?.url ? (
 							<FileUploadList className="w-full">
 								<FileUploadItem
 									value={file}

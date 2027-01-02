@@ -2,8 +2,9 @@ import { pick } from "es-toolkit";
 import { mentionsIn } from "#/lib/mentions";
 import type { EntityKind } from "#/lib/schemas/entity";
 import type { Doc } from "../_generated/dataModel";
-import type { FileReader } from "./context";
+import type { QueryCtx } from "../_generated/server";
 import { showIngredient } from "./ingredients";
+import { getRecipe } from "./recipes";
 
 /** A message can name more, but then the AI looks them up itself. */
 const MAX_MENTIONS = 20;
@@ -12,7 +13,7 @@ const MAX_MENTIONS = 20;
 const factsOf: Record<
 	EntityKind,
 	(
-		ctx: FileReader,
+		ctx: QueryCtx,
 		workspace: Doc<"workspaces">,
 		id: string,
 	) => Promise<object | null>
@@ -24,11 +25,15 @@ const factsOf: Record<
 			pick(ingredient, ["_id", "name", "category", "measures", "archivedAt"])
 		);
 	},
+	recipe: async (ctx, workspace, id) => {
+		const recipe = await getRecipe(ctx, workspace, id);
+		return recipe && pick(recipe, ["_id", "title", "servings", "archivedAt"]);
+	},
 };
 
 /** The records that a text mentions, as they are now, each on a line. */
 export async function describeMentions(
-	ctx: FileReader,
+	ctx: QueryCtx,
 	workspace: Doc<"workspaces">,
 	text: string,
 ) {

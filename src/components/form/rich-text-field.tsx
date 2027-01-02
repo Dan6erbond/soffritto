@@ -1,5 +1,6 @@
 import { ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
+import type { EditorProps } from "#/components/rich-text/editor";
 import { RichTextNodes } from "#/components/rich-text/rich-text";
 import { type EditorSize, editorArea } from "#/components/rich-text/theme";
 import { type EditorState, emptyRichText } from "#/lib/schemas/rich-text";
@@ -14,8 +15,16 @@ const Editor = lazy(() => import("#/components/rich-text/editor"));
  */
 export function RichTextField({
 	size = "full",
+	autoFocus,
+	onPasteText,
+	placeholder: _placeholder,
 	...props
-}: FormFieldProps & { size?: EditorSize }) {
+}: FormFieldProps &
+	Pick<EditorProps, "autoFocus" | "onPasteText"> & {
+		size?: EditorSize;
+		/** From `LocalizedField`, for inputs without formats. */
+		placeholder?: string;
+	}) {
 	const field = useFieldContext<EditorState | undefined>();
 	// Has to stay the same one, or the editor would start over on every render.
 	const [empty] = useState(emptyRichText);
@@ -38,6 +47,8 @@ export function RichTextField({
 							<Editor
 								{...control}
 								size={size}
+								autoFocus={autoFocus}
+								onPasteText={onPasteText}
 								value={value}
 								onChange={field.handleChange}
 								onBlur={field.handleBlur}

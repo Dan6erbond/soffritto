@@ -1,12 +1,16 @@
 import type { z } from "zod";
 import { can, type Permission } from "#/lib/permissions";
+import { importTagsOf } from "#/lib/recipes/import-tags";
 import type {
-	createWorkspaceSchema,
 	MemberWorkspace,
+	newWorkspaceSchema,
 	updateCategoryOrderSchema,
+	updateImportTagsSchema,
+	updateMeasureRegionSchema,
 	updateWorkspaceSchema,
 } from "#/lib/schemas/workspace";
 import { workspaceSlugs } from "#/lib/slugs";
+import { measureRegionOf } from "#/lib/units";
 import type { Doc, Id } from "../_generated/dataModel";
 import type {
 	AuthedMutationCtx,
@@ -43,6 +47,8 @@ export function asSeenBy(
 		categoryOrder,
 		completedOnboardingAt,
 		aiFeatures: workspace.aiFeatures,
+		measureRegion: measureRegionOf(workspace),
+		importTags: importTagsOf(workspace),
 		role: member.role,
 		chatModel: member.chatModel,
 	};
@@ -90,12 +96,12 @@ async function findFreeSlug(ctx: Reader, name: string) {
 /** Makes the signed-in user its owner. Returns the slug. */
 export async function createWorkspace(
 	ctx: AuthedMutationCtx,
-	{ name }: z.output<typeof createWorkspaceSchema>,
+	values: z.output<typeof newWorkspaceSchema>,
 ) {
-	const slug = await findFreeSlug(ctx, name);
+	const slug = await findFreeSlug(ctx, values.name);
 	const steps = await listOnboardingSteps(ctx);
 	const workspaceId = await ctx.db.insert("workspaces", {
-		name,
+		...values,
 		slug,
 		// Without steps it's done. Otherwise it would start as soon as there is one.
 		completedOnboardingAt: steps.length === 0 ? Date.now() : undefined,
@@ -110,7 +116,9 @@ export async function updateWorkspace(
 	changes:
 		| z.output<typeof updateWorkspaceSchema>
 		| z.output<typeof updateCategoryOrderSchema>
-		| Pick<Doc<"workspaces">, "aiFeatures">,
+		| Pick<Doc<"workspaces">, "aiFeatures">
+		| z.output<typeof updateImportTagsSchema>
+		| z.output<typeof updateMeasureRegionSchema>,
 ) {
 	await ctx.db.patch("workspaces", workspace._id, changes);
 }

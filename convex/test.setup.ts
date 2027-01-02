@@ -9,6 +9,7 @@ import type { Language } from "#/lib/schemas/common/localized";
 import { signUpRequestSchema } from "#/lib/schemas/user";
 import type de from "../e2e/open-tandoor-data/de.json";
 import type en from "../e2e/open-tandoor-data/en.json";
+import historySchema from "../node_modules/@convex-dev/table-history/src/component/schema";
 import { api, components } from "./_generated/api";
 import authSchema from "./betterAuth/schema";
 import { createAuth } from "./lib/auth";
@@ -17,10 +18,15 @@ import schema from "./schema";
 const modules = import.meta.glob("./**/*.ts");
 const authModules = import.meta.glob("./betterAuth/**/*.ts");
 
+const historyModules = import.meta.glob(
+	"../node_modules/@convex-dev/table-history/src/component/**/*.ts",
+);
+
 /** A new, empty Convex with our tables and components. */
 export function setupConvex() {
 	const t = convexTest(schema, modules);
 	t.registerComponent("betterAuth", authSchema, authModules);
+	t.registerComponent("history", historySchema, historyModules);
 	workflow.register(t);
 	aggregate.register(t);
 	migrations.register(t);
@@ -29,19 +35,19 @@ export function setupConvex() {
 
 type TestConvex = ReturnType<typeof setupConvex>;
 
-/**
- * Signs a new user up through our auth, as the app does, and returns a client that
- * acts as them. Tests create their data this way: by calling our functions, never by
- * writing to tables.
- */
-export async function signUp(t: TestConvex, username: string) {
-	const body = signUpRequestSchema.parse({
-		username,
-		email: `${username}@example.com`,
-		password: "correct-horse-battery",
-	});
+const password = "correct-horse-battery";
+
+/** A client that acts as whoever `enter` signs in. */
+async function clientOf(
+	t: TestConvex,
+	enter: (
+		api: ReturnType<typeof createAuth>["api"],
+	) => Promise<{ user: { id: string }; token: string | null } | null>,
+) {
 	const identity = await t.action(async (ctx) => {
-		const { user, token } = await createAuth(ctx).api.signUpEmail({ body });
+		const entered = await enter(createAuth(ctx).api);
+		if (!entered) throw new Error("Nobody signed in");
+		const { user, token } = entered;
 		const session = await ctx.runQuery(components.betterAuth.adapter.findOne, {
 			model: "session",
 			where: [{ field: "token", value: token }],
@@ -50,6 +56,23 @@ export async function signUp(t: TestConvex, username: string) {
 		return { subject: user.id, sessionId: session._id };
 	});
 	return t.withIdentity(identity);
+}
+
+/**
+ * Signs a new user up through our auth, as the app does, and returns a client that
+ * acts as them. Tests create their data this way: by calling our functions, never by
+ * writing to tables.
+ */
+export function signUp(t: TestConvex, username: string) {
+	const email = `${username}@example.com`;
+	const body = signUpRequestSchema.parse({ username, email, password });
+	return clientOf(t, (api) => api.signUpEmail({ body }));
+}
+
+/** For tests that let so much time pass that everyone is signed out. */
+export function signIn(t: TestConvex, username: string) {
+	const body = { username, password };
+	return clientOf(t, (api) => api.signInUsername({ body }));
 }
 
 /** A workspace with an owner and a member, and someone who doesn't belong to it. */

@@ -10,27 +10,35 @@ export const photoTypeSchema = z.enum([
 	"image/webp",
 ]);
 
+export const isPhotoType = (type: string) =>
+	photoTypeSchema.safeParse(type).success;
+
+/** What people can attach to a record, besides its photo. */
+export const fileTypeSchema = z.enum([
+	...photoTypeSchema.options,
+	"application/pdf",
+]);
+
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-/** Larger photos take a phone too long to shrink. */
-export const MAX_ORIGINAL_BYTES = 30 * 1024 * 1024;
-export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+/** Before it is made smaller. Larger ones take a phone too long. */
+export const MAX_ORIGINAL_PHOTO_BYTES = 30 * 1024 * 1024;
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+const fileNameSchema = z.string().min(1).max(255);
 
 export const PDF = "application/pdf";
-
-/** What people can attach to a message. */
-export const attachmentTypeSchema = z.enum([...photoTypeSchema.options, PDF]);
+export const attachmentTypeSchema = fileTypeSchema;
 export type AttachmentType = z.infer<typeof attachmentTypeSchema>;
-
 export const MAX_ATTACHMENTS = 10;
 
 /** An uploaded file. Records point to it by its id, never to the storage. */
 export const fileSchema = auditableSchema.extend({
 	workspaceId: idField("workspaces"),
 	storageId: idField("_storage"),
-	contentType: attachmentTypeSchema,
-	size: z.number().max(MAX_PDF_BYTES),
-	/** Only of a file whose name people see. */
-	name: z.string().max(200).optional(),
+	contentType: fileTypeSchema,
+	size: z.number().max(MAX_FILE_BYTES),
+	/** What it was called on someone's device. A photo of a record has none. */
+	name: fileNameSchema.optional(),
 	/** Set when its record lets go of it. A daily job deletes it later. */
 	removedAt: z.number().optional(),
 });
@@ -67,3 +75,58 @@ export const photoInput = z
 	)
 	.optional();
 export type PhotoInput = z.input<typeof photoInput>;
+
+/** What someone hands in for a list of files: those that stay, and fresh uploads. */
+export const attachedFilesSchema = z
+	.array(
+		z.union([
+			z.strictObject({ fileId: idField("files") }),
+			z.strictObject({ storageId: idField("_storage"), name: fileNameSchema }),
+		]),
+	)
+	.max(10, validationKey("too_many_files"));
+export type AttachedFile = z.infer<typeof attachedFilesSchema>[number];
+
+/** A file for those who may see its record. */
+export const shownFileSchema = fileSchema
+	.pick({ contentType: true })
+	.extend({ _id: idField("files"), name: fileNameSchema, url: z.string() });
+export type ShownFile = z.infer<typeof shownFileSchema>;
+
+/** For the schema of a form only: what `FilesField` edits. */
+export const filesInput = z
+	.codec(
+		z.array(
+			z
+				.object({
+					/** Tells the entries apart while they upload. */
+					key: z.string(),
+					fileId: z.string().optional(),
+					storageId: z.string().optional(),
+					name: z.string(),
+					contentType: z.string(),
+					/** To show it. Missing until it's uploaded. */
+					url: z.string().optional(),
+				})
+				.refine(
+					({ fileId, storageId }) => fileId ?? storageId,
+					validationKey("file_uploading"),
+				),
+		),
+		attachedFilesSchema.optional(),
+		{
+			decode: (files) =>
+				files.length === 0
+					? undefined
+					: files.map(({ fileId, storageId = "", name }) =>
+							fileId ? { fileId } : { storageId, name },
+						),
+			// An id alone can't be shown, so `filesInputOf` fills the form.
+			encode: () => [],
+		},
+	)
+	.optional();
+export type FilesInput = NonNullable<z.input<typeof filesInput>>;
+
+export const filesInputOf = (files: ShownFile[]): FilesInput =>
+	files.map(({ _id, ...file }) => ({ ...file, key: _id, fileId: _id }));

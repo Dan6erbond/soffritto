@@ -4,11 +4,11 @@ import {
 	askInChat,
 	convexAs,
 	createInvite,
-	drawPhoto,
 	expect,
 	messageBox,
 	test,
 } from "./fixtures";
+import { drawPhoto } from "./photos";
 import { screenshot } from "./screenshot";
 
 /** An answer takes its time, above all when other tests run at once. */

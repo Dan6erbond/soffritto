@@ -4,13 +4,13 @@ import {
 	type AttachmentType,
 	attachmentTypeSchema,
 	MAX_ATTACHMENTS,
-	MAX_ORIGINAL_BYTES,
-	MAX_PDF_BYTES,
+	MAX_FILE_BYTES,
+	MAX_ORIGINAL_PHOTO_BYTES,
 	PDF,
 	type UploadedFile,
 } from "#/lib/schemas/file";
 import { m } from "#/paraglide/messages";
-import { useFileUpload } from "./use-photo-upload";
+import { useFileUpload } from "./use-file-upload";
 
 export type Attachment = {
 	key: string;
@@ -37,7 +37,9 @@ export function useAttachments() {
 	async function addOne(file: File) {
 		const { data: type } = attachmentTypeSchema.safeParse(file.type);
 		if (!type) return toast.error(m.chat_file_wrong_type());
-		if (file.size > (type === PDF ? MAX_PDF_BYTES : MAX_ORIGINAL_BYTES)) {
+		if (
+			file.size > (type === PDF ? MAX_FILE_BYTES : MAX_ORIGINAL_PHOTO_BYTES)
+		) {
 			return toast.error(m.chat_file_too_large({ name: file.name }));
 		}
 		count.current += 1;
