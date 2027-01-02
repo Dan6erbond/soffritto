@@ -1,5 +1,4 @@
 import type { LinkProps } from "@tanstack/react-router";
-import type { FunctionReference } from "convex/server";
 import { Carrot, CookingPot, type LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { IngredientPreview } from "#/components/ingredients/ingredient-preview";
@@ -7,6 +6,7 @@ import { RecipePreview } from "#/components/recipes/recipe-preview";
 import { useFoodTemplates } from "#/hooks/use-food-templates";
 import { useIngredientPreview } from "#/hooks/use-ingredient";
 import { useRecipePreview } from "#/hooks/use-recipe";
+import type { OfferQuery } from "#/hooks/use-record-search";
 import { ingredientFieldLabels } from "#/lib/ingredient-labels";
 import { ingredientLink, recipeLink } from "#/lib/links";
 import type { Language } from "#/lib/schemas/common/localized";
@@ -29,11 +29,9 @@ interface EntityType {
 	/** The record, live. Undefined while it loads or without an id, null if it's gone. */
 	useEntity: (id: string | undefined) => Entity | null | undefined;
 	/** Finds records by name, best match first. Without a text, the first ones by name. */
-	search: FunctionReference<
-		"query",
-		"public",
-		{ workspaceId: MemberWorkspace["_id"]; text: string; language: Language },
-		Entity[]
+	search: OfferQuery<
+		{ workspaceId: MemberWorkspace["_id"]; language: Language },
+		Entity
 	>;
 	useTemplates: (typed: string) => EntityTemplates;
 	/** What people call its fields, to say what has changed. */

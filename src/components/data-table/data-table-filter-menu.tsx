@@ -14,6 +14,7 @@ import {
 import * as React from "react";
 import { DataTableRangeFilter } from "#/components/data-table/data-table-range-filter.tsx";
 import { IconTooltip } from "#/components/icon-tooltip";
+import { RecordFilterValue } from "#/components/lists/record-filter-value";
 import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Calendar } from "#/components/ui/calendar.tsx";
@@ -694,7 +695,16 @@ function FilterValueInput<TData extends RowData>(
 			return <BooleanFilterValue {...props} />;
 
 		case "select":
-			return <SelectFilterValue {...props} />;
+			return columnMeta?.useOptions ? (
+				<RecordFilterValue
+					// Another column has another hook.
+					key={column.id}
+					{...props}
+					useOptions={columnMeta.useOptions}
+				/>
+			) : (
+				<SelectFilterValue {...props} />
+			);
 
 		case "date":
 			return <DateFilterValue {...props} />;

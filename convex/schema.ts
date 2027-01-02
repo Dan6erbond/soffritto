@@ -140,8 +140,10 @@ export default defineSchema({
 			"item.ingredientId",
 		])
 		.index("by_workspaceId_and_recipe", ["workspaceId", "item.recipeId"]),
-	tags: defineTable(zodOutputToConvex(tagSchema)).index(
-		"by_workspaceId_and_searchText",
-		["workspaceId", "searchText"],
-	),
+	tags: defineTable(zodOutputToConvex(tagSchema))
+		.index("by_workspaceId_and_searchText", ["workspaceId", "searchText"])
+		.searchIndex("search_text", {
+			searchField: "searchText",
+			filterFields: ["workspaceId"],
+		}),
 });

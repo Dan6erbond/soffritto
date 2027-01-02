@@ -1,13 +1,26 @@
 import { z } from "zod";
+import { offerArgsSchema, pageOf, pickedIdsSchema } from "#/lib/lists/query";
 import { idField } from "#/lib/schemas/common/id";
 import { listedTagSchema, tagNameSchema } from "#/lib/schemas/tag";
 import { workspaceMutation, workspaceQuery } from "./lib/functions";
-import { listTags, renameTag } from "./lib/tags";
+import { getPickedTags, listTags, offerTags, renameTag } from "./lib/tags";
 
 export const list = workspaceQuery({
 	args: {},
 	returns: z.array(listedTagSchema),
 	handler: (ctx) => listTags(ctx, ctx.workspace),
+});
+
+export const search = workspaceQuery({
+	args: offerArgsSchema,
+	returns: pageOf(listedTagSchema),
+	handler: (ctx, args) => offerTags(ctx, ctx.workspace, args),
+});
+
+export const getPicked = workspaceQuery({
+	args: { ids: pickedIdsSchema },
+	returns: z.array(listedTagSchema),
+	handler: (ctx, { ids }) => getPickedTags(ctx, ctx.workspace, ids),
 });
 
 export const rename = workspaceMutation({

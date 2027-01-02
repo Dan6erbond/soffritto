@@ -1,9 +1,11 @@
 import { uniq } from "es-toolkit";
 import { foldText } from "#/lib/fold-text";
+import type { OfferArgs } from "#/lib/lists/query";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { Reader, Writer } from "./context";
 import { fail } from "./errors";
 import { findOrCreateByName } from "./named";
+import { pageOfOffers } from "./offers";
 
 const MAX_TAGS = 500;
 
@@ -15,18 +17,57 @@ function tagsOf(ctx: Reader, { _id }: Doc<"workspaces">) {
 		);
 }
 
-/** All tags of the workspace, by name. */
+function tagsNamed(
+	ctx: Reader,
+	{ _id }: Doc<"workspaces">,
+	foldedName: string,
+) {
+	return ctx.db
+		.query("tags")
+		.withIndex("by_workspaceId_and_searchText", (q) =>
+			q.eq("workspaceId", _id).eq("searchText", foldedName),
+		);
+}
+
+/** The known tags used to classify imported recipe tags. */
 export function listTags(ctx: Reader, workspace: Doc<"workspaces">) {
 	return tagsOf(ctx, workspace).take(MAX_TAGS);
 }
 
-function findTag(ctx: Reader, { _id }: Doc<"workspaces">, name: string) {
-	return ctx.db
-		.query("tags")
-		.withIndex("by_workspaceId_and_searchText", (q) =>
-			q.eq("workspaceId", _id).eq("searchText", foldText(name.trim())),
-		)
-		.first();
+/** What a picker offers. */
+export function offerTags(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	args: OfferArgs,
+) {
+	return pageOfOffers<Doc<"tags">>(args, {
+		all: () => tagsOf(ctx, workspace),
+		search: (words) =>
+			ctx.db
+				.query("tags")
+				.withSearchIndex("search_text", (q) =>
+					q.search("searchText", words).eq("workspaceId", workspace._id),
+				),
+		named: (name) => tagsNamed(ctx, workspace, name),
+	});
+}
+
+/** The tags that someone picked, without unknown ids. */
+export async function getPickedTags(
+	ctx: Reader,
+	workspace: Doc<"workspaces">,
+	ids: string[],
+) {
+	const known = ids.map((id) => ctx.db.normalizeId("tags", id));
+	const tags = await getTags(
+		ctx,
+		known.filter((id) => id !== null),
+	);
+	return tags.filter(({ workspaceId }) => workspaceId === workspace._id);
+}
+
+function findTag(ctx: Reader, workspace: Doc<"workspaces">, name: string) {
+	return tagsNamed(ctx, workspace, foldText(name.trim())).first();
 }
 
 export async function getTags(ctx: Reader, ids: Id<"tags">[]) {
