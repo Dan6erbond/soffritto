@@ -17,10 +17,12 @@ import { lastRunOf, startRun } from "./chat_runs";
 import type {
 	AuthedMutationCtx,
 	AuthedQueryCtx,
+	FileReader,
 	Reader,
 	Writer,
 } from "./context";
 import { fail } from "./errors";
+import { getFiles, saveAttachments } from "./files";
 import { setChatModel } from "./members";
 import { getUser } from "./users";
 
@@ -89,6 +91,18 @@ export async function getChat(
 	};
 }
 
+const showFiles = async (ctx: FileReader, ids: Id<"files">[]) =>
+	Promise.all(
+		(await getFiles(ctx, ids)).map(
+			async ({ _id, name = "", contentType, storageId }) => ({
+				_id,
+				name,
+				contentType,
+				url: (await ctx.storage.getUrl(storageId)) ?? undefined,
+			}),
+		),
+	);
+
 /** The newest first, because a chat opens at its end. */
 export async function listMessages(
 	ctx: AuthedQueryCtx,
@@ -115,6 +129,7 @@ export async function listMessages(
 			message,
 			runId,
 			createdBy,
+			fileIds,
 		}): Promise<ListedMessage> => {
 			const run = runId && (await ctx.db.get("chatRuns", runId));
 			return {
@@ -124,6 +139,7 @@ export async function listMessages(
 				sentAt: _creationTime,
 				author: runId ? undefined : await authorOf(createdBy),
 				run: run ? listedRun(run) : undefined,
+				files: fileIds && (await showFiles(ctx, fileIds)),
 			};
 		},
 	);
@@ -165,6 +181,7 @@ export async function sendMessage(
 	{
 		chatId: openChatId,
 		text,
+		files,
 		model,
 		timeZone,
 	}: z.output<typeof sendMessageSchema>,
@@ -194,6 +211,7 @@ export async function sendMessage(
 			chatId,
 			position: last ? last.position + 1 : 0,
 			timeZone,
+			fileIds: files && (await saveAttachments(ctx, workspace, files)),
 			message: JSON.stringify({
 				id: crypto.randomUUID(),
 				role: "user",
@@ -221,8 +239,23 @@ export async function readTranscript(
 	return {
 		messages: await Promise.all(
 			messages.map(
-				async ({ message, runId, createdBy, _creationTime, timeZone }) => ({
+				async ({
 					message,
+					runId,
+					createdBy,
+					_creationTime,
+					timeZone,
+					fileIds,
+				}) => ({
+					message,
+					files: (await getFiles(ctx, fileIds)).map(
+						({ storageId, contentType, size, name }) => ({
+							storageId,
+							contentType,
+							size,
+							name,
+						}),
+					),
 					sent: runId
 						? undefined
 						: {

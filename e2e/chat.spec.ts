@@ -8,6 +8,7 @@ import {
 	messageBox,
 	test,
 } from "./fixtures";
+import { drawPhoto } from "./photos";
 import { screenshot } from "./screenshot";
 
 /** An answer takes its time, above all when other tests run at once. */
@@ -258,4 +259,41 @@ test("a message mentions an ingredient, which opens from the chat", async ({
 	const badge = page.getByRole("main").getByRole("link", { name: "Garlic" });
 	await badge.click();
 	await expect(page.getByRole("dialog", { name: "Garlic" })).toBeVisible();
+});
+
+test("the AI sees a photo, and gets only the name of a file it can't read", async ({
+	page,
+	chat,
+}) => {
+	await page.goto(chat);
+	const files = page.getByRole("list", { name: "Files" });
+	const dataTransfer = await page.evaluateHandle(() => {
+		const data = new DataTransfer();
+		data.items.add(
+			new File(["%PDF-1.4"], "bill.pdf", { type: "application/pdf" }),
+		);
+		return data;
+	});
+	const heading = page.getByRole("heading", { name: "What are we cooking?" });
+	await expect(async () => {
+		await heading.dispatchEvent("dragover", { dataTransfer });
+		await expect(messageBox(page)).toBeVisible();
+		await heading.dispatchEvent("drop", { dataTransfer });
+		await expect(files.getByText("bill.pdf")).toBeVisible({ timeout: 3000 });
+	}).toPass();
+	const warning = page.getByText("This model can't read these files");
+	await expect(warning).toBeVisible();
+	await page.getByRole("button", { name: "Remove bill.pdf" }).first().click();
+	await expect(warning).toBeHidden();
+
+	await page
+		.locator("input[type=file]")
+		.setInputFiles(await drawPhoto(page, "pot.png"));
+	await expect(files.getByText("pot.png")).toBeVisible();
+	await messageBox(page).fill("What do you see?");
+	const send = page.getByRole("button", { name: "Send" });
+	await expect(send).toBeEnabled();
+	await send.click();
+	await expectSoon(page.getByText("I see a pot.")).toBeVisible();
+	await expect(page.getByRole("img", { name: "pot.png" })).toBeVisible();
 });

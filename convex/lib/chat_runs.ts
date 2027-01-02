@@ -4,6 +4,7 @@ import {
 	uiMessageToModelMessages,
 } from "@tanstack/ai/client";
 import { omit } from "es-toolkit";
+import { readableTypes } from "#/lib/ai/features";
 import { isRunByProvider, messagesOfChunks, parseChunks } from "#/lib/chats";
 import type { ErrorCode } from "#/lib/errors";
 import type { ModelChoice } from "#/lib/schemas/ai-provider";
@@ -99,6 +100,7 @@ export async function claimRun(
 		contextWindow: model?.contextWindow,
 		provider: provider?.type,
 		canUseTools: !!model?.abilities.includes("tools"),
+		readable: provider && model ? readableTypes(provider.type, model) : [],
 		canSearch: !!model?.abilities.includes("search"),
 		approvedCalls: asked?.approvedCalls ?? [],
 		needsTitle: await isFirstRun(ctx, chat),

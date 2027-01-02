@@ -12,6 +12,7 @@ import {
 	listedPieceSchema,
 	toolCallSchema,
 } from "#/lib/schemas/chat";
+import { attachmentTypeSchema } from "#/lib/schemas/file";
 import { callStateOf, replyToCall } from "./lib/chat_questions";
 import {
 	checkRun,
@@ -85,6 +86,7 @@ export const claim = internalWorkspaceMutation({
 			contextWindow: z.number().optional(),
 			provider: aiProviderTypeSchema.optional(),
 			canUseTools: z.boolean(),
+			readable: attachmentTypeSchema.array(),
 			canSearch: z.boolean(),
 			approvedCalls: z.string().array(),
 			needsTitle: z.boolean(),

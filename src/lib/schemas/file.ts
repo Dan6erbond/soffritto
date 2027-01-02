@@ -26,6 +26,11 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 const fileNameSchema = z.string().min(1).max(255);
 
+export const PDF = "application/pdf";
+export const attachmentTypeSchema = fileTypeSchema;
+export type AttachmentType = z.infer<typeof attachmentTypeSchema>;
+export const MAX_ATTACHMENTS = 10;
+
 /** An uploaded file. Records point to it by its id, never to the storage. */
 export const fileSchema = auditableSchema.extend({
 	workspaceId: idField("workspaces"),
@@ -40,6 +45,13 @@ export const fileSchema = auditableSchema.extend({
 
 /** What someone hands in to save a photo with a record: a fresh upload. */
 export const uploadedPhotoSchema = idField("_storage");
+
+/** A fresh upload that goes with a message. */
+export const uploadedFileSchema = z.object({
+	storageId: uploadedPhotoSchema,
+	name: z.string().min(1).max(200),
+});
+export type UploadedFile = z.infer<typeof uploadedFileSchema>;
 
 /** For the schema of a form only: what `PhotoField` edits. */
 export const photoInput = z

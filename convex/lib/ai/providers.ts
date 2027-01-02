@@ -1,6 +1,6 @@
 import { isEqual, omit } from "es-toolkit";
 import type { z } from "zod";
-import { hasModel, modelsFor } from "#/lib/ai/features";
+import { hasModel, modelsFor, readableTypes } from "#/lib/ai/features";
 import {
 	type AiConnection,
 	type AiFeature,
@@ -51,12 +51,16 @@ export async function offeredModels(
 	feature: AiFeature,
 ): Promise<OfferedModel[]> {
 	const providers = await providersOf(ctx, workspace);
-	const names = new Map(providers.map(({ _id, name }) => [_id, name]));
 	const models = workspace.aiFeatures?.[feature]?.models ?? [];
-	return models.map((choice) => ({
-		...choice,
-		provider: names.get(choice.providerId) ?? "",
-	}));
+	return models.map((choice) => {
+		const provider = providers.find(({ _id }) => _id === choice.providerId);
+		const model = provider?.models.find(({ id }) => id === choice.model);
+		return {
+			...choice,
+			provider: provider?.name ?? "",
+			readable: provider && model ? readableTypes(provider.type, model) : [],
+		};
+	});
 }
 
 /** Fails the same way for an unknown provider and for one of another workspace. */

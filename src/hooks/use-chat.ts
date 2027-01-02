@@ -81,6 +81,7 @@ export type ChatEntry =
 			id: string;
 			author: PublicUser;
 			sentAt: number;
+			files: ListedMessage["files"];
 			message: UIMessage;
 	  }
 	| { type: "answer"; id: string; run: ListedRun; messages: UIMessage[] };
@@ -120,9 +121,9 @@ function entriesOf(rows: ListedMessage[], lastRun?: ListedRun) {
 	for (const message of shownMessages(rows.map((row) => row.message))) {
 		const row = rowOf.get(message.id);
 		if (row?.author) {
-			const { author, sentAt } = row;
+			const { author, sentAt, files } = row;
 			const { id } = message;
-			entries.push({ type: "question", id, author, sentAt, message });
+			entries.push({ type: "question", id, author, sentAt, files, message });
 		} else if (row?.run) answerOf(row.run).messages.push(message);
 	}
 	if (lastRun) answerOf(lastRun).run = lastRun;

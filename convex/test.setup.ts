@@ -4,6 +4,7 @@ import migrations from "@convex-dev/migrations/test";
 import workflow from "@convex-dev/workflow/test";
 import { convexTest } from "convex-test";
 import { vi } from "vitest";
+import type { AiAbility } from "#/lib/schemas/ai-provider";
 import type { Language } from "#/lib/schemas/common/localized";
 import { signUpRequestSchema } from "#/lib/schemas/user";
 import type de from "../e2e/open-tandoor-data/de.json";
@@ -186,7 +187,11 @@ function eventsOf(answer: (string | ScriptedCall)[], signal: AbortSignal) {
 }
 
 /** A workspace that has picked the model "small" for its chats, but not "other". */
-export async function seedAi(t: TestConvex, contextWindow = 100_000) {
+export async function seedAi(
+	t: TestConvex,
+	contextWindow = 100_000,
+	abilities: AiAbility[] = ["tools"],
+) {
 	const seed = await seedWorkspace(t);
 	const workspaceId = seed.workspace._id;
 	serveAi();
@@ -199,7 +204,7 @@ export async function seedAi(t: TestConvex, contextWindow = 100_000) {
 			apiKey: "sk-only-for-tests-7890",
 		},
 		models: [
-			{ id: "small", kind: "text", contextWindow, abilities: ["tools"] },
+			{ id: "small", kind: "text", contextWindow, abilities },
 			{ id: "other", kind: "text", contextWindow, abilities: [] },
 		],
 	});

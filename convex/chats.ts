@@ -11,6 +11,7 @@ import {
 	sendMessageSchema,
 	sentSchema,
 } from "#/lib/schemas/chat";
+import { fileSchema } from "#/lib/schemas/file";
 import {
 	getChat,
 	listChats,
@@ -79,7 +80,18 @@ export const readTranscript = internalWorkspaceQuery({
 	args: chatIdSchema.extend({ from: z.number() }),
 	returns: z.object({
 		messages: z
-			.object({ message: z.string(), sent: sentSchema.optional() })
+			.object({
+				message: z.string(),
+				sent: sentSchema.optional(),
+				files: fileSchema
+					.pick({
+						storageId: true,
+						contentType: true,
+						size: true,
+						name: true,
+					})
+					.array(),
+			})
 			.array(),
 		isDone: z.boolean(),
 	}),

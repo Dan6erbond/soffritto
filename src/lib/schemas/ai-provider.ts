@@ -3,6 +3,7 @@ import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
+import { attachmentTypeSchema } from "./file";
 
 /** What the app uses AI for. Each is off until the workspace picks a model for it. */
 export const aiFeatureSchema = z.enum([
@@ -191,6 +192,8 @@ export type ModelChoice = z.infer<typeof modelChoiceSchema>;
 /** A model for people to pick, with the name of its provider. */
 export const offeredModelSchema = modelChoiceSchema.extend({
 	provider: z.string(),
+	/** The files that it can read. */
+	readable: attachmentTypeSchema.array(),
 });
 export type OfferedModel = z.infer<typeof offeredModelSchema>;
 

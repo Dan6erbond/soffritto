@@ -5,7 +5,9 @@ import {
 	fileTypeSchema,
 	MAX_FILE_BYTES,
 	MAX_PHOTO_BYTES,
+	PDF,
 	photoTypeSchema,
+	type UploadedFile,
 } from "#/lib/schemas/file";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -39,17 +41,30 @@ const anyFiles = {
 	error: "file_invalid",
 } as const;
 
+const chatFiles = {
+	types: fileTypeSchema,
+	maxBytes: (contentType: string) =>
+		contentType === PDF ? MAX_FILE_BYTES : MAX_PHOTO_BYTES,
+	error: "photo_invalid",
+} as const;
+
 /** Turns a fresh upload into a file of the workspace. */
 async function claimUpload(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
 	{ storageId, name }: { storageId: Id<"_storage">; name?: string },
-	{ types, maxBytes, error }: typeof photos | typeof anyFiles,
+	{
+		types,
+		maxBytes,
+		error,
+	}: typeof photos | typeof anyFiles | typeof chatFiles,
 ) {
 	const upload =
 		(await ctx.db.system.get("_storage", storageId)) ?? fail(error);
 	const { data: contentType } = types.safeParse(upload.contentType);
-	if (!contentType || upload.size > maxBytes) fail(error);
+	if (!contentType) fail(error);
+	const limit = typeof maxBytes === "number" ? maxBytes : maxBytes(contentType);
+	if (upload.size > limit) fail(error);
 	if (await findByStorageId(ctx, storageId)) fail(error);
 	return ctx.db.insert("files", {
 		workspaceId: workspace._id,
@@ -65,6 +80,24 @@ async function letGo(ctx: Writer, ids: Id<"files">[]) {
 		await ctx.db.patch("files", id, { removedAt: Date.now() });
 	}
 }
+
+/** Turns the uploads that go with a message into files of the workspace. */
+export async function saveAttachments(
+	ctx: Writer,
+	workspace: Doc<"workspaces">,
+	uploads: UploadedFile[],
+) {
+	const ids: Id<"files">[] = [];
+	for (const { storageId, name } of uploads) {
+		ids.push(await claimUpload(ctx, workspace, { storageId, name }, chatFiles));
+	}
+	return ids;
+}
+
+export const getFiles = async (ctx: Reader, ids: Id<"files">[] = []) =>
+	(await Promise.all(ids.map((id) => ctx.db.get("files", id)))).filter(
+		(file) => file !== null,
+	);
 
 /**
  * Turns the `photo` that someone hands in with a record into the `photoId` to store, and

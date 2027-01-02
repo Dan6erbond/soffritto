@@ -18,6 +18,7 @@ import { titleFrom } from "#/lib/chats";
 import type { ErrorCode } from "#/lib/errors";
 import { withoutMentionLinks } from "#/lib/mentions";
 import type { AiProviderType, ModelChoice } from "#/lib/schemas/ai-provider";
+import type { AttachmentType } from "#/lib/schemas/file";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { WorkspaceActionCtx } from "../context";
@@ -25,6 +26,7 @@ import { adapterFor } from "./adapters";
 import { contextBlock } from "./context";
 import { changeCounter, serverTool } from "./convex_tool";
 import { codeOfFailure } from "./failures";
+import { type FileParts, readFiles, withFiles } from "./files";
 import { convexPersistence } from "./persistence";
 import { chatPrompt } from "./prompts/chat";
 import { mentionsPrompt } from "./prompts/mentions";
@@ -115,6 +117,7 @@ type ClaimedRun = {
 	contextWindow?: number;
 	provider?: AiProviderType;
 	canUseTools: boolean;
+	readable: AttachmentType[];
 	canSearch: boolean;
 	approvedCalls: string[];
 	needsTitle: boolean;
@@ -142,8 +145,9 @@ export async function answerChat(
 			run.canSearch && run.provider && searchTools[run.provider]?.();
 		const abortController = new AbortController();
 		const countChange = changeCounter();
-		const evidence = searchEvidence();
 		let number = 0;
+		const fileParts: FileParts = new Map();
+		const evidence = searchEvidence();
 		const failure = await saveStream(
 			chat({
 				...agentOptions,
@@ -180,6 +184,10 @@ export async function answerChat(
 							chatId: run.chatId,
 							runId,
 							withEvidence: evidence.include,
+							onFiles: async (files) => {
+								const read = await readFiles(ctx, files, run.readable);
+								for (const [id, parts] of read) fileParts.set(id, parts);
+							},
 						}),
 					),
 					...(run.contextWindow
@@ -194,6 +202,7 @@ export async function answerChat(
 						: []),
 					withEarlierSearches(adapter),
 					withSenders,
+					withFiles(fileParts),
 					withApprovals(run.approvedCalls),
 				],
 			}),

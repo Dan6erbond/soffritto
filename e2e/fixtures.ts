@@ -143,7 +143,7 @@ export const test = base.extend<Fixtures>({
 					id: "basil-small",
 					kind: "text",
 					contextWindow: 32000,
-					abilities: ["tools"],
+					abilities: ["photos", "tools"],
 				},
 			],
 		});

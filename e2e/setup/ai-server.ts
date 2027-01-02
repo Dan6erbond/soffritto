@@ -106,5 +106,17 @@ function addAnswers(ai: LLMock) {
 		content: "Roast it.",
 		toolCalls: [{ name: "suggest_reply", arguments: { text: "How long?" } }],
 	});
+	ai.on(
+		{
+			predicate: ({ messages }) => {
+				const last = messages.at(-1);
+				return (
+					last?.role === "user" &&
+					JSON.stringify(last.content).includes("data:image/")
+				);
+			},
+		},
+		{ content: "I see a pot." },
+	);
 	ai.on({}, { content: "Toast it with **butter**." });
 }
