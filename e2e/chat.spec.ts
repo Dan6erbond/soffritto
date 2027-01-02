@@ -195,9 +195,11 @@ test("the AI creates a recipe with markdown and links back to the chat", async (
 	await expect(page).toHaveURL(new RegExp(`${workspace.path}/recipes/`));
 	await expect(page.getByRole("heading", { name: "Leek Soup" })).toBeVisible();
 	await expect(page.getByText("Example Kitchen")).toBeVisible();
+	await expect(page.locator("strong", { hasText: "warm" })).toBeVisible();
 	const chatBadge = page
 		.getByRole("main")
-		.getByRole("link", { name: "Counting steps" });
+		.getByRole("link", { name: "Counting steps" })
+		.first();
 	await expectSoon(chatBadge).toBeVisible();
 	await expect(chatBadge).toHaveAttribute(
 		"href",
