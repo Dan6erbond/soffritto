@@ -1,0 +1,68 @@
+name: Clean up preview deployment
+
+on:
+  pull_request:
+    types: [closed]
+  delete:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    name: Delete Convex preview deployment
+    if: >-
+      (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Delete preview deployment for branch
+        env:
+          CONVEX_TEAM_TOKEN: ${{ secrets.CONVEX_TEAM_TOKEN }}
+          BRANCH: ${{ github.event_name == 'delete' && github.event.ref || github.event.pull_request.head.ref }}
+          PROJECT_SLUG: ${{ github.event.repository.name }}
+        run: |
+          node --input-type=module -e '
+            const token = process.env.CONVEX_TEAM_TOKEN;
+            const branch = process.env.BRANCH;
+            const slug = process.env.PROJECT_SLUG;
+            if (!token || !branch) {
+              console.log("Skipping cleanup: missing token or branch.");
+              process.exit(0);
+            }
+
+            const base = "https://api.convex.dev/v1";
+            const headers = { Authorization: `Bearer ${token}` };
+
+            async function request(path, init = {}) {
+              const response = await fetch(`${base}${path}`, { ...init, headers });
+              if (!response.ok) {
+                throw new Error(`${init.method ?? "GET"} ${path} failed with ${response.status}: ${await response.text()}`);
+              }
+              const text = await response.text();
+              return text ? JSON.parse(text) : null;
+            }
+
+            const { teamId } = await request("/token_details");
+            const projects = await request(`/teams/${teamId}/list_projects`);
+            const project = projects.find((p) => p.slug === slug);
+            if (!project) {
+              throw new Error(`Convex project "${slug}" not found in team ${teamId}.`);
+            }
+
+            const deployments = await request(`/projects/${project.id}/list_deployments`);
+            const matches = deployments.filter(
+              (d) => d.deploymentType === "preview" && d.previewIdentifier === branch,
+            );
+
+            if (matches.length === 0) {
+              console.log(`No Convex preview deployment found for branch "${branch}".`);
+              process.exit(0);
+            }
+
+            for (const deployment of matches) {
+              await request(`/deployments/${deployment.name}/delete`, { method: "POST" });
+              console.log(`Deleted Convex preview deployment "${deployment.name}" for branch "${branch}".`);
+            }
+          '
