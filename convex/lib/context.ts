@@ -18,6 +18,8 @@ export type WorkspaceActionCtx = ActionCtx & WorkspaceAccess;
 
 /** For functions that only need the database, whoever asks. */
 export type Reader = Pick<QueryCtx, "db">;
+/** Also knows who is asking, for records that belong to one person. */
+export type AuthedReader = Reader & { user: Pick<CurrentUser, "id"> };
 /** Also for the addresses of files. */
 export type FileReader = Pick<QueryCtx, "db" | "storage">;
 export type Writer = Pick<AuthedMutationCtx, "db">;

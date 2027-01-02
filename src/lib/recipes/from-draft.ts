@@ -7,7 +7,7 @@ import {
 	amountInput,
 } from "#/lib/schemas/common/amount";
 import type { Language, Localized } from "#/lib/schemas/common/localized";
-import type { MatchedFood } from "#/lib/schemas/ingredient";
+import type { MatchedFood, MatchedIngredient } from "#/lib/schemas/ingredient";
 import type { StepKind } from "#/lib/schemas/recipe";
 import type { RecipeDraft } from "#/lib/schemas/recipe-draft";
 import type {
@@ -16,6 +16,7 @@ import type {
 	StepInput,
 } from "#/lib/schemas/recipe-form";
 import { plainToRichText } from "#/lib/schemas/rich-text";
+import { markdownToRichText } from "#/lib/schemas/rich-text-markdown";
 import { stepTexts, suggestedAmount } from "./assign-uses";
 import { guessNames } from "./guess-names";
 import { type ReadLine, readLine } from "./read-line";
@@ -24,18 +25,29 @@ import { printedMetric, toMetric, withCelsius } from "./to-metric";
 import { type MatchedItem, typedLine } from "./typed-line";
 
 /** A line of the draft, and how to read it: as it is first, then as a guess. */
-interface DraftLine {
+export interface DraftLine {
 	id: string;
 	text: string;
+	ingredientId?: string;
+	unclear?: boolean;
 	readings: ReadLine[];
 }
 
-export function readDraftLines({ lines }: RecipeDraft): DraftLine[] {
-	return lines.map(({ text, group }) => {
+export function readDraftLines(
+	{ lines }: Pick<RecipeDraft, "lines">,
+	existingIds?: readonly string[],
+): DraftLine[] {
+	return lines.map(({ text, group, ingredientId, unclear }, index) => {
 		const read = readLine(text);
 		const note = compact([read.note, group?.replace(/:$/, "")]).join(", ");
 		const line = { ...read, note: note || undefined };
-		return { id: generateId(), text, readings: [line, ...guessNames(line)] };
+		return {
+			id: existingIds?.[index] ?? generateId(),
+			text,
+			ingredientId,
+			unclear,
+			readings: [line, ...guessNames(line)],
+		};
 	});
 }
 
@@ -46,18 +58,20 @@ const namesOf = ({ name, split }: ReadLine) =>
 export const namesInLines = (lines: DraftLine[]) =>
 	uniq(lines.flatMap(({ readings }) => readings.flatMap(namesOf)));
 
-/** What the workspace and the starter foods have under a name. */
+/** What the workspace and the starter foods have under a name or AI-picked id. */
 export interface KnownNames {
 	items: Map<string, MatchedItem | undefined>;
 	foods: Map<string, MatchedFood | undefined>;
+	/** Workspace ingredients picked by id (e.g. from AI `find_ingredients`), verified by the server. */
+	byId?: Map<string, MatchedIngredient | undefined>;
 }
 
 type FoodOfLine = Partial<MatchedItem>;
 
 /** The line for the form, and what is known about its food. */
 function lineOf(
-	{ id, text, readings }: DraftLine,
-	{ items, foods }: KnownNames,
+	{ id, text, ingredientId, unclear, readings }: DraftLine,
+	{ items, foods, byId }: KnownNames,
 	language: Language,
 ) {
 	const fromFoods = (name: string): MatchedItem | undefined => {
@@ -65,10 +79,17 @@ function lineOf(
 		return food && { kind: "ingredient", ...food, measures: undefined };
 	};
 	const find = (name: string) => items.get(name) ?? fromFoods(name);
+	const picked = ingredientId ? byId?.get(ingredientId) : undefined;
+	const pickedItem: MatchedItem | undefined = picked
+		? { kind: "ingredient", ...picked }
+		: undefined;
 	const isKnown = (reading: ReadLine) => namesOf(reading).some(find);
-	const reading = readings.find(isKnown) ?? readings[0];
-	const whole = find(reading.name);
-	const split = reading.split && find(reading.split.name);
+	const reading = pickedItem
+		? readings[0]
+		: (readings.find(isKnown) ?? readings[0]);
+	const whole = pickedItem ?? find(reading.name);
+	const split =
+		!pickedItem && reading.split ? find(reading.split.name) : undefined;
 	const line = typedLine(reading, {
 		id,
 		language,
@@ -80,11 +101,15 @@ function lineOf(
 		food: (food ?? {}) as FoodOfLine,
 		line: {
 			...line,
+			// Unreadable amounts/units stay empty instead of guessed, with a Check badge.
+			...(unclear && {
+				amount: { ...line.amount, value: "" },
+			}),
 			item: {
 				...line.item,
 				category: category?.category ?? line.item.category,
 			},
-			check: reading === readings[0] ? undefined : text,
+			check: unclear || reading !== readings[0] ? text : undefined,
 		} satisfies LineInput,
 	};
 }
@@ -144,8 +169,17 @@ export function recipeFromDraft(
 	{
 		language,
 		measureRegion,
-	}: { language: Language; measureRegion: MeasureRegion },
+		format = "plain",
+		existingStepIds,
+	}: {
+		language: Language;
+		measureRegion: MeasureRegion;
+		format?: "plain" | "markdown";
+		existingStepIds?: readonly string[];
+	},
 ): ImportedRecipe {
+	const toRichText =
+		format === "markdown" ? markdownToRichText : plainToRichText;
 	const regions = { from: draft.measureRegion ?? "metric", to: measureRegion };
 	const inLanguage = <Value>(value: Value): Localized<Value> => ({
 		[language]: value,
@@ -160,13 +194,15 @@ export function recipeFromDraft(
 			.filter(({ line }) => line < lines.length)
 			.map((use) => ({ ...use, id: generateId() })),
 	);
-	const stepIds = texts.map(() => generateId());
+	const stepIds = texts.map(
+		(_, index) => existingStepIds?.[index] ?? generateId(),
+	);
 
 	const stepsWith = (texts: string[], lines: LineInput[]): StepInput[] =>
 		draft.steps.map(({ title }, index) => ({
 			id: stepIds[index],
 			title: title ? inLanguage(title) : undefined,
-			text: inLanguage(plainToRichText(texts[index])),
+			text: inLanguage(toRichText(texts[index])),
 			kind: times[index]?.kind,
 			minutes: String(times[index]?.minutes ?? ""),
 			uses: assigned[index].map(({ id, line, share }) => ({
@@ -217,7 +253,7 @@ export function recipeFromDraft(
 		values: {
 			title: inLanguage(draft.title),
 			description: draft.description
-				? inLanguage(plainToRichText(draft.description))
+				? inLanguage(toRichText(draft.description))
 				: undefined,
 			photo: draft.photo,
 			servings: String(draft.servings ?? ""),

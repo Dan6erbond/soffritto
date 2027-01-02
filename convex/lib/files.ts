@@ -120,20 +120,24 @@ export async function savePhoto<Values extends { photo?: Id<"_storage"> }>(
 
 /**
  * Turns the list of files that someone hands in with a record into the ids to store, and
- * lets go of those that are no longer in it. `current` is what the record has.
+ * lets go of those that are no longer in it. `current` is what the record has. `allowed`
+ * are existing files from another record (such as an import) that may be taken over.
  */
 export async function saveFiles(
 	ctx: Writer,
 	workspace: Doc<"workspaces">,
 	files: AttachedFile[],
 	current: Id<"files">[] = [],
+	allowed: Id<"files">[] = [],
 ) {
 	const saved: Id<"files">[] = [];
 	for (const file of files) {
 		if ("storageId" in file) {
 			saved.push(await claimUpload(ctx, workspace, file, anyFiles));
 			// Someone else may have removed it in the meantime.
-		} else if (current.includes(file.fileId)) saved.push(file.fileId);
+		} else if (current.includes(file.fileId) || allowed.includes(file.fileId)) {
+			saved.push(file.fileId);
+		}
 	}
 	await letGo(ctx, difference(current, saved));
 	return saved.length > 0 ? saved : undefined;

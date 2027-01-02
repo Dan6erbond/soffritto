@@ -1,4 +1,5 @@
 import { EllipsisVertical } from "lucide-react";
+import { useState } from "react";
 import { AmountField } from "#/components/form/amount-field";
 import {
 	AddTranslationItems,
@@ -21,6 +22,7 @@ import { stepKindLabels } from "#/lib/recipes/step-kinds";
 import type { Localized } from "#/lib/schemas/common/localized";
 import { stepKindSchema } from "#/lib/schemas/recipe";
 import { m } from "#/paraglide/messages";
+import type { Id } from "#convex/dataModel";
 import { recipeInput } from "./empty-recipe";
 import { FormParts } from "./form-parts";
 import { IngredientLines } from "./ingredient-lines";
@@ -32,66 +34,95 @@ export const RecipeForm = withForm({
 	defaultValues: recipeInput,
 	props: {
 		recipeId: undefined as string | undefined,
+		importId: undefined as Id<"chats"> | undefined,
+		onImportIdChange: undefined as
+			| ((id: Id<"chats"> | undefined) => void)
+			| undefined,
 		title: "",
 		draft: {} as Draft,
 	},
-	render: ({ form, recipeId, title, draft }) => (
-		<form.Subscribe selector={({ values }) => values.title}>
-			{(titles) => (
-				<FormLanguageProvider title={titles as Localized<string> | undefined}>
-					<Page
-						title={title}
-						actions={
-							<div className="flex items-center gap-2">
-								<FormLanguageSwitch />
-								<FormMenu />
-							</div>
-						}
-					>
-						{!recipeId && <RecipeImport form={form} />}
-						<FormRoot form={form}>
-							<FormParts form={form} recipeId={recipeId}>
-								<form.AppField name="title">
-									{(field) => (
-										<field.LocalizedField label={m.recipe_title()}>
-											{({ placeholder = m.recipe_title_hint(), ...input }) => (
-												<field.TextField
-													{...input}
-													placeholder={placeholder}
-													autoComplete="off"
-												/>
-											)}
-										</field.LocalizedField>
-									)}
-								</form.AppField>
-								<FieldSet>
-									<FieldLegend>{m.recipe_ingredients()}</FieldLegend>
-									<div className="w-24">
-										<form.AppField name="servings">
+	render: function Render({
+		form,
+		recipeId,
+		importId,
+		onImportIdChange,
+		title,
+		draft,
+	}) {
+		const [isStreaming, setIsStreaming] = useState(false);
+		return (
+			<form.Subscribe selector={({ values }) => values.title}>
+				{(titles) => (
+					<FormLanguageProvider title={titles as Localized<string> | undefined}>
+						<Page
+							title={title}
+							actions={
+								<div className="flex items-center gap-2">
+									<FormLanguageSwitch />
+									<FormMenu />
+								</div>
+							}
+						>
+							{!recipeId && (
+								<RecipeImport
+									form={form}
+									importId={importId}
+									onImportIdChange={onImportIdChange ?? (() => {})}
+									onStreamingChange={setIsStreaming}
+								/>
+							)}
+							<FormRoot form={form}>
+								<fieldset
+									disabled={isStreaming}
+									className="flex min-w-0 flex-col gap-6"
+								>
+									<FormParts form={form} recipeId={recipeId}>
+										<form.AppField name="title">
 											{(field) => (
-												<field.TextField
-													label={m.recipe_servings()}
-													inputMode="decimal"
-													autoComplete="off"
-												/>
+												<field.LocalizedField label={m.recipe_title()}>
+													{({
+														placeholder = m.recipe_title_hint(),
+														...input
+													}) => (
+														<field.TextField
+															{...input}
+															placeholder={placeholder}
+															autoComplete="off"
+														/>
+													)}
+												</field.LocalizedField>
 											)}
 										</form.AppField>
-									</div>
-									<IngredientLines form={form} />
-								</FieldSet>
-								<FieldSet>
-									<FieldLegend>{m.recipe_steps()}</FieldLegend>
-									<StepList form={form} />
-								</FieldSet>
-							</FormParts>
-							<RecipeDetails form={form} />
-							<form.UnsavedChangesBar draft={draft} />
-						</FormRoot>
-					</Page>
-				</FormLanguageProvider>
-			)}
-		</form.Subscribe>
-	),
+										<FieldSet>
+											<FieldLegend>{m.recipe_ingredients()}</FieldLegend>
+											<div className="w-24">
+												<form.AppField name="servings">
+													{(field) => (
+														<field.TextField
+															label={m.recipe_servings()}
+															inputMode="decimal"
+															autoComplete="off"
+														/>
+													)}
+												</form.AppField>
+											</div>
+											<IngredientLines form={form} />
+										</FieldSet>
+										<FieldSet>
+											<FieldLegend>{m.recipe_steps()}</FieldLegend>
+											<StepList form={form} />
+										</FieldSet>
+									</FormParts>
+									<RecipeDetails form={form} />
+									<form.UnsavedChangesBar draft={draft} />
+								</fieldset>
+							</FormRoot>
+						</Page>
+					</FormLanguageProvider>
+				)}
+			</form.Subscribe>
+		);
+	},
 });
 
 function FormMenu() {

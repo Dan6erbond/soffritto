@@ -10,6 +10,10 @@ import { publicUserSchema } from "./user";
 
 export const CHAT_TITLE_LENGTH = 80;
 
+/** Why a chat exists outside the normal chat list. Normal chats have none. */
+export const chatPurposeSchema = z.enum(["recipeImport"]);
+export type ChatPurpose = z.infer<typeof chatPurposeSchema>;
+
 const timeZoneSchema = z
 	.string()
 	.max(100)
@@ -24,6 +28,10 @@ const timeZoneSchema = z
 /** A conversation with the AI, which everyone in the workspace can read and continue. */
 export const chatSchema = auditableSchema.extend({
 	workspaceId: idField("workspaces"),
+	/** Missing for a normal chat. Other purposes stay out of the chat list and belong to `createdBy`. */
+	purpose: chatPurposeSchema.optional(),
+	/** The recipe that was saved from an import, once someone has saved the form. */
+	recipeId: idField("recipes").optional(),
 	/** The start of the first message, until the AI has found a better one. */
 	title: z.string().min(1).max(CHAT_TITLE_LENGTH),
 	/** The one that answered last. The next message uses it again. */

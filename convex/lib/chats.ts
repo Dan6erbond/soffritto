@@ -1,3 +1,4 @@
+import { subDays } from "date-fns";
 import type { z } from "zod";
 import { hasModel } from "#/lib/ai/features";
 import { titleFrom } from "#/lib/chats";
@@ -11,12 +12,15 @@ import type {
 	sendMessageSchema,
 } from "#/lib/schemas/chat";
 import type { PublicUser } from "#/lib/schemas/user";
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { closeOpenCalls } from "./chat_questions";
 import { lastRunOf, startRun } from "./chat_runs";
 import type {
 	AuthedMutationCtx,
 	AuthedQueryCtx,
+	AuthedReader,
 	FileReader,
 	Reader,
 	Writer,
@@ -28,16 +32,21 @@ import { getUser } from "./users";
 
 /** Fails the same way for an unknown chat and for one of another workspace. */
 export async function requireChat(
-	ctx: Reader,
+	ctx: AuthedReader,
 	workspace: Doc<"workspaces">,
 	chatId: Id<"chats">,
 ) {
 	const chat = await ctx.db.get("chats", chatId);
-	if (chat?.workspaceId !== workspace._id) fail("chat_not_found");
+	if (
+		chat?.workspaceId !== workspace._id ||
+		(chat.purpose !== undefined && chat.createdBy !== ctx.user.id)
+	) {
+		fail("chat_not_found");
+	}
 	return chat;
 }
 
-/** The chat that was used last comes first. */
+/** The chat that was used last comes first. Leaves out chats with a purpose, such as imports. */
 export async function listChats(
 	ctx: Reader,
 	workspace: Doc<"workspaces">,
@@ -45,8 +54,8 @@ export async function listChats(
 ) {
 	const { page, isDone, continueCursor, splitCursor } = await ctx.db
 		.query("chats")
-		.withIndex("by_workspaceId_and_updatedAt", (q) =>
-			q.eq("workspaceId", workspace._id),
+		.withIndex("by_workspaceId_and_purpose_and_updatedAt", (q) =>
+			q.eq("workspaceId", workspace._id).eq("purpose", undefined),
 		)
 		.order("desc")
 		.paginate(paginationOpts);
@@ -80,7 +89,9 @@ export async function getChat(
 	chatId: Id<"chats">,
 ): Promise<OpenChat | null> {
 	const chat = await ctx.db.get("chats", chatId);
-	if (chat?.workspaceId !== workspace._id) return null;
+	if (chat?.workspaceId !== workspace._id || chat.purpose !== undefined) {
+		return null;
+	}
 	const lastRun = await lastRunOf(ctx, chat);
 	return {
 		_id: chat._id,
@@ -188,6 +199,7 @@ export async function sendMessage(
 ) {
 	requireChatModel(workspace, model);
 	const chat = openChatId && (await requireChat(ctx, workspace, openChatId));
+	if (chat?.purpose !== undefined) fail("chat_not_found");
 	const lastRun = chat && (await lastRunOf(ctx, chat));
 	if (lastRun && lastRun.finishedAt === undefined) fail("chat_answer_running");
 	if (chat && text) await closeOpenCalls(ctx, chat);
@@ -351,5 +363,74 @@ export async function saveMetadata(
 			key,
 			value,
 		});
+	}
+}
+
+const IMPORT_RETENTION_DAYS = 1;
+const IMPORTS_TO_DELETE = 20;
+
+/**
+ * Deletes recipe imports older than a day, along with their messages, runs, pieces,
+ * metadata and unused files. Files that a saved recipe took over stay untouched.
+ */
+export async function deleteOldImports(ctx: MutationCtx) {
+	const cutoff = subDays(Date.now(), IMPORT_RETENTION_DAYS).getTime();
+	const old = await ctx.db
+		.query("chats")
+		.withIndex("by_purpose", (q) =>
+			q.eq("purpose", "recipeImport").lt("_creationTime", cutoff),
+		)
+		.take(IMPORTS_TO_DELETE);
+
+	for (const chat of old) {
+		const recipe = chat.recipeId
+			? await ctx.db.get("recipes", chat.recipeId)
+			: null;
+		const keptFiles = new Set(recipe?.sourceFileIds ?? []);
+
+		const messages = await ctx.db
+			.query("chatMessages")
+			.withIndex("by_chatId_and_position", (q) => q.eq("chatId", chat._id))
+			.take(500);
+		for (const message of messages) {
+			for (const fileId of message.fileIds ?? []) {
+				if (!keptFiles.has(fileId)) {
+					const file = await ctx.db.get("files", fileId);
+					if (file && file.removedAt === undefined) {
+						await ctx.db.patch("files", fileId, { removedAt: Date.now() });
+					}
+				}
+			}
+			await ctx.db.delete("chatMessages", message._id);
+		}
+
+		const runs = await ctx.db
+			.query("chatRuns")
+			.withIndex("by_chatId", (q) => q.eq("chatId", chat._id))
+			.take(100);
+		for (const run of runs) {
+			const pieces = await ctx.db
+				.query("chatPieces")
+				.withIndex("by_runId_and_number", (q) => q.eq("runId", run._id))
+				.take(1000);
+			for (const piece of pieces) await ctx.db.delete("chatPieces", piece._id);
+			await ctx.db.delete("chatRuns", run._id);
+		}
+
+		const metadata = await ctx.db
+			.query("chatMetadata")
+			.withIndex("by_chatId_and_namespace_and_key", (q) =>
+				q.eq("chatId", chat._id),
+			)
+			.take(100);
+		for (const entry of metadata) {
+			await ctx.db.delete("chatMetadata", entry._id);
+		}
+
+		await ctx.db.delete("chats", chat._id);
+	}
+
+	if (old.length === IMPORTS_TO_DELETE) {
+		await ctx.scheduler.runAfter(0, internal.chats.deleteOldImports, {});
 	}
 }

@@ -10,7 +10,9 @@ import { languageSchema } from "#/lib/schemas/common/localized";
 import { MAX_PHOTO_BYTES } from "#/lib/schemas/file";
 import { minutesSchema } from "#/lib/schemas/recipe";
 import {
+	MAX_IMPORT_TEXT,
 	pagePhotoSchema,
+	type PageText,
 	type RecipeDraft,
 	type RecipePage,
 	recipeDraftSchema,
@@ -143,4 +145,43 @@ export async function readRecipePage(address: string): Promise<RecipePage> {
 		console.warn(error);
 		return { draft };
 	}
+}
+
+/** Strips scripts, styles and markup to hand a page's readable text to the AI. */
+function htmlToPlainText(html: string) {
+	return html
+		.replace(
+			/<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi,
+			" ",
+		)
+		.replace(
+			/<\/?(?:p|div|br|li|h[1-6]|tr|section|article|header|footer)\b[^>]*>/gi,
+			"\n",
+		)
+		.replace(/<[^>]+>/g, " ")
+		.replace(/&nbsp;/gi, " ")
+		.replace(/&amp;/gi, "&")
+		.replace(/&lt;/gi, "<")
+		.replace(/&gt;/gi, ">")
+		.replace(/&quot;/gi, '"')
+		.replace(/&#39;/gi, "'")
+		.replace(/[ \t]+\n/g, "\n")
+		.replace(/\n{3,}/g, "\n\n")
+		.replace(/[ \t]{2,}/g, " ")
+		.trim()
+		.slice(0, MAX_IMPORT_TEXT);
+}
+
+/** Reads the plain text of a web page that had no structured recipe data. */
+export async function readRecipePageText(address: string): Promise<PageText> {
+	const page = await fetchPublic(address, {
+		maxBytes: MAX_PAGE_BYTES,
+		read: async (response) => ({
+			html: await response.text(),
+			url: sourceUrl(response.url) ?? address,
+		}),
+	});
+	const text = htmlToPlainText(page.html);
+	if (!text) return fail("page_without_recipe");
+	return { url: page.url, text };
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { idField } from "#/lib/schemas/common/id";
-import { listedJobSchema } from "#/lib/schemas/job";
+import { listedActivitySchema } from "#/lib/schemas/job";
 import { internalMutation, scopeMutation, scopeQuery } from "./lib/functions";
 import {
 	dismissJob,
@@ -15,7 +15,7 @@ const jobId = idField("jobs");
 
 export const list = scopeQuery({
 	args: {},
-	returns: listedJobSchema.array(),
+	returns: listedActivitySchema.array(),
 	handler: (ctx) => listJobs(ctx, ctx.workspaceId),
 });
 

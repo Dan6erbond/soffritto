@@ -26,10 +26,18 @@ export default defineSchema({
 		"by_workspaceId",
 		["workspaceId"],
 	),
-	chats: defineTable(zodOutputToConvex(chatSchema)).index(
-		"by_workspaceId_and_updatedAt",
-		["workspaceId", "updatedAt"],
-	),
+	chats: defineTable(zodOutputToConvex(chatSchema))
+		.index("by_workspaceId_and_purpose_and_updatedAt", [
+			"workspaceId",
+			"purpose",
+			"updatedAt",
+		])
+		.index("by_workspaceId_and_purpose_and_createdBy", [
+			"workspaceId",
+			"purpose",
+			"createdBy",
+		])
+		.index("by_purpose", ["purpose"]),
 	chatMessages: defineTable(zodOutputToConvex(chatMessageSchema))
 		.index("by_chatId_and_position", ["chatId", "position"])
 		.index("by_runId", ["runId"]),

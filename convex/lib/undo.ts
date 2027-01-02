@@ -11,7 +11,7 @@ import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import type { DatabaseWriter } from "../_generated/server";
 import { withAudit } from "./audit";
 import { requireRun } from "./chat_runs";
-import type { AuthedMutationCtx, Reader } from "./context";
+import type { AuthedMutationCtx, AuthedReader, Reader } from "./context";
 import { fail } from "./errors";
 import { isPartOfOthers } from "./ingredients";
 import { isRecipeUsed } from "./recipe_uses";
@@ -42,7 +42,7 @@ const undoableOf = (table: string) =>
 
 /** The answer that a tool belongs to says which model it was. */
 export async function requireToolCall(
-	ctx: Reader,
+	ctx: AuthedReader,
 	workspace: Doc<"workspaces">,
 	{ runId, toolCallId }: ToolCallId,
 ): Promise<ToolCall> {

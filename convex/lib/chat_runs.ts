@@ -12,7 +12,12 @@ import type { ListedPiece } from "#/lib/schemas/chat";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import type { AuthedMutationCtx, Reader, Writer } from "./context";
+import type {
+	AuthedMutationCtx,
+	AuthedReader,
+	Reader,
+	Writer,
+} from "./context";
 import { fail } from "./errors";
 import { listMembers } from "./members";
 
@@ -33,13 +38,19 @@ export const lastRunOf = (ctx: Reader, { _id }: Pick<Doc<"chats">, "_id">) =>
 
 /** Fails the same way for an unknown answer and for one of another workspace. */
 export async function requireRun(
-	ctx: Reader,
+	ctx: AuthedReader,
 	workspace: Doc<"workspaces">,
 	runId: Id<"chatRuns">,
 ) {
 	const run = await ctx.db.get("chatRuns", runId);
 	const chat = run && (await ctx.db.get("chats", run.chatId));
-	if (!run || chat?.workspaceId !== workspace._id) fail("chat_not_found");
+	if (
+		!run ||
+		chat?.workspaceId !== workspace._id ||
+		(chat.purpose !== undefined && chat.createdBy !== ctx.user.id)
+	) {
+		fail("chat_not_found");
+	}
 	return { run, chat };
 }
 

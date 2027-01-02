@@ -11,5 +11,11 @@ crons.daily(
 	internal.files.deleteAbandoned,
 	{},
 );
+crons.daily(
+	"delete old recipe imports",
+	atNight,
+	internal.chats.deleteOldImports,
+	{},
+);
 
 export default crons;

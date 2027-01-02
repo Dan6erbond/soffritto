@@ -16,7 +16,14 @@ import {
 import { measureRegionOf } from "#/lib/units";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import type { ArchiveCtx, FileReader, Reader, Writer } from "./context";
+import { withAudit } from "./audit";
+import type {
+	ArchiveCtx,
+	AuthedMutationCtx,
+	FileReader,
+	Reader,
+	Writer,
+} from "./context";
 import { fail } from "./errors";
 import {
 	restoreFiles,
@@ -27,6 +34,7 @@ import {
 	withPhotoUrl,
 } from "./files";
 import { resolveLines } from "./recipe_contents";
+import { importSourceFileIds } from "./recipe_imports";
 import { saveLines } from "./recipe_lines";
 import { ingredientsOf, pathToRecipe, recipesIn } from "./recipe_uses";
 import { getTags, saveTags } from "./tags";
@@ -241,26 +249,43 @@ async function checkRecipesIn(
 }
 
 export async function createRecipe(
-	ctx: Writer,
+	ctx: AuthedMutationCtx,
 	workspace: Doc<"workspaces">,
 	{
 		tags,
 		lines,
 		steps,
 		sourceFiles = [],
+		importId,
 		...values
 	}: z.output<typeof createRecipeSchema>,
 ) {
+	const imported = importId
+		? await importSourceFileIds(ctx, workspace, importId)
+		: undefined;
 	const savedLines = await saveLines(ctx, workspace, lines);
 	await checkRecipesIn(ctx, workspace, savedLines);
-	return ctx.db.insert("recipes", {
+	const writer = imported
+		? withAudit(ctx.unauditedDb, ctx.user.id, imported.createdWith)
+		: ctx.db;
+	const recipeId = await writer.insert("recipes", {
 		workspaceId: workspace._id,
 		...(await savePhoto(ctx, workspace, values)),
-		sourceFileIds: await saveFiles(ctx, workspace, sourceFiles),
+		sourceFileIds: await saveFiles(
+			ctx,
+			workspace,
+			sourceFiles,
+			[],
+			imported?.fileIds,
+		),
 		tagIds: await saveTags(ctx, workspace, tags),
 		lines: savedLines,
 		steps: withKnownUses(steps, savedLines),
 	});
+	if (imported) {
+		await ctx.db.patch("chats", imported.chat._id, { recipeId });
+	}
+	return recipeId;
 }
 
 /** Everything of a change to a recipe that is more than a value to store, but its photo. */

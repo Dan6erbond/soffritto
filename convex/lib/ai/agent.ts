@@ -46,6 +46,19 @@ export const agentOptions = {
 	]),
 };
 
+/**
+ * Takes tools away on the last allowed turn so that a model that keeps searching
+ * still produces a final answer instead of failing at the iteration limit.
+ */
+export const answerOnLastTurn = (limit: number) =>
+	defineChatMiddleware({
+		name: "soffritto/answer-on-last-turn",
+		onConfig: ({ phase, iteration }) =>
+			phase === "beforeModel" && iteration >= limit - 1
+				? { tools: [] }
+				: undefined,
+	});
+
 /** Leaves room for the answer. */
 const SHARE_OF_CONTEXT = 0.75;
 

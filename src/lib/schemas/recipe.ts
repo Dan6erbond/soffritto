@@ -218,8 +218,12 @@ export const createRecipeSchema = recipeFieldsSchema.extend({
 	),
 	photo: uploadedPhotoSchema.optional(),
 	sourceFiles: attachedFilesSchema.optional(),
+	/** The AI import chat this recipe was created from, if any. */
+	importId: idField("chats").optional(),
 });
-export const updateRecipeSchema = updateSchemaOf(createRecipeSchema);
+export const updateRecipeSchema = updateSchemaOf(
+	createRecipeSchema.omit({ importId: true }),
+);
 
 /** All that people can change about a recipe, as it's stored. */
 export const recipeContentSchema = recipeFieldsSchema.extend({

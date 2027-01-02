@@ -16,7 +16,7 @@ export const aiFeatures: Record<
 	{ kind: AiModelKind; hasModelMenu: boolean }
 > = {
 	chat: { kind: "text", hasModelMenu: true },
-	recipeImport: { kind: "text", hasModelMenu: false },
+	recipeImport: { kind: "text", hasModelMenu: true },
 	suggestions: { kind: "text", hasModelMenu: false },
 	transcription: { kind: "transcription", hasModelMenu: false },
 };

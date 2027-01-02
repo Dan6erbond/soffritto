@@ -49,6 +49,8 @@ function EditRecipe() {
 		<RecipeForm
 			form={form}
 			recipeId={recipeId}
+			importId={undefined}
+			onImportIdChange={undefined}
 			title={m.edit()}
 			draft={draft}
 		/>

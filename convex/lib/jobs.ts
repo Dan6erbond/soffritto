@@ -1,11 +1,18 @@
 import { cleanup, start, type WorkflowId } from "@convex-dev/workflow";
-import { uniqBy } from "es-toolkit";
+import { mergedStream, stream } from "convex-helpers/server/stream";
 import { jobState } from "#/lib/jobs";
-import type { JobKind } from "#/lib/schemas/job";
+import type { JobKind, ListedActivity } from "#/lib/schemas/job";
 import { components, internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import type { AuthedMutationCtx, Reader, Writer } from "./context";
+import schema from "../schema";
+import { lastRunOf } from "./chat_runs";
+import type {
+	AuthedMutationCtx,
+	AuthedQueryCtx,
+	Reader,
+	Writer,
+} from "./context";
 import { fail } from "./errors";
 
 /** How many of the last jobs to look through for the ones that people see. */
@@ -51,14 +58,81 @@ export function latestFinishedJob(
 		.first();
 }
 
-/** The latest job of each kind, in a workspace or for the whole instance. */
-export async function listJobs(ctx: Reader, workspaceId?: Id<"workspaces">) {
-	const recent = await ctx.db
+const jobRow = ({
+	_id,
+	kind,
+	source,
+	done,
+	total,
+	changes,
+	finishedAt,
+	failedAt,
+	dismissedAt,
+}: Doc<"jobs">): ListedActivity => ({
+	type: "job",
+	_id,
+	kind,
+	source,
+	done,
+	total,
+	changes,
+	finishedAt,
+	failedAt,
+	dismissedAt,
+});
+
+const importRow = (
+	chat: Doc<"chats">,
+	run: Doc<"chatRuns"> | undefined,
+): ListedActivity => ({
+	type: "import",
+	_id: chat._id,
+	title: chat.title,
+	finishedAt:
+		run?.finishedAt !== undefined && !run.error ? run.finishedAt : undefined,
+	failedAt: run?.error ? run.finishedAt : undefined,
+	recipeId: chat.recipeId,
+});
+
+/** The latest job of each kind and each recipe import of this person, newest first. */
+export async function listJobs(
+	ctx: AuthedQueryCtx,
+	workspaceId?: Id<"workspaces">,
+): Promise<ListedActivity[]> {
+	const jobsStream = stream(ctx.db, schema)
 		.query("jobs")
 		.withIndex("by_workspaceId", (q) => q.eq("workspaceId", workspaceId))
 		.order("desc")
-		.take(MAX_RECENT);
-	return uniqBy(recent, ({ kind, source }) => `${kind} ${source}`);
+		.map(async (job) => jobRow(job));
+
+	const combined = workspaceId
+		? mergedStream(
+				[
+					jobsStream,
+					stream(ctx.db, schema)
+						.query("chats")
+						.withIndex("by_workspaceId_and_purpose_and_createdBy", (q) =>
+							q
+								.eq("workspaceId", workspaceId)
+								.eq("purpose", "recipeImport")
+								.eq("createdBy", ctx.user.id),
+						)
+						.order("desc")
+						.map(async (chat) => importRow(chat, await lastRunOf(ctx, chat))),
+				],
+				["_creationTime"],
+			)
+		: jobsStream;
+
+	const recent = await combined.take(MAX_RECENT);
+	const seenKinds = new Set<string>();
+	return recent.filter((item) => {
+		if (item.type !== "job") return true;
+		const key = `${item.kind} ${item.source}`;
+		if (seenKinds.has(key)) return false;
+		seenKinds.add(key);
+		return true;
+	});
 }
 
 export async function getJob(ctx: Reader, id: Id<"jobs">) {

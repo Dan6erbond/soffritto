@@ -136,10 +136,14 @@ export const editIngredientLink = (
 export const recipesLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
 	linkOptions({ to: "/$workspace/recipes", params: { workspace: slug } });
 
-export const newRecipeLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+export const newRecipeLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	importId?: string,
+) =>
 	linkOptions({
 		to: "/$workspace/recipes/create",
 		params: { workspace: slug },
+		search: importId ? { import: importId } : undefined,
 	});
 
 export const recipeLink = (

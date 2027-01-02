@@ -36,5 +36,24 @@ export const listedJobSchema = jobSchema
 		failedAt: true,
 		dismissedAt: true,
 	})
-	.extend({ _id: idField("jobs") });
+	.extend({
+		type: z.literal("job"),
+		_id: idField("jobs"),
+	});
 export type ListedJob = z.infer<typeof listedJobSchema>;
+
+export const listedImportJobSchema = z.object({
+	type: z.literal("import"),
+	_id: idField("chats"),
+	title: z.string(),
+	finishedAt: z.number().optional(),
+	failedAt: z.number().optional(),
+	recipeId: idField("recipes").optional(),
+});
+export type ListedImportJob = z.infer<typeof listedImportJobSchema>;
+
+export const listedActivitySchema = z.discriminatedUnion("type", [
+	listedJobSchema,
+	listedImportJobSchema,
+]);
+export type ListedActivity = z.infer<typeof listedActivitySchema>;

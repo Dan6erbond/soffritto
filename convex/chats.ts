@@ -13,6 +13,7 @@ import {
 } from "#/lib/schemas/chat";
 import { fileSchema } from "#/lib/schemas/file";
 import {
+	deleteOldImports as deleteOldImportChats,
 	getChat,
 	listChats,
 	listMessages,
@@ -26,6 +27,7 @@ import {
 	sendMessage,
 } from "./lib/chats";
 import {
+	internalMutation,
 	internalWorkspaceMutation,
 	internalWorkspaceQuery,
 	workspaceMutation,
@@ -139,6 +141,15 @@ export const saveMetadata = internalWorkspaceMutation({
 	handler: async (ctx, { chatId, ...entry }) => {
 		const chat = await requireChat(ctx, ctx.workspace, chatId);
 		await saveChatMetadata(ctx, chat, entry);
+		return null;
+	},
+});
+
+export const deleteOldImports = internalMutation({
+	args: {},
+	returns: z.null(),
+	handler: async (ctx) => {
+		await deleteOldImportChats(ctx);
 		return null;
 	},
 });

@@ -24,7 +24,13 @@ import {
 	shownRecipeSchema,
 	updateRecipeSchema,
 } from "#/lib/schemas/recipe";
-import { recipeDraftSchema, recipeUrlSchema } from "#/lib/schemas/recipe-draft";
+import {
+	type PageText,
+	pageTextSchema,
+	recipeDraftSchema,
+	recipeUrlSchema,
+} from "#/lib/schemas/recipe-draft";
+import { internal } from "./_generated/api";
 import {
 	internalMutation,
 	recipeMutation,
@@ -115,6 +121,14 @@ export const readPage = workspaceAction({
 	args: { url: recipeUrlSchema },
 	returns: recipeDraftSchema,
 	handler: (ctx, { url }) => readDraft(ctx, url),
+});
+
+/** Reads the plain text of a web page that had no structured recipe data, for AI import. */
+export const readPageText = workspaceAction({
+	args: { url: recipeUrlSchema },
+	returns: pageTextSchema,
+	handler: (ctx, { url }): Promise<PageText> =>
+		ctx.runAction(internal.recipePages.readText, { url }),
 });
 
 export const create = workspaceMutation({

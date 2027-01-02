@@ -1,8 +1,16 @@
 import { z } from "zod";
+import { modelChoiceSchema } from "./ai-provider";
+import { listedRunSchema } from "./chat";
 import { measureRegionSchema } from "./common/amount";
 import { idField } from "./common/id";
 import { languageSchema } from "./common/localized";
-import { photoTypeSchema } from "./file";
+import {
+	MAX_ATTACHMENTS,
+	photoTypeSchema,
+	shownFileSchema,
+	uploadedFileSchema,
+} from "./file";
+import { matchedIngredientSchema } from "./ingredient";
 import { recipeFieldsSchema, recipeStepSchema, shortText } from "./recipe";
 import { tagNamesSchema } from "./tag";
 
@@ -38,6 +46,17 @@ export const recipeDraftSchema = z.object({
 			z.object({
 				text: shortText.describe("Such as '2 onions, sliced'."),
 				group: shortText.optional().describe("Such as 'For the sauce'."),
+				ingredientId: idField("ingredients")
+					.optional()
+					.describe(
+						"The _id of an existing ingredient from find_ingredients, if one matches.",
+					),
+				unclear: z
+					.boolean()
+					.optional()
+					.describe(
+						"True if the amount or unit could not be read reliably; leave the amount/unit out of text instead of guessing.",
+					),
 			}),
 		)
 		.max(200),
@@ -84,6 +103,10 @@ export const recipeDraftSchema = z.object({
 });
 export type RecipeDraft = z.infer<typeof recipeDraftSchema>;
 
+/** The schema handed to the AI when reading a recipe: no internal photo storage id. */
+export const aiRecipeDraftSchema = recipeDraftSchema.omit({ photo: true });
+export type AiRecipeDraft = z.infer<typeof aiRecipeDraftSchema>;
+
 /** A photo on its way from another site to our storage. */
 export const pagePhotoSchema = z.object({
 	type: photoTypeSchema,
@@ -96,3 +119,46 @@ export const recipePageSchema = z.object({
 	photo: pagePhotoSchema.optional(),
 });
 export type RecipePage = z.infer<typeof recipePageSchema>;
+
+export const pageTextSchema = z.object({
+	url: recipeUrlSchema,
+	text: z.string().max(20_000),
+});
+export type PageText = z.infer<typeof pageTextSchema>;
+
+export const MAX_IMPORT_TEXT = 20_000;
+
+export const startRecipeImportSchema = z
+	.object({
+		text: z.string().trim().max(MAX_IMPORT_TEXT).optional(),
+		files: uploadedFileSchema.array().max(MAX_ATTACHMENTS).optional(),
+		sourceUrl: recipeUrlSchema.optional(),
+		model: modelChoiceSchema.optional(),
+	})
+	.refine(
+		({ text, files }) => Boolean(text) || Boolean(files && files.length > 0),
+		"required",
+	);
+
+export const retryRecipeImportSchema = z.object({
+	importId: idField("chats"),
+	model: modelChoiceSchema.optional(),
+});
+
+/** What the recipe form sees of an AI import while it runs and once it's done. */
+export const shownRecipeImportSchema = z.object({
+	_id: idField("chats"),
+	title: z.string(),
+	model: modelChoiceSchema,
+	recipeId: idField("recipes").optional(),
+	sourceUrl: recipeUrlSchema.optional(),
+	files: shownFileSchema.array(),
+	lastRun: listedRunSchema.optional(),
+	/** The validated recipe draft once the run has finished. */
+	draft: recipeDraftSchema.optional(),
+	/** Raw assistant text from a stopped or failed run, for partial recovery. */
+	partialText: z.string().optional(),
+	/** Workspace ingredients that the AI picked by id, already verified to belong here. */
+	ingredients: matchedIngredientSchema.array(),
+});
+export type ShownRecipeImport = z.infer<typeof shownRecipeImportSchema>;

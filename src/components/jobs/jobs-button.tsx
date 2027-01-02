@@ -1,4 +1,4 @@
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, ScanText } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { IconTooltip } from "#/components/icon-tooltip";
@@ -22,12 +22,12 @@ import { type JobScope, useJobs } from "#/hooks/use-jobs";
 import { useIsMobile } from "#/hooks/use-mobile";
 import { jobLabels } from "#/lib/job-labels";
 import { jobState, needsAttention } from "#/lib/jobs";
-import type { ListedJob } from "#/lib/schemas/job";
+import type { ListedActivity } from "#/lib/schemas/job";
 import { m } from "#/paraglide/messages";
 import { JobStatus } from "./job-status";
 
-/** Says how a job ended that was still running a moment ago. */
-function useEndToasts(jobs: ListedJob[]) {
+/** Says how a job or recipe import ended that was still running a moment ago. */
+function useEndToasts(jobs: ListedActivity[]) {
 	const running = useRef(new Set<string>());
 	useEffect(() => {
 		for (const job of jobs) {
@@ -35,13 +35,19 @@ function useEndToasts(jobs: ListedJob[]) {
 			if (state === "running") running.current.add(job._id);
 			else if (running.current.delete(job._id)) {
 				const show = state === "failed" ? toast.error : toast.success;
-				show(jobLabels[job.kind][state]());
+				const text =
+					job.type === "import"
+						? state === "failed"
+							? m.job_import_recipe_failed()
+							: m.job_import_recipe_finished()
+						: jobLabels[job.kind][state]();
+				show(text);
 			}
 		}
 	}, [jobs]);
 }
 
-/** In the header, only while a job is running or has failed. */
+/** In the header while a job is running or failed, or an import is waiting to be saved. */
 export function JobsButton(scope: JobScope) {
 	const all = useJobs(scope);
 	const isMobile = useIsMobile();
@@ -50,10 +56,21 @@ export function JobsButton(scope: JobScope) {
 	if (jobs.length === 0) return null;
 
 	const isRunning = jobs.some((job) => jobState(job) === "running");
-	const label = isRunning ? m.jobs_running() : m.jobs_failed();
+	const hasFailed = jobs.some((job) => jobState(job) === "failed");
+	const label = isRunning
+		? m.jobs_running()
+		: hasFailed
+			? m.jobs_failed()
+			: m.jobs_ready();
 	const button = (
 		<Button variant="ghost" size="icon">
-			{isRunning ? <Spinner /> : <CircleAlert className="text-destructive" />}
+			{isRunning ? (
+				<Spinner />
+			) : hasFailed ? (
+				<CircleAlert className="text-destructive" />
+			) : (
+				<ScanText />
+			)}
 		</Button>
 	);
 	const list = (

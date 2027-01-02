@@ -214,13 +214,10 @@ export const workspaceMutation = zCustomMutation(mutation, {
 		{ workspaceId, toolCall },
 		{ allow }: WorkspaceOptions,
 	) => {
-		const access = await requireWorkspace(
-			await authedQueryCtx(ctx),
-			workspaceId,
-			allow,
-		);
+		const authed = await authedQueryCtx(ctx);
+		const access = await requireWorkspace(authed, workspaceId, allow);
 		const call =
-			toolCall && (await requireToolCall(ctx, access.workspace, toolCall));
+			toolCall && (await requireToolCall(authed, access.workspace, toolCall));
 		return {
 			ctx: { ...(await authedMutationCtx(ctx, call)), ...access },
 			args: {},
@@ -283,7 +280,7 @@ export const recipeMutation = zCustomMutation(mutation, {
 		const access = await requireWorkspace(authed, workspaceId);
 		const recipe = await requireRecipe(authed, access.workspace, recipeId);
 		const call =
-			toolCall && (await requireToolCall(ctx, access.workspace, toolCall));
+			toolCall && (await requireToolCall(authed, access.workspace, toolCall));
 		return {
 			ctx: { ...(await authedMutationCtx(ctx, call)), ...access, recipe },
 			args: {},
