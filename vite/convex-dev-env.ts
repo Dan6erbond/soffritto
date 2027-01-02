@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
-import { randomBytes } from "node:crypto";
 import { promisify } from "node:util";
 import type { Plugin } from "vite";
+import { newSecrets } from "../scripts/new-secrets.mjs";
 
 const run = promisify(execFile);
 
@@ -11,7 +11,7 @@ const convexEnv = (...args: string[]) =>
 
 /**
  * Vite may move to the next free port. Give Convex the bound address and
- * create a session secret if the deployment doesn't have one yet.
+ * create any missing session and AI secrets for this deployment.
  */
 export function convexDevEnv(): Plugin {
 	return {
@@ -24,9 +24,10 @@ export function convexDevEnv(): Plugin {
 				if (!address || typeof address === "string") return;
 				try {
 					const { stdout } = await convexEnv("list");
-					if (!/^BETTER_AUTH_SECRET\b/m.test(stdout)) {
-						const secret = randomBytes(32).toString("hex");
-						await convexEnv("set", "BETTER_AUTH_SECRET", secret);
+					for (const [name, secret] of Object.entries(newSecrets())) {
+						if (new RegExp(`^${name}\\b`, "m").test(stdout)) continue;
+						// After "=", because a secret can start with a hyphen.
+						await convexEnv("set", `${name}=${secret}`);
 					}
 					await convexEnv(
 						"set",
@@ -35,7 +36,7 @@ export function convexDevEnv(): Plugin {
 					);
 				} catch (error) {
 					logger.error(
-						`Could not set SITE_URL and BETTER_AUTH_SECRET in Convex: ${error}`,
+						`Could not set SITE_URL and the secrets in Convex: ${error}`,
 					);
 				}
 			});

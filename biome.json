@@ -190,6 +190,37 @@
 			}
 		},
 		{
+			"includes": ["**/convex/lib/*/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"../../*",
+											"!../../_generated/**",
+											"!../../schema",
+											"#/**",
+											"!#/lib/**"
+										],
+										"message": "convex/lib may import from src/lib and _generated, not from the functions that wrap it."
+									},
+									{
+										"group": ["**/_generated/server", "convex/server"],
+										"importNamePattern": "(query|mutation|action|internalQuery|internalMutation|internalAction)(Generic)?",
+										"message": "Define functions with a helper from convex/lib/functions.ts. If none fits, add one there."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
 			"includes": ["**/convex/**", "**/src/**"],
 			"plugins": ["./biome/no-field-spread.grit"]
 		},

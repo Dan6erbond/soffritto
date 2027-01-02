@@ -10,6 +10,7 @@ export default defineConfig({
 		env: {
 			SITE_URL: "http://localhost:3000",
 			BETTER_AUTH_SECRET: "only-for-tests-only-for-tests-only-for-tests",
+			AI_KEYS_SECRET: "only-for-tests-only-for-tests-only-for-test",
 			CONVEX_SITE_URL: "http://localhost:3211",
 		},
 	},

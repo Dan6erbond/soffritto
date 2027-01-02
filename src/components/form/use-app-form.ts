@@ -2,6 +2,7 @@ import { createFormHook } from "@tanstack/react-form";
 import { IngredientField } from "#/components/ingredients/ingredient-field";
 import { TagNamesField } from "#/components/tags/tag-names-field";
 import { ChoiceField } from "./choice-field";
+import { ChoicesField } from "./choices-field";
 import { FilesField } from "./files-field";
 import { fieldContext, formContext } from "./form-context";
 import { LocalizedField } from "./localized-field";
@@ -20,6 +21,7 @@ export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 	formContext,
 	fieldComponents: {
 		ChoiceField,
+		ChoicesField,
 		FilesField,
 		IngredientField,
 		LocalizedField,

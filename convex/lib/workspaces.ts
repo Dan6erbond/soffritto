@@ -46,6 +46,7 @@ export function asSeenBy(
 		slug,
 		categoryOrder,
 		completedOnboardingAt,
+		aiFeatures: workspace.aiFeatures,
 		measureRegion: measureRegionOf(workspace),
 		importTags: importTagsOf(workspace),
 		role: member.role,
@@ -114,6 +115,7 @@ export async function updateWorkspace(
 	changes:
 		| z.output<typeof updateWorkspaceSchema>
 		| z.output<typeof updateCategoryOrderSchema>
+		| Pick<Doc<"workspaces">, "aiFeatures">
 		| z.output<typeof updateImportTagsSchema>
 		| z.output<typeof updateMeasureRegionSchema>,
 ) {

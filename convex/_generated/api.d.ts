@@ -9,6 +9,7 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as aiProviders from "../aiProviders.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as files from "../files.js";
@@ -19,6 +20,12 @@ import type * as ingredients from "../ingredients.js";
 import type * as instance from "../instance.js";
 import type * as invites from "../invites.js";
 import type * as jobs from "../jobs.js";
+import type * as lib_ai_adapters from "../lib/ai/adapters.js";
+import type * as lib_ai_addresses from "../lib/ai/addresses.js";
+import type * as lib_ai_connections from "../lib/ai/connections.js";
+import type * as lib_ai_models from "../lib/ai/models.js";
+import type * as lib_ai_openrouter from "../lib/ai/openrouter.js";
+import type * as lib_ai_providers from "../lib/ai/providers.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_auth_config from "../lib/auth_config.js";
@@ -53,6 +60,7 @@ import type * as lib_recipe_search from "../lib/recipe_search.js";
 import type * as lib_recipe_uses from "../lib/recipe_uses.js";
 import type * as lib_recipes from "../lib/recipes.js";
 import type * as lib_search from "../lib/search.js";
+import type * as lib_secrets from "../lib/secrets.js";
 import type * as lib_tags from "../lib/tags.js";
 import type * as lib_triggers from "../lib/triggers.js";
 import type * as lib_users from "../lib/users.js";
@@ -75,6 +83,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  aiProviders: typeof aiProviders;
   auth: typeof auth;
   crons: typeof crons;
   files: typeof files;
@@ -85,6 +94,12 @@ declare const fullApi: ApiFromModules<{
   instance: typeof instance;
   invites: typeof invites;
   jobs: typeof jobs;
+  "lib/ai/adapters": typeof lib_ai_adapters;
+  "lib/ai/addresses": typeof lib_ai_addresses;
+  "lib/ai/connections": typeof lib_ai_connections;
+  "lib/ai/models": typeof lib_ai_models;
+  "lib/ai/openrouter": typeof lib_ai_openrouter;
+  "lib/ai/providers": typeof lib_ai_providers;
   "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/auth_config": typeof lib_auth_config;
@@ -119,6 +134,7 @@ declare const fullApi: ApiFromModules<{
   "lib/recipe_uses": typeof lib_recipe_uses;
   "lib/recipes": typeof lib_recipes;
   "lib/search": typeof lib_search;
+  "lib/secrets": typeof lib_secrets;
   "lib/tags": typeof lib_tags;
   "lib/triggers": typeof lib_triggers;
   "lib/users": typeof lib_users;

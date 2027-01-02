@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { aiFeaturesSchema } from "./ai-provider";
 import { measureRegionSchema } from "./common/amount";
 import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
@@ -18,6 +19,8 @@ export const workspaceSchema = auditableSchema.extend({
 	slug: z.string(),
 	/** Missing until someone changes it. Read it with `orderFoodCategories`. */
 	categoryOrder: z.array(foodCategorySchema).optional(),
+	/** Missing until someone turns one on. */
+	aiFeatures: aiFeaturesSchema.optional(),
 	/** Missing in the oldest workspaces. Read it with `measureRegionOf`. */
 	measureRegion: measureRegionSchema.optional(),
 	/** Missing until someone changes it. Read it with `importTagsOf`. */
@@ -70,6 +73,7 @@ export const memberWorkspaceSchema = workspaceSchema
 		name: true,
 		slug: true,
 		categoryOrder: true,
+		aiFeatures: true,
 		completedOnboardingAt: true,
 	})
 	.extend({

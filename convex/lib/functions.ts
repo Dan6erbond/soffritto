@@ -164,6 +164,19 @@ const forWorkspaceQuery = {
 	},
 };
 
+const forWorkspaceMutation = {
+	args: workspaceArgs,
+	input: async (
+		ctx: MutationCtx,
+		{ workspaceId }: ObjectType<typeof workspaceArgs>,
+		{ allow }: WorkspaceOptions,
+	) => {
+		const authed = await authedMutationCtx(ctx);
+		const access = await requireWorkspace(authed, workspaceId, allow);
+		return { ctx: { ...authed, ...access }, args: {} };
+	},
+};
+
 /**
  * An `authedQuery` for members of the workspace `workspaceId`, which every call
  * names. Adds `ctx.workspace` and `ctx.member`.
@@ -171,18 +184,15 @@ const forWorkspaceQuery = {
 export const workspaceQuery = zCustomQuery(query, forWorkspaceQuery);
 
 /** An `authedMutation` with the same checks and additions as `workspaceQuery`. */
-export const workspaceMutation = zCustomMutation(mutation, {
-	args: workspaceArgs,
-	input: async (ctx, { workspaceId }, { allow }: WorkspaceOptions) => {
-		const authed = await authedMutationCtx(ctx);
-		const access = await requireWorkspace(authed, workspaceId, allow);
-		return { ctx: { ...authed, ...access }, args: {} };
-	},
-});
+export const workspaceMutation = zCustomMutation(
+	mutation,
+	forWorkspaceMutation,
+);
 
 /**
  * An action with the same checks as `workspaceQuery`, for work that talks to other
- * servers. Adds `ctx.user` and `ctx.workspace`.
+ * servers. Adds `ctx.user` and `ctx.workspace`. It reads and saves through the two below,
+ * which run as the same person.
  */
 export const workspaceAction = zCustomAction(action, {
 	args: workspaceArgs,
@@ -204,6 +214,12 @@ export const workspaceAction = zCustomAction(action, {
 export const internalWorkspaceQuery = zCustomQuery(
 	rawInternalQuery,
 	forWorkspaceQuery,
+);
+
+/** A `workspaceMutation` that only actions can call, for what they have checked before. */
+export const internalWorkspaceMutation = zCustomMutation(
+	rawInternalMutation,
+	forWorkspaceMutation,
 );
 
 const recipeArgs = { ...workspaceArgs, recipeId: v.id("recipes") };

@@ -22,6 +22,9 @@ const texts: Record<ValidationKey, () => string> = {
 	text_too_long: m.validation_text_too_long,
 	minutes_invalid: m.validation_minutes_invalid,
 	url_invalid: m.validation_url_invalid,
+	ai_context_window_missing: m.validation_ai_context_window_missing,
+	ai_models_missing: m.validation_ai_models_missing,
+	ai_models_too_many: m.validation_ai_models_too_many,
 };
 
 export function validationText(message: string) {

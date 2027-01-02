@@ -24,7 +24,7 @@ You need no Convex account: the first run downloads Convex and sets it up on you
 
 1. writes the Convex URLs to `.env.local`
 2. starts the app on http://localhost:3000, or the next free port
-3. sets the app's address as `SITE_URL` in Convex, and creates a `BETTER_AUTH_SECRET` there if it has none
+3. sets the app's address as `SITE_URL` in Convex, and creates the secrets there that it doesn't have yet, `BETTER_AUTH_SECRET` and `AI_KEYS_SECRET`
 
 For parallel worktrees, run `npm run dev` in each and open the localhost URL Vite prints. Each worktree's local Convex uses its own data and free ports. Sign-in cookies are scoped by the app port, so you can stay signed in to both worktrees in the same browser.
 
@@ -73,7 +73,11 @@ CI splits the suite into three shards with one worker and one Convex instance pe
 
 ## Deploying
 
-`npm run deploy` works with any Convex: set `CONVEX_DEPLOY_KEY`, or the two `CONVEX_SELF_HOSTED_` values, and `SITE_URL` to the address of the app. It builds the app for that Convex, deploys the functions, sets `SITE_URL` and `BETTER_AUTH_SECRET` in Convex, and runs the migrations in `convex/migrations.ts` that haven't run there yet. An existing secret is kept.
+`npm run deploy` works with any Convex: set `CONVEX_DEPLOY_KEY`, or the two `CONVEX_SELF_HOSTED_` values, and `SITE_URL` to the address of the app. It builds the app for that Convex, deploys the functions, and sets `SITE_URL`, `BETTER_AUTH_SECRET` and `AI_KEYS_SECRET` in Convex, and runs the migrations in `convex/migrations.ts` that haven't run there yet. An existing secret is kept.
+
+`AI_KEYS_SECRET` encrypts the keys of the AI providers that people connect. If it's lost or changed, they have to enter their keys again.
+
+AI providers must have a public `https` address. If you run one at home, such as Ollama, allow private addresses in your Convex: `npx convex env set AI_ALLOW_PRIVATE_ADDRESSES true`. Then every owner of a workspace can make Convex call addresses in your network.
 
 If the stored data doesn't fit the new schema, the deployment fails. With `npm run deploy -- --reset-on-schema-mismatch`, it **deletes all data in that Convex**, accounts included, and tries again.
 

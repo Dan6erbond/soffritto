@@ -22,6 +22,9 @@ export type ValidationKey =
 	| "tags_too_many"
 	| "text_too_long"
 	| "minutes_invalid"
-	| "url_invalid";
+	| "url_invalid"
+	| "ai_context_window_missing"
+	| "ai_models_missing"
+	| "ai_models_too_many";
 
 export const validationKey = (key: ValidationKey) => key;
