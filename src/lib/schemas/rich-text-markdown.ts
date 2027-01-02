@@ -1,4 +1,10 @@
-import { marked, type Token, type Tokens } from "marked";
+import type {
+	BlockNode as MdBlock,
+	InlineNode as MdInline,
+	ListNode as MdList,
+} from "@tanstack/markdown";
+import { streamingMarkdownExtension } from "@tanstack/markdown/extensions/streaming";
+import { parseMarkdown } from "@tanstack/markdown/parser";
 import { z } from "zod";
 import { mentionLink, parseMentionUrl } from "../mentions";
 import { entityKindSchema } from "./entity";
@@ -17,6 +23,8 @@ import {
 type InlineNode = Exclude<RichTextNode, RichTextBlock>;
 type LinkChildNode = Exclude<InlineNode, { type: "link" | "autolink" }>;
 type ListItemNode = RichTextList["children"][number];
+
+const streamingExtensions = [streamingMarkdownExtension()];
 
 const textNode = (text: string, format = 0): InlineNode => ({
 	type: "text",
@@ -44,58 +52,63 @@ function pushInlineText(nodes: InlineNode[], text: string, format: number) {
 	});
 }
 
-function inlineTokens(tokens: Token[] = [], format = 0): InlineNode[] {
-	const nodes: InlineNode[] = [];
-	for (const token of tokens) {
-		switch (token.type) {
+function inlineText(nodes: MdInline[]): string {
+	return nodes
+		.map((node) => {
+			if (node.type === "text" || node.type === "inlineCode") return node.value;
+			if (node.type === "break") return "\n";
+			if ("children" in node) return inlineText(node.children);
+			if (node.type === "image") return node.alt;
+			return "";
+		})
+		.join("");
+}
+
+function inlineNodesToLexical(nodes: MdInline[], format = 0): InlineNode[] {
+	const result: InlineNode[] = [];
+	for (const node of nodes) {
+		switch (node.type) {
+			case "text":
+			case "inlineCode":
+				pushInlineText(result, node.value, format);
+				break;
+			case "break":
+				result.push(lineBreakNode());
+				break;
 			case "strong":
-				nodes.push(
-					...inlineTokens(
-						(token as Tokens.Strong).tokens,
-						format | textFormats.bold,
-					),
+				result.push(
+					...inlineNodesToLexical(node.children, format | textFormats.bold),
 				);
 				break;
-			case "em":
-				nodes.push(
-					...inlineTokens(
-						(token as Tokens.Em).tokens,
-						format | textFormats.italic,
-					),
+			case "emphasis":
+				result.push(
+					...inlineNodesToLexical(node.children, format | textFormats.italic),
 				);
 				break;
-			case "del":
-				nodes.push(
-					...inlineTokens(
-						(token as Tokens.Del).tokens,
+			case "strike":
+				result.push(
+					...inlineNodesToLexical(
+						node.children,
 						format | textFormats.strikethrough,
 					),
 				);
 				break;
-			case "br":
-				nodes.push(lineBreakNode());
-				break;
-			case "escape":
-			case "codespan":
-				pushInlineText(nodes, (token as Tokens.Codespan).text, format);
-				break;
 			case "link": {
-				const link = token as Tokens.Link;
-				const mention = parseMentionUrl(link.href);
+				const mention = parseMentionUrl(node.href);
 				if (mention) {
-					nodes.push({
+					result.push({
 						type: "custom-beautifulMention",
 						version: 1,
 						trigger: "@",
-						value: link.text,
+						value: inlineText(node.children),
 						data: mention,
 					});
 					break;
 				}
-				const url = linkUrlSchema.safeParse(link.href).data;
-				const children = inlineTokens(link.tokens, format);
+				const url = linkUrlSchema.safeParse(node.href).data;
+				const children = inlineNodesToLexical(node.children, format);
 				if (url) {
-					nodes.push({
+					result.push({
 						type: "link",
 						version: 1,
 						url,
@@ -105,61 +118,62 @@ function inlineTokens(tokens: Token[] = [], format = 0): InlineNode[] {
 						),
 					});
 				} else {
-					nodes.push(...children);
+					result.push(...children);
 				}
 				break;
 			}
-			case "text": {
-				const textToken = token as Tokens.Text;
-				if (textToken.tokens?.length) {
-					nodes.push(...inlineTokens(textToken.tokens, format));
-				} else {
-					pushInlineText(nodes, textToken.text, format);
-				}
+			case "image":
+				if (node.alt) pushInlineText(result, node.alt, format);
 				break;
-			}
-			default:
-				if ("text" in token && typeof token.text === "string" && token.text) {
-					pushInlineText(nodes, token.text, format);
-				} else if (token.raw) {
-					pushInlineText(nodes, token.raw, format);
-				}
+			case "inlineComponent":
+				result.push(...inlineNodesToLexical(node.children, format));
+				break;
+			case "inlineHtml":
+				pushInlineText(result, node.value, format);
+				break;
+			case "footnoteReference":
+				pushInlineText(result, `[${node.number}]`, format);
+				break;
 		}
 	}
-	return nodes;
+	return result;
 }
 
-function listTokenToLexical(token: Tokens.List): RichTextList {
-	const listType: RichTextList["listType"] = token.ordered
+function blocksToInline(blocks: MdBlock[]): InlineNode[] {
+	const result: InlineNode[] = [];
+	for (const block of blocks) {
+		if (result.length > 0) result.push(lineBreakNode());
+		if (block.type === "paragraph" || block.type === "heading") {
+			result.push(...inlineNodesToLexical(block.children));
+		} else if (block.type === "blockquote") {
+			result.push(...blocksToInline(block.children));
+		} else if (block.type === "code" || block.type === "html") {
+			pushInlineText(result, block.value, 0);
+		}
+	}
+	return result;
+}
+
+function listNodeToLexical(list: MdList): RichTextList {
+	const listType: RichTextList["listType"] = list.ordered
 		? "number"
-		: token.items.some((item) => item.task)
+		: list.items.some((item) => item.checked !== undefined)
 			? "check"
 			: "bullet";
 	const children: ListItemNode[] = [];
 	let value = 1;
 
-	for (const item of token.items) {
-		const inlineChildren: InlineNode[] = [];
-		const nestedLists: RichTextList[] = [];
-		for (const child of item.tokens) {
-			if (child.type === "list") {
-				nestedLists.push(listTokenToLexical(child as Tokens.List));
-			} else if (child.type === "paragraph" || child.type === "text") {
-				if (inlineChildren.length > 0) inlineChildren.push(lineBreakNode());
-				inlineChildren.push(
-					...inlineTokens((child as Tokens.Paragraph).tokens),
-				);
-			} else if (child.type !== "space") {
-				if (inlineChildren.length > 0) inlineChildren.push(lineBreakNode());
-				pushInlineText(inlineChildren, child.raw.trim(), 0);
-			}
-		}
+	for (const item of list.items) {
+		const inlineBlocks = item.children.filter((child) => child.type !== "list");
+		const nestedLists = item.children.filter(
+			(child): child is MdList => child.type === "list",
+		);
 		children.push({
 			type: "listitem",
 			version: 1,
 			value,
 			...(listType === "check" ? { checked: Boolean(item.checked) } : {}),
-			children: inlineChildren,
+			children: blocksToInline(inlineBlocks),
 		});
 		value += 1;
 		for (const nested of nestedLists) {
@@ -167,7 +181,7 @@ function listTokenToLexical(token: Tokens.List): RichTextList {
 				type: "listitem",
 				version: 1,
 				value,
-				children: [nested],
+				children: [listNodeToLexical(nested)],
 			});
 			value += 1;
 		}
@@ -177,74 +191,61 @@ function listTokenToLexical(token: Tokens.List): RichTextList {
 		type: "list",
 		version: 1,
 		listType,
-		start: listType === "number" ? Number(token.start || 1) : 1,
+		start: listType === "number" ? (list.start ?? 1) : 1,
 		tag: listType === "number" ? "ol" : "ul",
 		children,
 	};
 }
 
-function quoteChildren(tokens: Token[]): InlineNode[] {
-	const nodes: InlineNode[] = [];
-	for (const token of tokens) {
-		if (token.type === "space") continue;
-		if (nodes.length > 0) nodes.push(lineBreakNode());
-		if ("tokens" in token && Array.isArray(token.tokens)) {
-			nodes.push(...inlineTokens(token.tokens));
-		} else {
-			pushInlineText(nodes, token.raw.trim(), 0);
-		}
-	}
-	return nodes;
-}
-
-/** Converts Markdown into Lexical `EditorState` using `marked.lexer` and only the nodes Soffritto supports. */
+/** Converts Markdown into Lexical `EditorState` using `@tanstack/markdown` and only the nodes Soffritto supports. */
 export function markdownToRichText(markdown: string): EditorState {
 	const trimmed = markdown.replaceAll("\r\n", "\n").trim();
 	if (!trimmed) return emptyRichText();
 
+	const { children } = parseMarkdown(trimmed, {
+		extensions: streamingExtensions,
+		urlTransform: (url, kind, defaultUrl) =>
+			kind === "link" && parseMentionUrl(url) ? url : defaultUrl,
+	});
 	const blocks: RichTextBlock[] = [];
-	for (const token of marked.lexer(trimmed, { gfm: true })) {
-		switch (token.type) {
-			case "space":
-				break;
-			case "heading": {
-				const heading = token as Tokens.Heading;
+	for (const block of children) {
+		switch (block.type) {
+			case "heading":
 				blocks.push({
 					type: "heading",
 					version: 1,
-					tag: heading.depth <= 2 ? "h2" : "h3",
-					children: inlineTokens(heading.tokens),
+					tag: block.depth <= 2 ? "h2" : "h3",
+					children: inlineNodesToLexical(block.children),
 				});
 				break;
-			}
 			case "blockquote":
 				blocks.push({
 					type: "quote",
 					version: 1,
-					children: quoteChildren((token as Tokens.Blockquote).tokens),
+					children: blocksToInline(block.children),
 				});
 				break;
 			case "list":
-				blocks.push(listTokenToLexical(token as Tokens.List));
+				blocks.push(listNodeToLexical(block));
 				break;
 			case "paragraph":
 				blocks.push({
 					type: "paragraph",
 					version: 1,
-					children: inlineTokens((token as Tokens.Paragraph).tokens),
+					children: inlineNodesToLexical(block.children),
 				});
 				break;
-			default: {
-				const text =
-					"text" in token && typeof token.text === "string"
-						? token.text
-						: token.raw.trim();
-				if (text) {
-					const children: InlineNode[] = [];
-					pushInlineText(children, text, 0);
-					blocks.push({ type: "paragraph", version: 1, children });
+			case "code":
+			case "html": {
+				const inline: InlineNode[] = [];
+				pushInlineText(inline, block.value, 0);
+				if (inline.length > 0) {
+					blocks.push({ type: "paragraph", version: 1, children: inline });
 				}
+				break;
 			}
+			default:
+				break;
 		}
 	}
 
