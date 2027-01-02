@@ -3,6 +3,7 @@ import { useSelector } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import {
 	ChevronDown,
+	FilePlus2,
 	FileText,
 	Link2,
 	Paperclip,
@@ -12,6 +13,7 @@ import {
 	TriangleAlert,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { ModelGroups } from "#/components/ai/model-groups";
 import { Attachments } from "#/components/chat/attachments";
@@ -31,6 +33,11 @@ import {
 	DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { FieldError, FieldLabel } from "#/components/ui/field";
+import {
+	FileUpload,
+	FileUploadDropzone,
+	FileUploadTrigger,
+} from "#/components/ui/file-upload";
 import { Spinner } from "#/components/ui/spinner";
 import { Textarea } from "#/components/ui/textarea";
 import { useAttachments } from "#/hooks/use-attachments";
@@ -57,6 +64,10 @@ import {
 	type AttachmentType,
 	attachmentTypeSchema,
 	filesInputOf,
+	isPhotoType,
+	MAX_ATTACHMENTS,
+	MAX_FILE_BYTES,
+	MAX_ORIGINAL_PHOTO_BYTES,
 } from "#/lib/schemas/file";
 import {
 	MAX_IMPORT_TEXT,
@@ -173,7 +184,6 @@ export const RecipeImport = withForm({
 		const [imported, setImported] = useState<ImportedRecipe>();
 		const [suggestedTags, setSuggestedTags] = useState<string[]>([]);
 		const [pending, setPending] = useState<PendingAction>();
-		const fileInputRef = useRef<HTMLInputElement>(null);
 		const lineIdsRef = useRef<string[]>([]);
 		const stepIdsRef = useRef<string[]>([]);
 		const finalizedRunRef = useRef<string | undefined>(undefined);
@@ -545,17 +555,6 @@ export const RecipeImport = withForm({
 				{hasAi && mode === "files" && (
 					<div className="flex flex-col gap-3">
 						<FieldLabel>{m.recipe_import_files_label()}</FieldLabel>
-						<input
-							ref={fileInputRef}
-							type="file"
-							multiple
-							accept={attachmentTypeSchema.options.join(",")}
-							className="hidden"
-							onChange={(event) => {
-								if (event.target.files) files.add(event.target.files);
-								event.target.value = "";
-							}}
-						/>
 						{files.attachments.length > 0 && (
 							<Attachments
 								attachments={files.attachments}
@@ -563,6 +562,48 @@ export const RecipeImport = withForm({
 								onRemove={files.remove}
 							/>
 						)}
+						<FileUpload
+							multiple
+							disabled={aiImport.isRunning}
+							aria-label={m.recipe_import_files_label()}
+							accept={attachmentTypeSchema.options.join()}
+							maxFiles={MAX_ATTACHMENTS}
+							onFileValidate={({ name, type, size }) => {
+								if (!attachmentTypeSchema.safeParse(type).success) {
+									return m.files_wrong_type();
+								}
+								const limit = isPhotoType(type)
+									? MAX_ORIGINAL_PHOTO_BYTES
+									: MAX_FILE_BYTES;
+								return size > limit ? m.files_too_large({ name }) : null;
+							}}
+							onFileReject={(_, message) => toast.error(message)}
+							onUpload={async (picked) => {
+								files.add(picked);
+							}}
+						>
+							<FileUploadDropzone
+								tabIndex={-1}
+								className="min-h-24 cursor-pointer gap-2 p-3"
+							>
+								<p className="hidden text-sm text-muted-foreground pointer-fine:block">
+									{m.files_drop()}
+								</p>
+								<FileUploadTrigger
+									render={
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											disabled={aiImport.isRunning}
+										/>
+									}
+								>
+									<FilePlus2 />
+									{m.recipe_import_files_add()}
+								</FileUploadTrigger>
+							</FileUploadDropzone>
+						</FileUpload>
 						{files.attachments.length > 0 && !compatibleFileModel && (
 							<p className="flex items-center gap-1.5 text-sm text-destructive">
 								<TriangleAlert aria-hidden className="size-4 shrink-0" />
@@ -570,15 +611,6 @@ export const RecipeImport = withForm({
 							</p>
 						)}
 						<div className="flex flex-wrap items-center gap-2">
-							<Button
-								type="button"
-								variant="outline"
-								disabled={aiImport.isRunning}
-								onClick={() => fileInputRef.current?.click()}
-							>
-								<Paperclip />
-								{m.recipe_import_files_add()}
-							</Button>
 							<Button
 								type="button"
 								variant="secondary"
