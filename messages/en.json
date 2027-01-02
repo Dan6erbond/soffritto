@@ -531,6 +531,7 @@
 	"chat_tool_update_ingredient": "Change an ingredient",
 	"chat_tool_update_ingredients": "Change several ingredients",
 	"chat_tool_archive_ingredients": "Archive ingredients",
+	"chat_tool_list_tags": "Look through the tags",
 	"chat_tool_ask_user": "Ask a question",
 	"chat_tool_suggest_reply": "Suggest a reply",
 	"chat_question_hint": "Tap an answer, or write your own.",

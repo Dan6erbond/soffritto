@@ -18,6 +18,7 @@ export const chatToolLabels: Record<ChatTool, () => string> = {
 	update_ingredient: m.chat_tool_update_ingredient,
 	update_ingredients: m.chat_tool_update_ingredients,
 	archive_ingredients: m.chat_tool_archive_ingredients,
+	list_tags: m.chat_tool_list_tags,
 	ask_user: m.chat_tool_ask_user,
 	suggest_reply: m.chat_tool_suggest_reply,
 };

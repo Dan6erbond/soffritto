@@ -10,6 +10,7 @@ export const chatToolSchema = z.enum([
 	"update_ingredient",
 	"update_ingredients",
 	"archive_ingredients",
+	"list_tags",
 	"ask_user",
 	"suggest_reply",
 ]);
