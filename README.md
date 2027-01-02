@@ -1,8 +1,15 @@
 # Soffritto
 
-A shared kitchen app for recipes, groceries and planning meals together. It is at an early stage: the technical base is being built, and there are no features yet.
+A shared kitchen app for recipes, groceries and planning meals together. The current code includes workspaces, ingredients, reference food imports and recipes.
 
 Built with [TanStack Start](https://tanstack.com/start), [Convex](https://www.convex.dev), [shadcn/ui](https://ui.shadcn.com) and [Paraglide](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) for English and German.
+
+## Project documentation
+
+- [Product direction](docs/product.md) describes the kitchen workflows and links to the backlog.
+- [Stack conventions](docs/conventions.md) explains adopted patterns and links to code examples.
+- [SOUL.md](SOUL.md) describes how maintainers and contributors make technical decisions.
+- [AGENTS.md](AGENTS.md) gives repository instructions and verification requirements.
 
 ## Getting started
 
