@@ -6,6 +6,7 @@ const permissions = {
 	"ai.manage": ["owner"],
 	"invites.manage": ["owner"],
 	"members.manage": ["owner"],
+	"workspace.importTags": ["owner"],
 	"workspace.onboard": ["owner"],
 	"workspace.rename": ["owner"],
 } satisfies Record<string, WorkspaceRole[]>;

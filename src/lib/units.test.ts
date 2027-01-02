@@ -1,6 +1,17 @@
 import { expect, test } from "vitest";
+import type { Amount, MeasureRegion, Unit } from "./schemas/common/amount";
 import { foodFormSchema, type Measure } from "./schemas/food";
-import { convertAmount, PIECE, toGrams } from "./units";
+import * as units from "./units";
+import { guessMeasureRegion, PIECE } from "./units";
+
+type Food = Parameters<typeof units.toGrams>[1];
+const toGrams = (
+	amount: Amount,
+	food: Food = {},
+	region: MeasureRegion = "metric",
+) => units.toGrams(amount, food, region);
+const convertAmount = (amount: Amount, to: Unit, food: Food = {}) =>
+	units.convertAmount(amount, to, food, "metric");
 
 const measures: Measure[] = [
 	{ id: "clove", name: { en: "Clove" }, amount: { value: 5, unit: "g" } },
@@ -23,12 +34,33 @@ test("converts between masses and between volumes", () => {
 
 test("goes from volume to weight and back only if the food's weight is known", () => {
 	const honey = { gramsPerMl: 1.4 };
-	expect(toGrams({ value: 2, unit: "tbsp" }, honey)).toBeCloseTo(41.4, 1);
+	expect(toGrams({ value: 2, unit: "tbsp" }, honey)).toBeCloseTo(42);
 	expect(convertAmount({ value: 140, unit: "g" }, "ml", honey)).toBeCloseTo(
 		100,
 	);
 	expect(toGrams({ value: 2, unit: "tbsp" })).toBeUndefined();
 	expect(convertAmount({ value: 140, unit: "g" }, "ml")).toBeUndefined();
+});
+
+test.each([
+	["metric", 250, 15],
+	["us", 236.59, 14.79],
+	["uk", 250, 15],
+	["australia", 250, 20],
+] as const)("knows the cup and the tablespoon of %s", (region, cup, tbsp) => {
+	const water = { gramsPerMl: 1 };
+	expect(toGrams({ value: 1, unit: "cup" }, water, region)).toBeCloseTo(cup);
+	expect(toGrams({ value: 1, unit: "tbsp" }, water, region)).toBeCloseTo(tbsp);
+});
+
+test.each([
+	["en-US", "us"],
+	["en-GB", "uk"],
+	["en-AU", "australia"],
+	["de-CH", "metric"],
+	["en", "metric"],
+])("guesses the region of %s", (language, region) => {
+	expect(guessMeasureRegion(language)).toBe(region);
 });
 
 test("weighs a food's own measures, also through others", () => {

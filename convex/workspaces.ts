@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { onboardingStepSchema } from "#/lib/schemas/onboarding";
 import {
-	createWorkspaceSchema,
 	memberWorkspaceSchema,
+	newWorkspaceSchema,
 	updateCategoryOrderSchema,
+	updateImportTagsSchema,
+	updateMeasureRegionSchema,
 	updateWorkspaceSchema,
 	workspaceAccessSchema,
 	workspaceSchema,
@@ -48,7 +50,7 @@ export const access = internalWorkspaceQuery({
 });
 
 export const create = authedMutation({
-	args: createWorkspaceSchema,
+	args: newWorkspaceSchema,
 	returns: workspaceSchema.shape.slug,
 	handler: (ctx, values) => createWorkspace(ctx, values),
 });
@@ -65,6 +67,25 @@ export const update = workspaceMutation({
 
 export const updateCategoryOrder = workspaceMutation({
 	args: updateCategoryOrderSchema,
+	returns: z.null(),
+	handler: async (ctx, changes) => {
+		await updateWorkspace(ctx, ctx.workspace, changes);
+		return null;
+	},
+});
+
+export const updateMeasureRegion = workspaceMutation({
+	args: updateMeasureRegionSchema,
+	returns: z.null(),
+	handler: async (ctx, changes) => {
+		await updateWorkspace(ctx, ctx.workspace, changes);
+		return null;
+	},
+});
+
+export const updateImportTags = workspaceMutation({
+	allow: "workspace.importTags",
+	args: updateImportTagsSchema,
 	returns: z.null(),
 	handler: async (ctx, changes) => {
 		await updateWorkspace(ctx, ctx.workspace, changes);

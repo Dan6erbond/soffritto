@@ -19,9 +19,11 @@ const showError = (error: unknown) => toast.error(errorText(error));
 export function useSave<Mutation extends FunctionReference<"mutation">>(
 	mutation: Mutation,
 	{
+		saving,
 		saved,
 		optimistic,
 	}: {
+		saving?: () => string;
 		saved: () => string;
 		/** Shows the change at once, by changing the queries that will show it. */
 		optimistic?: OptimisticUpdate<FunctionArgs<Mutation>>;
@@ -32,8 +34,9 @@ export function useSave<Mutation extends FunctionReference<"mutation">>(
 	return useMutation({
 		mutationFn: (args: FunctionArgs<Mutation>) =>
 			run(...([args] as OptionalRestArgs<Mutation>)),
-		onSuccess: () => toast.success(saved()),
-		onError: showError,
+		onMutate: saving ? () => toast.loading(saving()) : undefined,
+		onSuccess: (_data, _args, id) => toast.success(saved(), { id }),
+		onError: (error, _args, id) => toast.error(errorText(error), { id }),
 	});
 }
 

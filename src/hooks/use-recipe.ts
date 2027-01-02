@@ -1,0 +1,27 @@
+import { convexQuery } from "@convex-dev/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { notFound } from "@tanstack/react-router";
+import type { MemberWorkspace } from "#/lib/schemas/workspace";
+import { api } from "#convex/api";
+import { useWorkspace } from "./use-workspace";
+
+export const recipeQuery = (
+	{ _id }: Pick<MemberWorkspace, "_id">,
+	id: string,
+) => convexQuery(api.recipes.get, { workspaceId: _id, id });
+
+/** A recipe of the open workspace, live. The route has loaded it already. */
+export function useRecipe(id: string) {
+	const { data } = useSuspenseQuery(recipeQuery(useWorkspace(), id));
+	if (!data) throw notFound();
+	return data;
+}
+
+/** What the badge of a recipe and its preview show, live. Null if it's gone. */
+export function useRecipePreview(id: string | undefined) {
+	const { _id: workspaceId } = useWorkspace();
+	const { data } = useQuery(
+		convexQuery(api.recipes.preview, id ? { workspaceId, id } : "skip"),
+	);
+	return data;
+}

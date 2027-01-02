@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { archivableSchema } from "./common/archivable";
+import { authorsSchema } from "./common/authors";
 import { filledInput } from "./common/filled";
 import { idField } from "./common/id";
 import { languageSchema, localized, localizedInput } from "./common/localized";
 import { namedSchema } from "./common/named";
 import { numberInput } from "./common/number";
+import { scalingFieldsSchema } from "./common/scaling";
 import { searchableSchema } from "./common/searchable";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
@@ -23,10 +25,12 @@ export const partOfSchema = z.strictObject({
 		.optional(),
 });
 
-const ingredientFieldsSchema = foodFieldsSchema.extend({
-	partOf: partOfSchema.optional(),
-	notes: localized(richTextSchema).optional(),
-});
+const ingredientFieldsSchema = foodFieldsSchema
+	.extend(scalingFieldsSchema.shape)
+	.extend({
+		partOf: partOfSchema.optional(),
+		notes: localized(richTextSchema).optional(),
+	});
 
 /** What people enter about an ingredient. */
 const enteredIngredientSchema = ingredientFieldsSchema.extend({
@@ -53,6 +57,7 @@ export const ingredientSchema = searchableSchema
 /** An ingredient on its own page. */
 export const shownIngredientSchema = ingredientFieldsSchema
 	.extend(ingredientSchema.pick({ archivedAt: true, foodIds: true }).shape)
+	.extend(authorsSchema.shape)
 	.extend({ _id: idField("ingredients"), photoUrl: z.string().optional() });
 export type ShownIngredient = z.infer<typeof shownIngredientSchema>;
 
@@ -76,11 +81,17 @@ export type IngredientRow = z.infer<typeof ingredientRowSchema>;
 export const previewedIngredientSchema = shownIngredientSchema.pick({
 	_id: true,
 	name: true,
+	pluralName: true,
 	category: true,
 	nutrition: true,
+	gramsPerMl: true,
+	measures: true,
+	scaling: true,
+	isWholeOnly: true,
 	archivedAt: true,
 	photoUrl: true,
 });
+export type PreviewedIngredient = z.infer<typeof previewedIngredientSchema>;
 
 /** For pickers, and the hint that an ingredient exists already. */
 export const ingredientNameSchema = shownIngredientSchema.pick({
@@ -88,20 +99,42 @@ export const ingredientNameSchema = shownIngredientSchema.pick({
 	name: true,
 });
 
+/** What a typed line of a recipe needs to know about its ingredient. */
+export const matchedIngredientSchema = previewedIngredientSchema.pick({
+	_id: true,
+	name: true,
+	gramsPerMl: true,
+	measures: true,
+});
+export type MatchedIngredient = z.infer<typeof matchedIngredientSchema>;
+
+/** What a starter food knows about an ingredient that the workspace doesn't have yet. */
+export const matchedFoodSchema = foodFieldsSchema.pick({
+	name: true,
+	category: true,
+	gramsPerMl: true,
+});
+export type MatchedFood = z.infer<typeof matchedFoodSchema>;
+
 export const findIngredientSchema = z.object({
 	names: z.array(z.string().max(100)).max(languageSchema.options.length),
 	/** The one that is being edited. */
 	except: idField("ingredients").optional(),
 });
 
-export const ingredientFormSchema = foodFormSchema.extend({
-	photo: photoInput,
-	partOf: filledInput(
-		z.object({
-			ingredientId: partOfSchema.shape.ingredientId.optional(),
-			gramsPerWhole: numberInput.optional(),
-		}),
-		ingredientFieldsSchema.shape.partOf,
-	),
-	notes: localizedInput(richTextCodec, ingredientFieldsSchema.shape.notes),
-});
+/** The names in a list of ingredients that someone pastes. */
+export const matchedNamesSchema = z.array(z.string().max(200)).max(100);
+
+export const ingredientFormSchema = foodFormSchema
+	.extend(scalingFieldsSchema.shape)
+	.extend({
+		photo: photoInput,
+		partOf: filledInput(
+			z.object({
+				ingredientId: partOfSchema.shape.ingredientId.optional(),
+				gramsPerWhole: numberInput.optional(),
+			}),
+			ingredientFieldsSchema.shape.partOf,
+		),
+		notes: localizedInput(richTextCodec, ingredientFieldsSchema.shape.notes),
+	});

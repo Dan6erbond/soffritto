@@ -1,6 +1,7 @@
 import type { LinkProps } from "@tanstack/react-router";
 import {
 	Carrot,
+	CookingPot,
 	House,
 	type LucideIcon,
 	ShieldCheck,
@@ -10,6 +11,7 @@ import {
 	adminFoodsLink,
 	adminLink,
 	ingredientsLink,
+	recipesLink,
 	usersLink,
 	workspaceLink,
 } from "#/lib/links";
@@ -36,6 +38,12 @@ export const workspaceItems = (
 		link: workspaceLink(workspace),
 		inBottomBar: true,
 		exact: true,
+	},
+	{
+		label: m.recipes_title,
+		icon: CookingPot,
+		link: recipesLink(workspace),
+		inBottomBar: true,
 	},
 	{
 		label: m.ingredients_title,

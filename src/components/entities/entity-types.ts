@@ -1,11 +1,13 @@
 import type { LinkProps } from "@tanstack/react-router";
 import type { FunctionReference } from "convex/server";
-import { Carrot, type LucideIcon } from "lucide-react";
+import { Carrot, CookingPot, type LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { IngredientPreview } from "#/components/ingredients/ingredient-preview";
+import { RecipePreview } from "#/components/recipes/recipe-preview";
 import { useFoodTemplates } from "#/hooks/use-food-templates";
 import { useIngredientPreview } from "#/hooks/use-ingredient";
-import { ingredientLink } from "#/lib/links";
+import { useRecipePreview } from "#/hooks/use-recipe";
+import { ingredientLink, recipeLink } from "#/lib/links";
 import type { Language } from "#/lib/schemas/common/localized";
 import type { Entity, EntityKind } from "#/lib/schemas/entity";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
@@ -37,8 +39,23 @@ interface EntityType {
 	Preview: ComponentType<{ id: string }>;
 }
 
+const noTemplates: EntityTemplates = {
+	title: "",
+	found: [],
+	isSearching: false,
+	add: () => Promise.reject(new Error("There are no templates.")),
+};
+
 /** One entry per kind of record. Badges, mentions and `EntityField` read only this. */
 export const entityTypes: Record<EntityKind, EntityType> = {
+	recipe: {
+		icon: CookingPot,
+		link: (workspace, id) => recipeLink(workspace, { _id: id as never }),
+		useEntity: useRecipePreview,
+		search: api.recipes.search,
+		useTemplates: () => noTemplates,
+		Preview: RecipePreview,
+	},
 	ingredient: {
 		icon: Carrot,
 		link: (workspace, id) =>

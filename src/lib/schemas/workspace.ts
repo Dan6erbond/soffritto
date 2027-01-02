@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { aiFeaturesSchema } from "./ai-provider";
+import { measureRegionSchema } from "./common/amount";
 import { auditableSchema } from "./common/auditable";
 import { idField } from "./common/id";
 import { updateSchemaOf } from "./common/update";
 import { validationKey } from "./common/validation";
 import { foodCategorySchema } from "./food";
+import { importTagsSchema } from "./tag";
 import { currentUserSchema, publicUserSchema } from "./user";
 
 export const workspaceSchema = auditableSchema.extend({
@@ -19,6 +21,10 @@ export const workspaceSchema = auditableSchema.extend({
 	categoryOrder: z.array(foodCategorySchema).optional(),
 	/** Missing until someone turns one on. */
 	aiFeatures: aiFeaturesSchema.optional(),
+	/** Missing in the oldest workspaces. Read it with `measureRegionOf`. */
+	measureRegion: measureRegionSchema.optional(),
+	/** Missing until someone changes it. Read it with `importTagsOf`. */
+	importTags: importTagsSchema.optional(),
 	/** Missing until its owner has been through the onboarding. */
 	completedOnboardingAt: z.number().optional(),
 });
@@ -43,11 +49,23 @@ export const listedMemberSchema = workspaceMemberSchema
 	});
 export type ListedMember = z.infer<typeof listedMemberSchema>;
 
+/** What people type in to create or rename a workspace. */
 export const createWorkspaceSchema = workspaceSchema.pick({ name: true });
+export const newWorkspaceSchema = workspaceSchema.pick({
+	name: true,
+	measureRegion: true,
+});
 export const updateWorkspaceSchema = updateSchemaOf(createWorkspaceSchema);
 export const updateCategoryOrderSchema = updateSchemaOf(
 	workspaceSchema.pick({ categoryOrder: true }),
 );
+export const updateMeasureRegionSchema = z.object({
+	measureRegion: measureRegionSchema,
+});
+
+export const updateImportTagsSchema = z.object({
+	importTags: importTagsSchema,
+});
 
 /** A workspace as one of its members sees it. */
 export const memberWorkspaceSchema = workspaceSchema
@@ -60,6 +78,8 @@ export const memberWorkspaceSchema = workspaceSchema
 	})
 	.extend({
 		_id: idField("workspaces"),
+		measureRegion: measureRegionSchema,
+		importTags: importTagsSchema,
 		/** The role of the person who asks. */
 		role: workspaceRoleSchema,
 	});

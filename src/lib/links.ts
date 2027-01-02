@@ -1,9 +1,11 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { AiProviderType, ListedAiProvider } from "./schemas/ai-provider";
 import type { ListedFood } from "./schemas/food-data";
+import type { Version } from "./schemas/history";
 import type { ShownIngredient } from "./schemas/ingredient";
 import type { ListedInvite } from "./schemas/invite";
 import type { OnboardingStep } from "./schemas/onboarding";
+import type { ShownRecipe } from "./schemas/recipe";
 import type { MemberWorkspace } from "./schemas/workspace";
 
 /** Where our records live, for `<Link>`, `navigate` and `redirect`. */
@@ -115,5 +117,51 @@ export const editIngredientLink = (
 ) =>
 	linkOptions({
 		to: "/$workspace/ingredients/$id/edit",
+		params: { workspace: slug, id: _id },
+	});
+
+export const recipesLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({ to: "/$workspace/recipes", params: { workspace: slug } });
+
+export const newRecipeLink = ({ slug }: Pick<MemberWorkspace, "slug">) =>
+	linkOptions({
+		to: "/$workspace/recipes/create",
+		params: { workspace: slug },
+	});
+
+export const recipeLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownRecipe, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/recipes/$id",
+		params: { workspace: slug, id: _id },
+	});
+
+export const recipeHistoryLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownRecipe, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/recipes/$id/history",
+		params: { workspace: slug, id: _id },
+	});
+
+export const recipeVersionLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownRecipe, "_id">,
+	{ id }: Pick<Version, "id">,
+) =>
+	linkOptions({
+		to: "/$workspace/recipes/$id/history/$version",
+		params: { workspace: slug, id: _id, version: id },
+	});
+
+export const editRecipeLink = (
+	{ slug }: Pick<MemberWorkspace, "slug">,
+	{ _id }: Pick<ShownRecipe, "_id">,
+) =>
+	linkOptions({
+		to: "/$workspace/recipes/$id/edit",
 		params: { workspace: slug, id: _id },
 	});
