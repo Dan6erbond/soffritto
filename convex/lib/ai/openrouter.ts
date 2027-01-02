@@ -1,5 +1,8 @@
+import { HTTPClient } from "@openrouter/sdk";
 import type { ContentPart } from "@tanstack/ai";
 import { OpenRouterTextAdapter } from "@tanstack/ai-openrouter";
+import type { SearchSource } from "#/lib/ai/searches";
+import { fetchWithSources, searchChunks } from "./openrouter_sources";
 
 /** The package names only the models it knows, and doesn't export the type. */
 type KnownModel = ConstructorParameters<typeof OpenRouterTextAdapter>[1];
@@ -16,7 +19,43 @@ export class OpenRouterAdapter extends OpenRouterTextAdapter<KnownModel> {
 		// Without a choice, OpenRouter charges for every page that a model can't read.
 		const engine = readsPdfs ? ("native" as const) : ("cloudflare-ai" as const);
 		const plugins = [{ id: "file-parser" as const, pdf: { engine } }];
-		super({ apiKey, defaultModelOptions: { plugins } }, model as KnownModel);
+		const search = { sources: [] as SearchSource[], requests: 0 };
+		const httpClient = new HTTPClient({
+			fetcher: (request, init) =>
+				fetchWithSources(request, init, ({ sources, requests }) => {
+					search.sources.push(...sources);
+					search.requests = Math.max(search.requests, requests);
+				}),
+		});
+		super(
+			{ apiKey, httpClient, defaultModelOptions: { plugins } },
+			model as KnownModel,
+		);
+		this.search = search;
+	}
+
+	/** What the answer that is being written has found on the web. */
+	private readonly search: { sources: SearchSource[]; requests: number };
+
+	override async *chatStream(
+		options: Parameters<OpenRouterTextAdapter<KnownModel>["chatStream"]>[0],
+	) {
+		this.search.sources.length = 0;
+		this.search.requests = 0;
+		let messageId: string | undefined;
+		for await (const chunk of super.chatStream(options)) {
+			if (chunk.type === "TEXT_MESSAGE_START") messageId = chunk.messageId;
+			if (
+				chunk.type === "RUN_FINISHED" &&
+				(this.search.sources.length > 0 || this.search.requests > 0)
+			) {
+				yield* searchChunks([...this.search.sources], {
+					model: this.model,
+					messageId,
+				});
+			}
+			yield chunk;
+		}
 	}
 
 	protected override convertContentPart(part: ContentPart) {

@@ -33,9 +33,9 @@ export default defineSchema({
 	chatMessages: defineTable(zodOutputToConvex(chatMessageSchema))
 		.index("by_chatId_and_position", ["chatId", "position"])
 		.index("by_runId", ["runId"]),
-	chatRuns: defineTable(zodOutputToConvex(chatRunSchema)).index("by_chatId", [
-		"chatId",
-	]),
+	chatRuns: defineTable(zodOutputToConvex(chatRunSchema))
+		.index("by_chatId", ["chatId"])
+		.index("by_continues", ["continues"]),
 	chatPieces: defineTable(zodOutputToConvex(chatPieceSchema)).index(
 		"by_runId_and_number",
 		["runId", "number"],

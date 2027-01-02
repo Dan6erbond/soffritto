@@ -1,6 +1,7 @@
 import {
 	type AnyTextAdapter,
 	chat,
+	combineStrategies,
 	defineChatMiddleware,
 	maxIterations,
 } from "@tanstack/ai";
@@ -15,23 +16,31 @@ import { withPersistence } from "@tanstack/ai-persistence";
 import { omit } from "es-toolkit";
 import { titleFrom } from "#/lib/chats";
 import type { ErrorCode } from "#/lib/errors";
-import type { ModelChoice } from "#/lib/schemas/ai-provider";
+import type { AiProviderType, ModelChoice } from "#/lib/schemas/ai-provider";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { WorkspaceActionCtx } from "../context";
 import { adapterFor } from "./adapters";
 import { contextBlock } from "./context";
-import { serverTool } from "./convex_tool";
+import { changeCounter, serverTool } from "./convex_tool";
 import { codeOfFailure } from "./failures";
 import { convexPersistence } from "./persistence";
 import { chatPrompt } from "./prompts/chat";
+import { searchPrompt, withoutSearchPrompt } from "./prompts/search";
 import { titlePrompt } from "./prompts/title";
 import { toolsPrompt, withoutToolsPrompt } from "./prompts/tools";
+import { searchEvidence, searchTools, withEarlierSearches } from "./search";
 import { saveStream } from "./stream";
-import { chatTools } from "./tools";
+import { chatTools, talkingTools } from "./tools";
+import { endsWithSuggestion } from "./tools/suggest_reply";
 
 /** What every call that may use tools has in common. */
-export const agentOptions = { agentLoopStrategy: maxIterations(20) };
+export const agentOptions = {
+	agentLoopStrategy: combineStrategies([
+		maxIterations(20),
+		({ messages }) => !endsWithSuggestion(messages),
+	]),
+};
 
 /** Leaves room for the answer. */
 const SHARE_OF_CONTEXT = 0.75;
@@ -53,6 +62,22 @@ const withSenders = defineChatMiddleware({
 		),
 	}),
 });
+
+/** Lets the tools run that people said yes to, instead of asking again. */
+const withApprovals = (toolCallIds: string[]) =>
+	defineChatMiddleware({
+		name: "soffritto/approvals",
+		onConfig: ({ phase }) =>
+			phase === "init"
+				? {
+						resumeToolState: {
+							approvals: new Map(
+								toolCallIds.map((id) => [`approval_${id}`, true]),
+							),
+						},
+					}
+				: undefined,
+	});
 
 /** Sends a summary of the older messages once a chat is too long for the model. */
 function withShortening(
@@ -86,7 +111,10 @@ type ClaimedRun = {
 	chatId: Id<"chats">;
 	model: ModelChoice;
 	contextWindow?: number;
+	provider?: AiProviderType;
 	canUseTools: boolean;
+	canSearch: boolean;
+	approvedCalls: string[];
 	needsTitle: boolean;
 	members: string[];
 };
@@ -108,7 +136,11 @@ export async function answerChat(
 		ctx.runMutation(internal.chatRuns.settle, { ...ids, error });
 	try {
 		const adapter = await adapterFor(ctx, run.model);
+		const searchTool =
+			run.canSearch && run.provider && searchTools[run.provider]?.();
 		const abortController = new AbortController();
+		const countChange = changeCounter();
+		const evidence = searchEvidence();
 		let number = 0;
 		const failure = await saveStream(
 			chat({
@@ -118,20 +150,34 @@ export async function answerChat(
 				threadId: run.chatId,
 				runId,
 				abortController,
-				tools: run.canUseTools
-					? chatTools.map((tool) => serverTool(ctx, runId, tool))
-					: [],
+				tools: [
+					...(searchTool ? [searchTool] : []),
+					...(run.canUseTools
+						? [
+								...talkingTools,
+								...chatTools.map((tool) =>
+									serverTool(ctx, runId, countChange, tool),
+								),
+							]
+						: []),
+				],
 				systemPrompts: [
 					chatPrompt,
 					run.canUseTools ? toolsPrompt : withoutToolsPrompt,
+					searchTool ? searchPrompt : withoutSearchPrompt,
 					contextBlock({
 						workspace: workspace.name,
 						members: run.members,
 					}),
 				],
 				middleware: [
+					evidence.middleware,
 					withPersistence(
-						convexPersistence(ctx, { chatId: run.chatId, runId }),
+						convexPersistence(ctx, {
+							chatId: run.chatId,
+							runId,
+							withEvidence: evidence.include,
+						}),
 					),
 					...(run.contextWindow
 						? [
@@ -143,7 +189,9 @@ export async function answerChat(
 								),
 							]
 						: []),
+					withEarlierSearches(adapter),
 					withSenders,
+					withApprovals(run.approvedCalls),
 				],
 			}),
 			abortController,

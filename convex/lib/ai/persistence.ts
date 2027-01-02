@@ -22,7 +22,15 @@ const toSaved = ({ name: _name, ...message }: ModelMessage) =>
 /** The stores of TanStack AI for one answer, on our tables. */
 export function convexPersistence(
 	ctx: Pick<WorkspaceActionCtx, "runQuery" | "runMutation" | "workspace">,
-	{ chatId, runId }: { chatId: Id<"chats">; runId: Id<"chatRuns"> },
+	{
+		chatId,
+		runId,
+		withEvidence,
+	}: {
+		chatId: Id<"chats">;
+		runId: Id<"chatRuns">;
+		withEvidence?: (message: ModelMessage) => ModelMessage;
+	},
 ) {
 	const chat = { workspaceId: ctx.workspace._id, chatId };
 	/** What is in the table, because the package always hands over the whole transcript. */
@@ -50,7 +58,9 @@ export function convexPersistence(
 			return loaded;
 		},
 		async saveThread(_threadId, transcript) {
-			const next = transcript.map(toSaved);
+			const next = transcript.map((message) =>
+				toSaved(withEvidence?.(message) ?? message),
+			);
 			const changed = next
 				.map((message, position) => ({ position, message }))
 				.filter(({ position, message }) => saved[position] !== message);

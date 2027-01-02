@@ -1,11 +1,18 @@
 import { z } from "zod";
 import { errorCodeSchema } from "#/lib/errors";
-import { modelChoiceSchema } from "#/lib/schemas/ai-provider";
 import {
+	aiProviderTypeSchema,
+	modelChoiceSchema,
+} from "#/lib/schemas/ai-provider";
+import {
+	callReplySchema,
+	callStateSchema,
 	chatIdSchema,
 	chatRunIdSchema,
 	listedPieceSchema,
+	toolCallSchema,
 } from "#/lib/schemas/chat";
+import { callStateOf, replyToCall } from "./lib/chat_questions";
 import {
 	checkRun,
 	claimRun,
@@ -45,6 +52,30 @@ export const stop = workspaceMutation({
 	},
 });
 
+/** Whether a tool call waits for a person. Null once it's over. */
+export const callState = workspaceQuery({
+	args: toolCallSchema,
+	returns: callStateSchema.nullable(),
+	handler: async (ctx, { runId, toolCallId }) => {
+		const { run, chat } = await requireRun(ctx, ctx.workspace, runId);
+		return callStateOf(ctx, chat, run, toolCallId);
+	},
+});
+
+/**
+ * Says yes or no to a tool that asked first, or answers a question. Everyone who can read
+ * the chat can do that, once. Returns the answer that goes on, which the page then has
+ * written with the rights of who replied. Null if nothing goes on yet.
+ */
+export const reply = workspaceMutation({
+	args: toolCallSchema.extend({ reply: callReplySchema }),
+	returns: chatRunIdSchema.shape.runId.nullable(),
+	handler: async (ctx, { runId, toolCallId, reply }) => {
+		const { run, chat } = await requireRun(ctx, ctx.workspace, runId);
+		return replyToCall(ctx, chat, run, { toolCallId, reply });
+	},
+});
+
 /** Null if the answer was claimed before. */
 export const claim = internalWorkspaceMutation({
 	args: chatRunIdSchema,
@@ -52,7 +83,10 @@ export const claim = internalWorkspaceMutation({
 		.extend({
 			model: modelChoiceSchema,
 			contextWindow: z.number().optional(),
+			provider: aiProviderTypeSchema.optional(),
 			canUseTools: z.boolean(),
+			canSearch: z.boolean(),
+			approvedCalls: z.string().array(),
 			needsTitle: z.boolean(),
 			members: z.string().array(),
 		})

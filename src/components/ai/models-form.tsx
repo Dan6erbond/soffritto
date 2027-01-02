@@ -96,7 +96,11 @@ export const ModelsForm = withForm({
 																	? m.ai_model_abilities_hint_pdfs()
 																	: m.ai_model_abilities_hint()
 															}
-															choices={aiAbilitySchema.options}
+															choices={aiAbilitySchema.options.filter(
+																(ability) =>
+																	ability !== "search" ||
+																	aiProviders[type].canSearch,
+															)}
 															labels={aiAbilityLabels}
 															icons={aiAbilityIcons}
 														/>

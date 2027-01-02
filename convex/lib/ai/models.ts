@@ -131,6 +131,8 @@ const readOpenRouter = (answer: unknown): AvailableModel[] =>
 								photos: input_modalities.includes("image"),
 								pdfs: input_modalities.includes("file"),
 								tools: !!supported_parameters?.includes("tools"),
+								// OpenRouter searches for models that can't.
+								search: !!supported_parameters?.includes("tools"),
 							}),
 				kind,
 			};
@@ -167,6 +169,8 @@ const modelLists: {
 								photos: capabilities.image_input.supported,
 								pdfs: capabilities.pdf_input.supported,
 								tools: true,
+								// It has to be turned on for the key first.
+								search: false,
 							}),
 						kind: "text" as const,
 					}))
@@ -209,6 +213,7 @@ const modelLists: {
 							// It reads them with the same eyes as photos.
 							pdfs: capabilities.vision,
 							tools: capabilities.function_calling,
+							search: false,
 						}),
 						kind: "text" as const,
 					})),

@@ -77,5 +77,34 @@ function addAnswers(ai: LLMock) {
 			},
 		],
 	});
+	ai.on(asked("Archive "), ({ messages }) => {
+		const last = messages.at(-1);
+		const id =
+			last && getTextContent(last.content)?.match(/Archive (\w+)/)?.[1];
+		if (!id) throw new Error("The archive fixture needs an ingredient ID.");
+		return {
+			toolCalls: [
+				{
+					name: "archive_ingredients",
+					arguments: JSON.stringify({ ingredientIds: [id] }),
+				},
+			],
+		};
+	});
+	ai.on(asked("Which leek"), {
+		toolCalls: [
+			{
+				name: "ask_user",
+				arguments: {
+					question: "Green or white?",
+					options: [{ label: "The green one" }, { label: "The white one" }],
+				},
+			},
+		],
+	});
+	ai.on(asked("Suggest something"), {
+		content: "Roast it.",
+		toolCalls: [{ name: "suggest_reply", arguments: { text: "How long?" } }],
+	});
 	ai.on({}, { content: "Toast it with **butter**." });
 }
