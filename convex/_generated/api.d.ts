@@ -48,6 +48,7 @@ import type * as lib_lists from "../lib/lists.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_migrations from "../lib/migrations.js";
 import type * as lib_named from "../lib/named.js";
+import type * as lib_offers from "../lib/offers.js";
 import type * as lib_onboarding from "../lib/onboarding.js";
 import type * as lib_recipe_contents from "../lib/recipe_contents.js";
 import type * as lib_recipe_drafts from "../lib/recipe_drafts.js";
@@ -121,6 +122,7 @@ declare const fullApi: ApiFromModules<{
   "lib/members": typeof lib_members;
   "lib/migrations": typeof lib_migrations;
   "lib/named": typeof lib_named;
+  "lib/offers": typeof lib_offers;
   "lib/onboarding": typeof lib_onboarding;
   "lib/recipe_contents": typeof lib_recipe_contents;
   "lib/recipe_drafts": typeof lib_recipe_drafts;
