@@ -1,3 +1,4 @@
+import { convexQuery } from "@convex-dev/react-query";
 import { useSelector } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link2 } from "lucide-react";
@@ -14,7 +15,6 @@ import { FieldError } from "#/components/ui/field";
 import { Spinner } from "#/components/ui/spinner";
 import { useFoodMatches, useItemMatches } from "#/hooks/use-item-matches";
 import { useReadRecipePage, useRecipeFrom } from "#/hooks/use-recipe-page";
-import { tagsQuery } from "#/hooks/use-tags";
 import { useWorkspace } from "#/hooks/use-workspace";
 import {
 	type ImportedRecipe,
@@ -27,6 +27,7 @@ import { type RecipeDraft, recipeUrlInput } from "#/lib/schemas/recipe-draft";
 import { typedKeys } from "#/lib/typed-keys";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
+import { api } from "#convex/api";
 import { recipeInput } from "./empty-recipe";
 import { ImportedTags } from "./imported-tags";
 import { ImportedUnits } from "./imported-units";
@@ -62,7 +63,9 @@ export const RecipeImport = withForm({
 			for (const field of typedKeys(recipe.values)) {
 				form.setFieldValue(field, recipe.values[field]);
 			}
-			const known = await queryClient.ensureQueryData(tagsQuery(workspace));
+			const known = await queryClient.ensureQueryData(
+				convexQuery(api.tags.list, { workspaceId: workspace._id }),
+			);
 			const tags = sortImportedTags(
 				draft.tags ?? [],
 				known.map(({ name }) => name),

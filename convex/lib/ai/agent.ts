@@ -31,7 +31,7 @@ import { mentionsPrompt } from "./prompts/mentions";
 import { searchPrompt, withoutSearchPrompt } from "./prompts/search";
 import { titlePrompt } from "./prompts/title";
 import { toolsPrompt, withoutToolsPrompt } from "./prompts/tools";
-import { searchTools, withEarlierSearches } from "./search";
+import { searchEvidence, searchTools, withEarlierSearches } from "./search";
 import { saveStream } from "./stream";
 import { chatTools, talkingTools } from "./tools";
 import { endsWithSuggestion } from "./tools/suggest_reply";
@@ -142,6 +142,7 @@ export async function answerChat(
 			run.canSearch && run.provider && searchTools[run.provider]?.();
 		const abortController = new AbortController();
 		const countChange = changeCounter();
+		const evidence = searchEvidence();
 		let number = 0;
 		const failure = await saveStream(
 			chat({
@@ -173,8 +174,13 @@ export async function answerChat(
 					}),
 				],
 				middleware: [
+					evidence.middleware,
 					withPersistence(
-						convexPersistence(ctx, { chatId: run.chatId, runId }),
+						convexPersistence(ctx, {
+							chatId: run.chatId,
+							runId,
+							withEvidence: evidence.include,
+						}),
 					),
 					...(run.contextWindow
 						? [

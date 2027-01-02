@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { listArgsOf, pageOf, paginationOptsSchema } from "#/lib/lists/query";
+import {
+	listArgsOf,
+	offerArgsSchema,
+	pageOf,
+	paginationOptsSchema,
+} from "#/lib/lists/query";
 import { recipeList } from "#/lib/lists/recipes";
 import { idField } from "#/lib/schemas/common/id";
 import { itemSchema } from "#/lib/schemas/common/item";
@@ -73,8 +78,8 @@ export const preview = workspaceQuery({
 });
 
 export const search = workspaceQuery({
-	args: { text: recipeListArgs.shape.search, language: languageSchema },
-	returns: z.array(recipeNameSchema),
+	args: offerArgsSchema.extend({ language: languageSchema }),
+	returns: pageOf(recipeNameSchema),
 	handler: (ctx, args) => offerRecipes(ctx, ctx.workspace, args),
 });
 

@@ -77,12 +77,17 @@ async function setup() {
 		const { page } = await member.query(list, listArgs(address, language));
 		return page.map(({ title }) => title[language] ?? title.en);
 	};
-	const ingredients = () =>
-		member.query(api.ingredients.search, {
-			workspaceId,
-			text: "",
-			language: "en",
-		});
+	const firstOffers = {
+		workspaceId,
+		text: "",
+		paginationOpts: { numItems: 25, cursor: null },
+	};
+	const ingredients = async (onlyInRecipes = false) => {
+		const args = { ...firstOffers, language: "en" as const, onlyInRecipes };
+		return (await member.query(api.ingredients.search, args)).page;
+	};
+	const tagsFor = async (text = "") =>
+		(await member.query(api.tags.search, { ...firstOffers, text })).page;
 	const finishJobs = async () => {
 		vi.advanceTimersByTime(1);
 		await t.finishInProgressScheduledFunctions();
@@ -95,13 +100,15 @@ async function setup() {
 		show,
 		listArgs,
 		titles,
+		firstOffers,
 		ingredients,
+		tagsFor,
 		finishJobs,
 	};
 }
 
 test("creates what is new along with the recipe, and each only once", async () => {
-	const { add, show, ingredients, member, workspaceId } = await setup();
+	const { add, show, ingredients, tagsFor } = await setup();
 	const clove = (en: string) => ({ value: 2, newMeasure: { name: { en } } });
 	const recipeId = await add({
 		lines: [
@@ -139,7 +146,7 @@ test("creates what is new along with the recipe, and each only once", async () =
 	expect(recipe.tags.map(({ name }) => name)).toEqual(["Quick", "Süss"]);
 
 	await add({ tags: ["SUSS"] });
-	const tags = await member.query(api.tags.list, { workspaceId });
+	const tags = await tagsFor();
 	expect(tags.map(({ name }) => name)).toEqual(["Quick", "Süss"]);
 	expect(await ingredients()).toHaveLength(3);
 });
@@ -211,13 +218,20 @@ test("steps use only lines that are there", async () => {
 });
 
 test("outsiders can neither see nor change recipes", async () => {
-	const { t, outsider, member, workspaceId, add, listArgs, show } =
-		await setup();
+	const {
+		t,
+		outsider,
+		workspaceId,
+		add,
+		listArgs,
+		show,
+		firstOffers,
+		tagsFor,
+	} = await setup();
 	const recipeId = await add();
 	const one = { workspaceId, recipeId };
 	const [{ _id: ingredientId }] = (await show(recipeId)).ingredients;
-	const [{ _id: tagId }] = await member.query(api.tags.list, { workspaceId });
-	const text = { workspaceId, text: "", language: "en" } as const;
+	const [{ _id: tagId }] = await tagsFor();
 
 	for (const [user, code] of [
 		[outsider, "workspace_not_found"],
@@ -227,12 +241,14 @@ test("outsiders can neither see nor change recipes", async () => {
 			() => user.query(list, listArgs("")),
 			() => user.query(get, { workspaceId, id: recipeId }),
 			() => user.query(preview, { workspaceId, id: recipeId }),
-			() => user.query(search, text),
+			() => user.query(search, { ...firstOffers, language: "en" }),
 			() => user.query(listWith, { workspaceId, item: { ingredientId } }),
 			() => user.query(api.recipes.match, { workspaceId, names: ["A"] }),
-			() => user.query(api.ingredients.listUsed, { workspaceId }),
+			() => user.query(api.ingredients.getPicked, { workspaceId, ids: [] }),
 			() => user.query(api.ingredients.match, { workspaceId, names: ["Leek"] }),
 			() => user.query(api.tags.list, { workspaceId }),
+			() => user.query(api.tags.search, firstOffers),
+			() => user.query(api.tags.getPicked, { workspaceId, ids: [] }),
 			() => user.mutation(api.tags.rename, { workspaceId, tagId, name: "A" }),
 			() => user.mutation(create, { workspaceId, ...soup }),
 			() => user.mutation(update, { ...one, servings: 1 }),
@@ -245,10 +261,10 @@ test("outsiders can neither see nor change recipes", async () => {
 });
 
 test("another workspace of theirs opens neither the recipe nor its parts", async () => {
-	const { outsider, add, show, member, workspaceId } = await setup();
+	const { outsider, add, show, tagsFor } = await setup();
 	const recipeId = await add();
 	const [{ _id: ingredientId }] = (await show(recipeId)).ingredients;
-	const [{ _id: tagId }] = await member.query(api.tags.list, { workspaceId });
+	const [{ _id: tagId }] = await tagsFor();
 	await outsider.mutation(api.workspaces.create, { name: "Elsewhere" });
 	const [elsewhere] = await outsider.query(api.workspaces.list);
 	const there = { workspaceId: elsewhere._id };
@@ -282,10 +298,17 @@ test("another workspace of theirs opens neither the recipe nor its parts", async
 	await expect(
 		outsider.mutation(api.tags.rename, { ...there, tagId, name: "Mine" }),
 	).rejects.toThrow("tag_not_found");
+	const { getPicked } = api.ingredients;
+	expect(
+		await outsider.query(getPicked, { ...there, ids: [ingredientId] }),
+	).toEqual([]);
+	expect(
+		await outsider.query(api.tags.getPicked, { ...there, ids: [tagId, "?"] }),
+	).toEqual([]);
 });
 
 test("sorts, filters and finds", async () => {
-	const { add, titles, show, member, workspaceId } = await setup();
+	const { add, titles, show, ingredients, member, workspaceId } = await setup();
 	const text = (words: string) =>
 		JSON.stringify({
 			root: {
@@ -321,12 +344,15 @@ test("sorts, filters and finds", async () => {
 	expect(await titles("?search=simmer")).toEqual(["Leek soup"]);
 	expect(await titles("?search=sweet")).toEqual(["Apple pie"]);
 
-	const used = await member.query(api.ingredients.listUsed, { workspaceId });
-	expect(used.map(({ name }) => name.en)).toEqual(["Leek", "Apple"]);
-	const { ingredients, tags } = await show(soupId);
-	expect(await titles(`?ingredients=in.${ingredients[0]._id}`)).toEqual([
-		"Leek soup",
-	]);
+	await member.mutation(api.ingredients.create, {
+		workspaceId,
+		name: { en: "Unused" },
+		category: "other",
+	});
+	const inRecipes = await ingredients(true);
+	expect(inRecipes.map(({ name }) => name.en)).toEqual(["Apple", "Leek"]);
+	const { ingredients: used, tags } = await show(soupId);
+	expect(await titles(`?ingredients=in.${used[0]._id}`)).toEqual(["Leek soup"]);
 	expect(await titles(`?tags=in.${tags[0]._id}`)).toEqual(["Leek soup"]);
 });
 

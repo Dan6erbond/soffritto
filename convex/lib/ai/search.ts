@@ -3,6 +3,7 @@ import {
 	defineChatMiddleware,
 	type ModelMessage,
 	type ProviderTool,
+	type StreamChunk,
 } from "@tanstack/ai";
 import { webSearchTool as anthropicSearch } from "@tanstack/ai-anthropic/tools";
 import { googleSearchTool } from "@tanstack/ai-gemini/tools";
@@ -94,3 +95,57 @@ export const withEarlierSearches = (adapter: AnyTextAdapter) =>
 			),
 		}),
 	});
+
+/** Keeps provider search events that TanStack omits from some saved final answers. */
+export function searchEvidence() {
+	const calls = new Map<
+		string,
+		Extract<StreamChunk, { type: "TOOL_CALL_START" }>[]
+	>();
+	return {
+		middleware: defineChatMiddleware({
+			name: "soffritto/search-evidence",
+			onChunk: (_ctx, chunk) => {
+				if (
+					chunk.type !== "TOOL_CALL_START" ||
+					!chunk.parentMessageId ||
+					!isRunByProvider(chunk) ||
+					chunk.toolCallName !== "web_search"
+				)
+					return;
+				const id = chunk.parentMessageId;
+				const previous = calls.get(id) ?? [];
+				previous.push(chunk);
+				calls.set(id, previous);
+			},
+		}),
+		include: (message: ModelMessage): ModelMessage => {
+			if (message.role !== "assistant" || !message.id) return message;
+			const missing = calls
+				.get(message.id)
+				?.filter(
+					({ toolCallId }) =>
+						!message.toolCalls?.some(({ id }) => id === toolCallId),
+				);
+			if (!missing?.length) return message;
+			const evidence = missing.map(
+				({ toolCallId, toolCallName, metadata }) => ({
+					id: toolCallId,
+					type: "function" as const,
+					function: { name: toolCallName, arguments: "{}" },
+					metadata,
+				}),
+			);
+			return {
+				...message,
+				toolCalls: [...(message.toolCalls ?? []), ...evidence],
+				...(message.blockOrder && {
+					blockOrder: [
+						...message.blockOrder,
+						...evidence.map(({ id }) => ({ type: "tool-call" as const, id })),
+					],
+				}),
+			};
+		},
+	};
+}

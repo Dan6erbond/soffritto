@@ -3,11 +3,20 @@ import { createAnthropicChat } from "@tanstack/ai-anthropic";
 import { createGeminiChat } from "@tanstack/ai-gemini";
 import { createMistralText } from "@tanstack/ai-mistral";
 import { createOpenaiChat } from "@tanstack/ai-openai";
+import {
+	defineAIPersistence,
+	defineMessageStore,
+	withPersistence,
+} from "@tanstack/ai-persistence";
 import { afterEach, expect, test, vi } from "vitest";
 import { sourcesOf } from "#/lib/ai/searches";
 import { isRunByProvider, messagesOfChunks } from "#/lib/chats";
 import { OpenRouterAdapter } from "./lib/ai/openrouter";
-import { searchTools, withEarlierSearches } from "./lib/ai/search";
+import {
+	searchEvidence,
+	searchTools,
+	withEarlierSearches,
+} from "./lib/ai/search";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -151,12 +160,29 @@ test.each([
 		});
 	});
 	const chunks = [];
+	let saved: ModelMessage[] = [];
+	const recorded = searchEvidence();
 	const tool = searchTools.openrouter?.() ?? expect.fail("It has no search.");
 	for await (const chunk of chat({
 		adapter: adapters.openrouter,
 		threadId: "a",
 		tools: [tool],
 		messages: [{ role: "user", content: "Is leek in season?" }],
+		middleware: [
+			recorded.middleware,
+			withPersistence(
+				defineAIPersistence({
+					stores: {
+						messages: defineMessageStore({
+							loadThread: async () => [],
+							saveThread: async (_thread, transcript) => {
+								saved = transcript.map(recorded.include);
+							},
+						}),
+					},
+				}),
+			),
+		],
 	})) {
 		chunks.push(chunk);
 	}
@@ -167,6 +193,14 @@ test.each([
 	expect(search && isRunByProvider(search)).toBe(true);
 	expect(sourcesOf(search?.metadata)).toEqual(
 		evidence === "citations" ? [{ ...page, excerpt: "x".repeat(4000) }] : [],
+	);
+	expect(saved).toContainEqual(
+		expect.objectContaining({ role: "assistant", content: "In season." }),
+	);
+	expect(saved.flatMap(({ toolCalls }) => toolCalls ?? [])).toContainEqual(
+		expect.objectContaining({
+			metadata: expect.objectContaining({ providerExecuted: true }),
+		}),
 	);
 	expect(parts).toContainEqual(
 		expect.objectContaining({ type: "text", content: "In season." }),
