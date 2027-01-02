@@ -7,6 +7,8 @@ import { fail } from "./errors";
 import { findOrCreateByName } from "./named";
 import { pageOfOffers } from "./offers";
 
+const MAX_TAGS = 500;
+
 function tagsOf(ctx: Reader, { _id }: Doc<"workspaces">) {
 	return ctx.db
 		.query("tags")
@@ -25,6 +27,11 @@ function tagsNamed(
 		.withIndex("by_workspaceId_and_searchText", (q) =>
 			q.eq("workspaceId", _id).eq("searchText", foldedName),
 		);
+}
+
+/** The known tags used to classify imported recipe tags. */
+export function listTags(ctx: Reader, workspace: Doc<"workspaces">) {
+	return tagsOf(ctx, workspace).take(MAX_TAGS);
 }
 
 /** What a picker offers. */

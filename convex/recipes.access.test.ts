@@ -246,6 +246,7 @@ test("outsiders can neither see nor change recipes", async () => {
 			() => user.query(api.recipes.match, { workspaceId, names: ["A"] }),
 			() => user.query(api.ingredients.getPicked, { workspaceId, ids: [] }),
 			() => user.query(api.ingredients.match, { workspaceId, names: ["Leek"] }),
+			() => user.query(api.tags.list, { workspaceId }),
 			() => user.query(api.tags.search, firstOffers),
 			() => user.query(api.tags.getPicked, { workspaceId, ids: [] }),
 			() => user.mutation(api.tags.rename, { workspaceId, tagId, name: "A" }),

@@ -3,7 +3,13 @@ import { offerArgsSchema, pageOf, pickedIdsSchema } from "#/lib/lists/query";
 import { idField } from "#/lib/schemas/common/id";
 import { listedTagSchema, tagNameSchema } from "#/lib/schemas/tag";
 import { workspaceMutation, workspaceQuery } from "./lib/functions";
-import { getPickedTags, offerTags, renameTag } from "./lib/tags";
+import { getPickedTags, listTags, offerTags, renameTag } from "./lib/tags";
+
+export const list = workspaceQuery({
+	args: {},
+	returns: z.array(listedTagSchema),
+	handler: (ctx) => listTags(ctx, ctx.workspace),
+});
 
 export const search = workspaceQuery({
 	args: offerArgsSchema,
