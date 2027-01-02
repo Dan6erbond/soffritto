@@ -277,12 +277,17 @@ export const recipeQuery = zCustomQuery(query, {
 
 /** A `workspaceMutation` about one recipe, `recipeId`, which is in `ctx.recipe`. */
 export const recipeMutation = zCustomMutation(mutation, {
-	args: recipeArgs,
-	input: async (ctx, { workspaceId, recipeId }) => {
-		const authed = await authedMutationCtx(ctx);
+	args: { ...recipeArgs, toolCall: v.optional(v.object(toolCallArgs)) },
+	input: async (ctx, { workspaceId, recipeId, toolCall }) => {
+		const authed = await authedQueryCtx(ctx);
 		const access = await requireWorkspace(authed, workspaceId);
 		const recipe = await requireRecipe(authed, access.workspace, recipeId);
-		return { ctx: { ...authed, ...access, recipe }, args: {} };
+		const call =
+			toolCall && (await requireToolCall(ctx, access.workspace, toolCall));
+		return {
+			ctx: { ...(await authedMutationCtx(ctx, call)), ...access, recipe },
+			args: {},
+		};
 	},
 });
 

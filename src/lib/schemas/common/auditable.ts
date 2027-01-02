@@ -1,10 +1,13 @@
 import { z } from "zod";
+import { idField } from "./id";
 
 /** The AI model that wrote something for a person. */
 export const writtenWithSchema = z.object({
 	/** The type of its provider, such as "openrouter". */
 	provider: z.string(),
 	model: z.string(),
+	/** Set when a chat tool wrote the record, so people can jump back to the discussion. */
+	chatId: idField("chats").optional(),
 });
 export type WrittenWith = z.infer<typeof writtenWithSchema>;
 

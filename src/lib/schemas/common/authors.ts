@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { publicUserSchema } from "../user";
+import { idField } from "./id";
 
 export const authorSchema = z.object({
 	by: publicUserSchema,
 	at: z.number(),
+	chatId: idField("chats").optional(),
 });
 export type Author = z.infer<typeof authorSchema>;
 

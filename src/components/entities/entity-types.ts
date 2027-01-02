@@ -9,6 +9,7 @@ import { useRecipePreview } from "#/hooks/use-recipe";
 import type { OfferQuery } from "#/hooks/use-record-search";
 import { ingredientFieldLabels } from "#/lib/ingredient-labels";
 import { ingredientLink, recipeLink } from "#/lib/links";
+import { recipeFieldLabels } from "#/lib/recipe-labels";
 import type { Language } from "#/lib/schemas/common/localized";
 import type { Entity, EntityKind } from "#/lib/schemas/entity";
 import type { MemberWorkspace } from "#/lib/schemas/workspace";
@@ -55,7 +56,7 @@ export const entityTypes: Record<EntityKind, EntityType> = {
 		useEntity: useRecipePreview,
 		search: api.recipes.search,
 		useTemplates: () => noTemplates,
-		fieldLabels: {},
+		fieldLabels: recipeFieldLabels,
 		Preview: RecipePreview,
 	},
 	ingredient: {

@@ -181,6 +181,30 @@ test("the AI adds an ingredient, and undo removes it", async ({
 	await expect(page.getByText("No ingredients yet")).toBeVisible();
 });
 
+test("the AI creates a recipe with markdown and links back to the chat", async ({
+	page,
+	workspace,
+	chat,
+}) => {
+	await page.goto(chat);
+	await askInChat(page, "Create leek soup");
+	const badge = page.getByRole("main").getByRole("link", { name: "Leek Soup" });
+	await expectSoon(badge).toBeVisible();
+	await expectSoon(page.getByText("Toast it with butter.")).toBeVisible();
+	await badge.click();
+	await expect(page).toHaveURL(new RegExp(`${workspace.path}/recipes/`));
+	await expect(page.getByRole("heading", { name: "Leek Soup" })).toBeVisible();
+	await expect(page.getByText("Example Kitchen")).toBeVisible();
+	const chatBadge = page
+		.getByRole("main")
+		.getByRole("link", { name: "Counting steps" });
+	await expectSoon(chatBadge).toBeVisible();
+	await expect(chatBadge).toHaveAttribute(
+		"href",
+		new RegExp(`^${workspace.path}/chat/`),
+	);
+});
+
 test("the AI asks before it archives, also after a reload", async ({
 	page,
 	chat,

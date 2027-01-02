@@ -77,6 +77,43 @@ function addAnswers(ai: LLMock) {
 			},
 		],
 	});
+	ai.on(asked("Create leek soup"), {
+		toolCalls: [
+			{
+				name: "create_recipe",
+				arguments: {
+					title: { en: "Leek Soup" },
+					description: { en: "A **warm** bowl." },
+					servings: 4,
+					lines: [
+						{
+							id: "l1",
+							item: {
+								newIngredient: {
+									name: { en: "Potato" },
+									category: "produce",
+								},
+							},
+							amount: { value: 500, unit: "g" },
+							isOptional: false,
+						},
+					],
+					steps: [
+						{
+							id: "s1",
+							text: { en: "Simmer the **potatoes** until soft." },
+							uses: [{ id: "u1", lineId: "l1" }],
+						},
+					],
+					tags: ["Soup"],
+					source: {
+						url: "https://example.com/leek-soup",
+						author: "Example Kitchen",
+					},
+				},
+			},
+		],
+	});
 	ai.on(asked("Archive "), ({ messages }) => {
 		const last = messages.at(-1);
 		const id =

@@ -18,6 +18,7 @@ const parts = (input: unknown, key: string) =>
 	z.object({ [key]: z.array(z.unknown()) }).safeParse(input).data?.[key] ?? [];
 
 const ingredientChangeSchema = z.looseObject({ ingredientId: z.string() });
+const recipeIdInputSchema = z.object({ recipeId: z.string() });
 
 function describeChange([field, value]: [string, unknown]) {
 	const label =
@@ -39,6 +40,10 @@ export const toolSubjects: Partial<
 			kind: "ingredient",
 			id: String(id),
 		})),
+	archive_recipe: (input) => {
+		const id = recipeIdInputSchema.safeParse(input).data?.recipeId;
+		return id ? [{ kind: "recipe", id }] : [];
+	},
 	update_ingredients: (input) =>
 		parts(input, "changes").flatMap((change) => {
 			const { data } = ingredientChangeSchema.safeParse(change);

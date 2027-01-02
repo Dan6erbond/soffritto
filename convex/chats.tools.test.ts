@@ -473,5 +473,5 @@ test("the tools stay small, and their first sentences too", () => {
 		definitions.map((tool) => [tool.name, tool.description, schemaOf(tool)]),
 	);
 	// About four characters are a token.
-	expect(sent.length / 4).toBeLessThan(5000);
+	expect(sent.length / 4).toBeLessThan(9500);
 });

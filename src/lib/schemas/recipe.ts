@@ -52,62 +52,100 @@ export const minutesSchema = z
 
 export const recipeLineSchema = z.object({
 	/** Stays when the line is edited or moved, because steps point to it. */
-	id: z.string().min(1),
-	item: itemSchema,
+	id: z
+		.string()
+		.min(1)
+		.describe("Stable line id; keep existing ids when editing"),
+	item: itemSchema.describe("Existing ingredient or recipe"),
 	/** Missing for "salt to taste". */
-	amount: amountSchema.optional(),
-	note: localized(shortText).optional(),
-	isOptional: z.boolean(),
+	amount: amountSchema.optional().describe("Total amount for the recipe"),
+	note: localized(shortText)
+		.optional()
+		.describe("Preparation note per language, such as 'sliced'"),
+	isOptional: z.boolean().describe("Whether this ingredient is optional"),
 	/** Only if it differs from what the ingredient says. */
-	scaling: scalingSchema.optional(),
+	scaling: scalingSchema
+		.optional()
+		.describe("How the amount scales with servings"),
 });
 export type RecipeLine = z.infer<typeof recipeLineSchema>;
 
 /** What a step takes from a line of the recipe. */
 export const stepUseSchema = z.object({
 	/** Stays when the use is edited, because the text of the step can mention it. */
-	id: z.string().min(1),
-	lineId: z.string().min(1),
+	id: z
+		.string()
+		.min(1)
+		.describe("Stable use id; keep existing ids when editing"),
+	lineId: z.string().min(1).describe("The id of a line in `lines`"),
 	/** Missing for whatever the other steps leave. */
-	amount: amountSchema.optional(),
-	note: localized(shortText).optional(),
+	amount: amountSchema
+		.optional()
+		.describe("Amount used in this step; omit for the remainder"),
+	note: localized(shortText)
+		.optional()
+		.describe("Step-specific note per language"),
 });
 export type StepUse = z.infer<typeof stepUseSchema>;
 
 export const recipeStepSchema = z.object({
 	/** Stays when the step is edited or moved. */
-	id: z.string().min(1),
-	title: localized(shortText).optional(),
-	text: localized(richTextSchema),
-	kind: stepKindSchema.optional(),
-	minutes: minutesSchema.optional(),
+	id: z
+		.string()
+		.min(1)
+		.describe("Stable step id; keep existing ids when editing"),
+	title: localized(shortText)
+		.optional()
+		.describe("Optional short step title per language"),
+	text: localized(richTextSchema).describe("Step instructions per language"),
+	kind: stepKindSchema
+		.optional()
+		.describe("Kind of step: prep, cook, bake, marinate, or rest"),
+	minutes: minutesSchema
+		.optional()
+		.describe("Duration of this step in minutes"),
 	/** Nobody has to stay with it, as with a stew that simmers. */
-	isHandsOff: z.boolean().optional(),
-	uses: z.array(stepUseSchema).max(100).optional(),
+	isHandsOff: z
+		.boolean()
+		.optional()
+		.describe("True when nobody has to attend the step, such as simmering"),
+	uses: z
+		.array(stepUseSchema)
+		.max(100)
+		.optional()
+		.describe("Ingredients from `lines` used in this step"),
 });
 export type RecipeStep = z.infer<typeof recipeStepSchema>;
 
 export const recipeFieldsSchema = z.object({
-	title: localized(shortText),
-	description: localized(richTextSchema).optional(),
+	title: localized(shortText).describe("Recipe title per language"),
+	description: localized(richTextSchema)
+		.optional()
+		.describe("Short recipe description per language"),
 	servings: z
 		.number(validationKey("number_invalid"))
 		.positive(validationKey("number_invalid"))
-		.max(1000, validationKey("number_invalid")),
+		.max(1000, validationKey("number_invalid"))
+		.describe("Number of portions"),
 	/** How much it makes, such as 300 ml of sauce. */
-	yield: commonAmountSchema.optional(),
-	lines: z.array(recipeLineSchema).max(200),
-	steps: z.array(recipeStepSchema).max(100),
+	yield: commonAmountSchema.optional().describe("Total yield, such as 300 ml"),
+	lines: z
+		.array(recipeLineSchema)
+		.max(200)
+		.describe("Total ingredient lines of the recipe"),
+	steps: z.array(recipeStepSchema).max(100).describe("Ordered cooking steps"),
 	/** Time that belongs to no step. */
 	extraMinutes: atLeastOne(
 		z.strictObject({
-			prep: minutesSchema.optional(),
-			cook: minutesSchema.optional(),
-			bake: minutesSchema.optional(),
-			marinate: minutesSchema.optional(),
-			rest: minutesSchema.optional(),
+			prep: minutesSchema.optional().describe("Extra prep minutes"),
+			cook: minutesSchema.optional().describe("Extra cook minutes"),
+			bake: minutesSchema.optional().describe("Extra bake minutes"),
+			marinate: minutesSchema.optional().describe("Extra marinate minutes"),
+			rest: minutesSchema.optional().describe("Extra rest minutes"),
 		}),
-	).optional(),
+	)
+		.optional()
+		.describe("Time not covered by individual steps, in minutes"),
 	source: atLeastOne(
 		z.strictObject({
 			url: z
@@ -118,10 +156,13 @@ export const recipeFieldsSchema = z.object({
 				// Browsers disagree about spaces in an address, so none are allowed.
 				.regex(/^\S+$/, validationKey("url_invalid"))
 				.overwrite((url) => sourceUrl(url) ?? url)
-				.optional(),
-			author: shortText.optional(),
+				.optional()
+				.describe("Source web URL"),
+			author: shortText.optional().describe("Source author or site name"),
 		}),
-	).optional(),
+	)
+		.optional()
+		.describe("Where the recipe comes from"),
 });
 
 /** How much a recipe makes, to know what an amount of it is. */
@@ -138,27 +179,43 @@ const newIngredientSchema = foodFieldsSchema.pick({
 
 /** A line as people hand it in. What doesn't exist yet comes along with it. */
 export const writtenLineSchema = recipeLineSchema.extend({
-	item: z.union([
-		itemSchema,
-		z.strictObject({ newIngredient: newIngredientSchema }),
-	]),
+	item: z
+		.union([
+			itemSchema,
+			z.strictObject({
+				newIngredient: newIngredientSchema.describe(
+					"New ingredient to create in the same transaction",
+				),
+			}),
+		])
+		.describe(
+			"Existing ingredientId, recipeId, or newIngredient (check find_ingredients first)",
+		),
 	amount: z
 		.union([
 			amountSchema,
 			z.strictObject({
 				value: amountValueSchema,
 				/** A measure that the ingredient gets, unless it has one with this name. */
-				newMeasure: measureSchema.omit({ id: true }),
+				newMeasure: measureSchema
+					.omit({ id: true })
+					.describe("New food-specific measure to add to the ingredient"),
 			}),
 		])
-		.optional(),
+		.optional()
+		.describe("Total amount for the recipe"),
 });
 export type WrittenLine = z.infer<typeof writtenLineSchema>;
 
 /** What people enter about a recipe. */
 export const createRecipeSchema = recipeFieldsSchema.extend({
-	lines: z.array(writtenLineSchema).max(200),
-	tags: tagNamesSchema,
+	lines: z
+		.array(writtenLineSchema)
+		.max(200)
+		.describe("Total ingredient lines; keep existing ids when editing"),
+	tags: tagNamesSchema.describe(
+		"Tag names; reuse existing tags from list_tags before adding new ones",
+	),
 	photo: uploadedPhotoSchema.optional(),
 	sourceFiles: attachedFilesSchema.optional(),
 });

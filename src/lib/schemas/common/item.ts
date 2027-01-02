@@ -2,11 +2,11 @@ import { z } from "zod";
 import { idField } from "./id";
 
 export const ingredientItemSchema = z.strictObject({
-	ingredientId: idField("ingredients"),
+	ingredientId: idField("ingredients", "The _id of an existing ingredient"),
 });
 
 export const recipeItemSchema = z.strictObject({
-	recipeId: idField("recipes"),
+	recipeId: idField("recipes", "The _id of an existing recipe"),
 });
 
 /** What can be cooked with, bought or served: exactly one of these. */

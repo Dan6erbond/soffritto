@@ -1,25 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { type ComponentProps, useRef, useState } from "react";
+import type { ComponentProps } from "react";
+import { PreviewBadge } from "#/components/preview-badge";
 import { Badge } from "#/components/ui/badge";
-import { buttonVariants } from "#/components/ui/button";
-import {
-	HoverCard,
-	HoverCardContent,
-	HoverCardTrigger,
-} from "#/components/ui/hover-card";
-import {
-	Sheet,
-	SheetContent,
-	SheetHeader,
-	SheetTitle,
-} from "#/components/ui/sheet";
 import { useLocalized } from "#/hooks/use-localized";
-import { useRouteDrawer } from "#/hooks/use-route-drawer";
 import { useWorkspace } from "#/hooks/use-workspace";
 import type { Language } from "#/lib/schemas/common/localized";
 import type { EntityKind } from "#/lib/schemas/entity";
-import { m } from "#/paraglide/messages";
 import { entityTypes } from "./entity-types";
 
 interface EntityBadgeProps {
@@ -81,73 +68,16 @@ export function EntityBadge(props: EntityBadgeProps) {
 	const { link, Preview } = entityTypes[kind];
 	const { isGone, name, lang } = useEntityName(props);
 	const to = link(useWorkspace(), id);
-	const pointer = useRef<string>(undefined);
-	const [isSheetOpen, setSheetOpen] = useState(false);
 
 	if (isGone) return props.name;
 	return (
-		<>
-			<HoverCard>
-				<HoverCardTrigger
-					delay={300}
-					onPointerDown={(event) => {
-						pointer.current = event.pointerType;
-					}}
-					onKeyDown={() => {
-						pointer.current = undefined;
-					}}
-					onClick={(event) => {
-						if (pointer.current !== "touch") return;
-						event.preventDefault();
-						setSheetOpen(true);
-					}}
-					// Above the link of a card that it's in.
-					render={<EntityChip {...props} render={<Link {...to} />} />}
-					className="relative z-10"
-				/>
-				<HoverCardContent className="flex flex-col gap-3">
-					<p className="font-medium wrap-anywhere" lang={lang}>
-						{name}
-					</p>
-					<Preview id={id} />
-				</HoverCardContent>
-			</HoverCard>
-			{isSheetOpen && (
-				<PreviewSheet
-					leave={() => setSheetOpen(false)}
-					title={name}
-					lang={lang}
-				>
-					<Preview id={id} />
-					<Link
-						{...to}
-						className={buttonVariants()}
-						onClick={() => setSheetOpen(false)}
-					>
-						{m.open()}
-					</Link>
-				</PreviewSheet>
-			)}
-		</>
-	);
-}
-
-function PreviewSheet({
-	leave,
-	title,
-	lang,
-	children,
-}: ComponentProps<"div"> & { leave: () => void }) {
-	return (
-		<Sheet {...useRouteDrawer(leave)}>
-			<SheetContent side="bottom">
-				<SheetHeader className="pr-12">
-					<SheetTitle className="wrap-anywhere" lang={lang}>
-						{title}
-					</SheetTitle>
-				</SheetHeader>
-				<div className="flex flex-col gap-4 px-4 pb-4">{children}</div>
-			</SheetContent>
-		</Sheet>
+		<PreviewBadge
+			to={to}
+			title={name}
+			lang={lang}
+			trigger={<EntityChip {...props} render={<Link {...to} />} />}
+		>
+			<Preview id={id} />
+		</PreviewBadge>
 	);
 }

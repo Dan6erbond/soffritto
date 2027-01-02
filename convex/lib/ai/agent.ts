@@ -175,6 +175,7 @@ export async function answerChat(
 					contextBlock({
 						workspace: workspace.name,
 						members: run.members,
+						importTags: workspace.importTags,
 					}),
 				],
 				middleware: [

@@ -12,7 +12,7 @@ import {
 	updateIngredientSchema,
 	updateIngredientsSchema,
 } from "#/lib/schemas/ingredient";
-import { richTextToPlain } from "#/lib/schemas/rich-text";
+import { richTextToMarkdown } from "#/lib/schemas/rich-text-markdown";
 import { api } from "../../../_generated/api";
 import { type ConvexTool, convexTool } from "../convex_tool";
 
@@ -76,7 +76,8 @@ export const ingredientTools: ConvexTool[] = [
 		toResult: (ingredient) =>
 			ingredient && {
 				...omit(ingredient, ["photoUrl", "foodIds", "created", "updated"]),
-				notes: ingredient.notes && mapValues(ingredient.notes, richTextToPlain),
+				notes:
+					ingredient.notes && mapValues(ingredient.notes, richTextToMarkdown),
 			},
 	}),
 	convexTool({

@@ -119,3 +119,12 @@ export async function listRecipesWith(
 	}
 	return recipes;
 }
+
+/** Whether any other recipe uses this recipe as an ingredient. */
+export async function isRecipeUsed(ctx: Reader, recipeId: Id<"recipes">) {
+	const recipe = await ctx.db.get("recipes", recipeId);
+	return Boolean(
+		recipe &&
+			(await usesOf(ctx, { _id: recipe.workspaceId }, { recipeId }).first()),
+	);
+}

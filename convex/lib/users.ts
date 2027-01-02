@@ -57,10 +57,25 @@ export async function getUser(ctx: QueryCtx, id: string) {
 export async function withAuthors<
 	T extends AuditFields & { _creationTime: number },
 >(ctx: QueryCtx, record: T): Promise<T & Authors> {
-	const { createdBy, _creationTime, updatedBy, updatedAt } = record;
+	const {
+		createdBy,
+		createdWith,
+		_creationTime,
+		updatedBy,
+		updatedWith,
+		updatedAt,
+	} = record;
 	return {
 		...record,
-		created: { by: await getUser(ctx, createdBy), at: _creationTime },
-		updated: { by: await getUser(ctx, updatedBy), at: updatedAt },
+		created: {
+			by: await getUser(ctx, createdBy),
+			at: _creationTime,
+			...(createdWith?.chatId && { chatId: createdWith.chatId }),
+		},
+		updated: {
+			by: await getUser(ctx, updatedBy),
+			at: updatedAt,
+			...(updatedWith?.chatId && { chatId: updatedWith.chatId }),
+		},
 	};
 }

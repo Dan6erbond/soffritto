@@ -14,22 +14,31 @@ import { requireRun } from "./chat_runs";
 import type { AuthedMutationCtx, Reader } from "./context";
 import { fail } from "./errors";
 import { isPartOfOthers } from "./ingredients";
+import { isRecipeUsed } from "./recipe_uses";
 
 type ToolCallId = { runId: Id<"chatRuns">; toolCallId: string };
 export type ToolCall = ToolCallId & { writtenWith: WrittenWith };
 
+type UndoableTable = "ingredients" | "recipes";
+
 /** The records that tools can change. */
 const undoable: {
-	[Table in TableNames]?: {
+	[Table in UndoableTable]: {
 		kind: EntityKind;
 		/** Whether others point to it, so that it can't just go away. */
 		isUsed: (ctx: Reader, id: Id<Table>) => Promise<boolean>;
 	};
 } = {
 	ingredients: { kind: "ingredient", isUsed: isPartOfOthers },
+	recipes: { kind: "recipe", isUsed: isRecipeUsed },
 };
 const undoableOf = (table: string) =>
-	undoable[table as "ingredients"] as (typeof undoable)["ingredients"];
+	undoable[table as UndoableTable] as
+		| {
+				kind: EntityKind;
+				isUsed: (ctx: Reader, id: Id<UndoableTable>) => Promise<boolean>;
+		  }
+		| undefined;
 
 /** The answer that a tool belongs to says which model it was. */
 export async function requireToolCall(
@@ -43,7 +52,11 @@ export async function requireToolCall(
 	return {
 		runId,
 		toolCallId,
-		writtenWith: { provider: provider?.type ?? "", model: run.model.model },
+		writtenWith: {
+			provider: provider?.type ?? "",
+			model: run.model.model,
+			chatId: run.chatId,
+		},
 	};
 }
 
@@ -73,8 +86,8 @@ export function withUndo(
 			"type" | "fields" | "before" | "changedAt"
 		>,
 	) {
-		// Only how it was before the first change counts.
-		if (noted.has(recordId)) return;
+		// Only undoable tables, and only how it was before the first change counts.
+		if (!undoableOf(table) || noted.has(recordId)) return;
 		noted.add(recordId);
 		await withAudit(db, userId).insert("chatActions", {
 			runId,
@@ -157,8 +170,8 @@ export async function undoToolCall(ctx: AuthedMutationCtx, call: ToolCallId) {
 	// The newest first, because it can point to one that was created before it.
 	for (const action of actions.reverse()) {
 		if (action.undoneAt !== undefined) continue;
-		const table = action.table as "ingredients";
-		const id = action.recordId as Id<"ingredients">;
+		const table = action.table as UndoableTable;
+		const id = action.recordId as Id<UndoableTable>;
 		const record = await ctx.db.get(table, id);
 		if (record?.updatedAt !== action.changedAt) fail("changed_since");
 		if (action.before !== undefined) {

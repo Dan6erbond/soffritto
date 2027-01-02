@@ -6,6 +6,11 @@ import {
 	richTextSchema,
 	richTextToPlain,
 } from "./rich-text";
+import {
+	markdownRichTextCodec,
+	markdownToRichText,
+	richTextToMarkdown,
+} from "./rich-text-markdown";
 
 const text = (value: string, format = 0) =>
 	({ type: "text", text: value, format, version: 1 }) as const;
@@ -96,5 +101,47 @@ describe("damaged text", () => {
 		expect(z.encode(richTextCodec, stored)).toEqual(
 			z.encode(richTextCodec, undefined),
 		);
+	});
+});
+
+describe("markdown conversion", () => {
+	test("turns stored rich text into markdown, keeping entity mentions", () => {
+		const stored = z.decode(richTextCodec, nested);
+		expect(richTextToMarkdown(stored)).toBe(
+			[
+				"## Sauce",
+				"",
+				"1. Chop the **leek**",
+				"  - thinly",
+				"",
+				"Add [Crème fraîche](soffritto://ingredients/abc)\n[source](https://example.com)",
+			].join("\n"),
+		);
+	});
+
+	test("turns markdown with mentions into valid rich text and round-trips via codec", () => {
+		const md = [
+			"## Prep",
+			"",
+			"Chop [Onion](soffritto://ingredients/ing1) and *garlic*, skip ~~sugar~~, see [guide](https://example.com).",
+			"",
+			"> Keep the heat low.",
+			"",
+			"- Dice the **leek**",
+			"  - Rinse well",
+			"",
+			"1. Heat oil",
+			"2. Add aromatics",
+		].join("\n");
+		const stored = z.decode(markdownRichTextCodec, md);
+		expect(richTextSchema.safeParse(stored).success).toBe(true);
+		expect(z.encode(markdownRichTextCodec, stored)).toBe(md);
+	});
+
+	test("drops unsafe link URLs instead of failing validation", () => {
+		const state = markdownToRichText("Click [here](javascript:alert(1)) now.");
+		const stored = JSON.stringify(state);
+		expect(richTextSchema.safeParse(stored).success).toBe(true);
+		expect(richTextToPlain(stored)).toBe("Click here now.");
 	});
 });
